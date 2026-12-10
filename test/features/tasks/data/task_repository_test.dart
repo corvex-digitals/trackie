@@ -7,6 +7,7 @@ import 'package:trackie/core/database/app_database.dart';
 import 'package:trackie/core/notifications/reminder_scheduler.dart';
 import 'package:trackie/core/utils/local_date.dart';
 import 'package:trackie/features/categories/data/category_repository.dart';
+import 'package:trackie/features/settings/data/settings_repository.dart';
 import 'package:trackie/features/tasks/data/task_repository.dart';
 import 'package:trackie/features/tasks/domain/recurrence.dart';
 import 'package:trackie/features/tasks/domain/scheduling.dart';
@@ -43,9 +44,11 @@ void main() {
     RecurrenceRule? rule,
     List<int> reminders = const [10],
     LocalDate? start,
+    Priority priority = Priority.normal,
   }) =>
       TaskDraft(
         title: title,
+        priority: priority,
         startDate: start ?? LocalDate(2026, 11, 3),
         startMinute: startMinute,
         durationMin: 60,
@@ -372,5 +375,58 @@ void main() {
     await repo.snooze(occ.id, const Duration(minutes: 5));
     expect(gateway.forOccurrence(occ.id).map((a) => a.fireAtUtc),
         contains(now.add(const Duration(minutes: 5))));
+  });
+
+  group('quiet hours', () {
+    // The 18:00 task's 10-minute reminder fires at 17:50 local.
+    Future<void> setQuiet(int? start, int? end) async {
+      await repo.ensureLocalUser(zone);
+      await SettingsRepository(
+        db,
+        onRemindersChanged: () => scheduler.resync(now),
+      ).setQuietHours(start: start, end: end);
+    }
+
+    test('silence ordinary reminders inside the window', () async {
+      await setQuiet(17 * 60, 19 * 60);
+      await repo.createTask(draft());
+      expect(gateway.active, isEmpty);
+    });
+
+    test('keep reminders outside the window', () async {
+      await setQuiet(22 * 60, 7 * 60);
+      await repo.createTask(draft());
+      expect(
+        gateway.active.values.single.fireAtUtc,
+        DateTime.utc(2026, 11, 3, 14, 50),
+      );
+    });
+
+    test('let high-priority tasks through', () async {
+      await setQuiet(17 * 60, 19 * 60);
+      await repo.createTask(draft(priority: Priority.high));
+      expect(gateway.active, hasLength(1));
+    });
+
+    test('turning them on or off updates registered alarms', () async {
+      await repo.createTask(draft());
+      expect(gateway.active, hasLength(1));
+      await setQuiet(17 * 60, 19 * 60);
+      expect(gateway.active, isEmpty);
+      await setQuiet(null, null);
+      expect(gateway.active, hasLength(1));
+    });
+
+    test('do not cancel an explicit snooze', () async {
+      await repo.createTask(draft());
+      final occ = (await liveOccurrences()).single;
+      await setQuiet(0, 23 * 60 + 59);
+      await repo.snooze(occ.id, const Duration(minutes: 5));
+      await scheduler.resync(now);
+      expect(
+        gateway.forOccurrence(occ.id).single.fireAtUtc,
+        now.add(const Duration(minutes: 5)),
+      );
+    });
   });
 }

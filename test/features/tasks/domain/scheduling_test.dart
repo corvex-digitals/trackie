@@ -68,4 +68,27 @@ void main() {
       }
     });
   });
+
+  group('isQuietMinute', () {
+    const h = 60;
+
+    test('same-day window covers start but not end', () {
+      expect(isQuietMinute(13 * h, start: 13 * h, end: 15 * h), isTrue);
+      expect(isQuietMinute(14 * h + 59, start: 13 * h, end: 15 * h), isTrue);
+      expect(isQuietMinute(15 * h, start: 13 * h, end: 15 * h), isFalse);
+      expect(isQuietMinute(12 * h, start: 13 * h, end: 15 * h), isFalse);
+    });
+
+    test('window that wraps past midnight', () {
+      expect(isQuietMinute(23 * h, start: 22 * h, end: 7 * h), isTrue);
+      expect(isQuietMinute(0, start: 22 * h, end: 7 * h), isTrue);
+      expect(isQuietMinute(6 * h + 59, start: 22 * h, end: 7 * h), isTrue);
+      expect(isQuietMinute(7 * h, start: 22 * h, end: 7 * h), isFalse);
+      expect(isQuietMinute(12 * h, start: 22 * h, end: 7 * h), isFalse);
+    });
+
+    test('equal start and end is an empty window', () {
+      expect(isQuietMinute(8 * h, start: 8 * h, end: 8 * h), isFalse);
+    });
+  });
 }

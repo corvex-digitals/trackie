@@ -30,6 +30,10 @@ abstract final class SchedulingPolicy {
   /// Minutes-before-start choices offered for reminders.
   static const reminderChoices = [0, 5, 10, 15, 30, 60];
 
+  /// Quiet hours offered when the user first turns them on (22:00–07:00).
+  static const defaultQuietStart = 22 * 60;
+  static const defaultQuietEnd = 7 * 60;
+
   static const snoozeOptions = [
     Duration(minutes: 5),
     Duration(minutes: 10),
@@ -60,6 +64,17 @@ LocalDate localDateOf(DateTime instant, tz.Location location) =>
 /// When an alert for an occurrence starting at [startUtc] should fire.
 DateTime reminderFireTime(DateTime startUtc, int offsetMinutes) =>
     startUtc.subtract(Duration(minutes: offsetMinutes));
+
+/// Whether [minuteOfDay] (minutes since local midnight) falls inside the quiet
+/// window that starts at [start] and ends just before [end]. The window may
+/// wrap past midnight (e.g. 22:00–07:00). Equal start and end means an empty
+/// window.
+bool isQuietMinute(int minuteOfDay, {required int start, required int end}) {
+  if (start == end) return false;
+  return start < end
+      ? minuteOfDay >= start && minuteOfDay < end
+      : minuteOfDay >= start || minuteOfDay < end;
+}
 
 /// Whether a pending occurrence should be automatically marked missed.
 bool isOverdue({

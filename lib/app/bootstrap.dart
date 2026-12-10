@@ -81,6 +81,7 @@ class Services {
         gateway.labels = NotificationLabels.forLanguage(language);
         await scheduler.rebuildAll(DateTime.now().toUtc());
       },
+      onRemindersChanged: () => scheduler.resync(DateTime.now().toUtc()),
     );
     services = Services._(
       db: db,

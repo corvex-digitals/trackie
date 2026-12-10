@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/tasks/domain/scheduling.dart';
+import '../../features/tasks/domain/task_draft.dart' show Priority;
 import '../database/app_database.dart';
 import 'notification_gateway.dart';
 
@@ -148,7 +149,10 @@ class ReminderScheduler {
           o.scheduledStart.isBiggerThanValue(nowUtc) &
           o.scheduledStart.isSmallerOrEqualValue(horizon));
 
-    final strings = await _strings();
+    final user = await _user();
+    final strings = _stringsFor(user);
+    final quietStart = user?.quietStart;
+    final quietEnd = user?.quietEnd;
     final alerts = <_Alert>[];
     for (final row in await query.get()) {
       final occ = row.readTable(o);
@@ -157,7 +161,20 @@ class ReminderScheduler {
       final fireAt = reminderFireTime(occ.scheduledStart, reminder.offsetMin);
       if (!fireAt.isAfter(nowUtc)) continue;
 
-      final local = tz.TZDateTime.from(occ.scheduledStart, tz.getLocation(task.timezone));
+      final location = tz.getLocation(task.timezone);
+      // Quiet hours silence ordinary reminders; high-priority tasks still
+      // alert. Snoozes are not affected: the user asked for them.
+      if (quietStart != null &&
+          quietEnd != null &&
+          task.priority != Priority.high.name) {
+        final fireLocal = tz.TZDateTime.from(fireAt, location);
+        if (isQuietMinute(fireLocal.hour * 60 + fireLocal.minute,
+            start: quietStart, end: quietEnd)) {
+          continue;
+        }
+      }
+
+      final local = tz.TZDateTime.from(occ.scheduledStart, location);
       final time = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
       alerts.add(_Alert(
         occurrenceId: occ.id,
@@ -218,10 +235,12 @@ class ReminderScheduler {
                     nowUtc.subtract(const Duration(days: 7)))))
           .go();
 
-  Future<_Strings> _strings() async {
-    final user = await (_db.select(_db.users)..limit(1)).getSingleOrNull();
-    return user?.language == 'am' ? const _Strings.am() : const _Strings.en();
-  }
+  Future<User?> _user() => (_db.select(_db.users)..limit(1)).getSingleOrNull();
+
+  Future<_Strings> _strings() async => _stringsFor(await _user());
+
+  static _Strings _stringsFor(User? user) =>
+      user?.language == 'am' ? const _Strings.am() : const _Strings.en();
 
   static String _key(String occurrenceId, String reminderId) =>
       '$occurrenceId|$reminderId';
