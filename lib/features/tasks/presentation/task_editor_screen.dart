@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/providers.dart';
+import '../../../app/ui/widgets.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../categories/domain/category_style.dart';
 import '../data/task_repository.dart';
 import '../domain/recurrence.dart';
 import '../domain/scheduling.dart';
@@ -246,126 +246,209 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final ethiopian = ref.watch(userProvider).value?.calendarType == 'ethiopian';
     final durations = {..._durations, _duration}.toList()..sort();
+    final reminderOptions =
+        {...SchedulingPolicy.reminderChoices, ..._reminders}.toList()..sort();
+
+    Widget chips(List<Widget> children) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(children: [
+            for (final c in children)
+              Padding(padding: const EdgeInsets.only(right: 8), child: c),
+          ]),
+        );
+
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+          child: Text(text,
+              style: theme.textTheme.labelLarge
+                  ?.copyWith(color: scheme.onSurfaceVariant)),
+        );
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: Text(_isEdit ? l.editTask : l.newTask),
         actions: [
           if (_isEdit)
             IconButton(
               tooltip: l.delete,
-              icon: const Icon(Icons.delete_outline),
+              icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
               onPressed: _saving ? null : _delete,
             ),
-          TextButton(
-            onPressed: _saving || _loading ? null : _save,
-            child: Text(l.save),
-          ),
+          const SizedBox(width: 4),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: FilledButton(
+            onPressed: _saving || _loading ? null : _save,
+            child: _saving
+                ? SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2.5, color: scheme.onPrimary))
+                : Text(l.save),
+          ),
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.only(bottom: 24),
                 children: [
-                  TextFormField(
-                    controller: _title,
-                    autofocus: !_isEdit,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(labelText: l.fieldTitle),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? l.titleRequired : null,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: TextFormField(
+                      controller: _title,
+                      autofocus: !_isEdit,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: theme.textTheme.headlineSmall,
+                      maxLines: null,
+                      decoration: InputDecoration(
+                        hintText: l.titleHint,
+                        hintStyle: theme.textTheme.headlineSmall
+                            ?.copyWith(color: scheme.outline),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      validator: (v) =>
+                          v == null || v.trim().isEmpty ? l.titleRequired : null,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event),
-                    title: Text(l.fieldDate),
-                    subtitle: Text(
-                        formatLongDate(context, _date, ethiopian: ethiopian)),
-                    onTap: _pickDate,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: TextFormField(
+                      controller: _notes,
+                      minLines: 1,
+                      maxLines: 5,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: theme.textTheme.bodyLarge,
+                      decoration: InputDecoration(
+                        hintText: l.notesHint,
+                        prefixIcon: Icon(Icons.notes_rounded, color: scheme.outline),
+                        prefixIconConstraints:
+                            const BoxConstraints(minWidth: 32, minHeight: 24),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                    ),
                   ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.schedule),
-                    title: Text(l.fieldTime),
-                    subtitle: Text(formatMinuteOfDay(context, _startMinute)),
-                    onTap: _pickTime,
+                  label(l.sectionWhen),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(children: [
+                      Expanded(
+                        child: _PickerTile(
+                          icon: Icons.event_rounded,
+                          label: l.fieldDate,
+                          value: formatShortDate(context, _date, ethiopian: ethiopian),
+                          onTap: _pickDate,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _PickerTile(
+                          icon: Icons.schedule_rounded,
+                          label: l.fieldTime,
+                          value: formatMinuteOfDay(context, _startMinute),
+                          onTap: _pickTime,
+                        ),
+                      ),
+                    ]),
                   ),
-                  DropdownButtonFormField<int>(
-                    initialValue: _duration,
-                    decoration: InputDecoration(
-                        labelText: l.fieldDuration,
-                        prefixIcon: const Icon(Icons.timelapse)),
-                    items: [
-                      for (final d in durations)
-                        DropdownMenuItem(
-                            value: d, child: Text(l.durationMinutes(d))),
-                    ],
-                    onChanged: (v) => setState(() => _duration = v!),
-                  ),
-                  const SizedBox(height: 16),
-                  _CategoryField(
+                  label(l.fieldDuration),
+                  chips([
+                    for (final d in durations)
+                      ChoicePill(
+                        label: formatDuration(l, Duration(minutes: d)),
+                        selected: d == _duration,
+                        onTap: () => setState(() => _duration = d),
+                      ),
+                  ]),
+                  label(l.fieldRepeat),
+                  chips([
+                    for (final r in _Repeat.values)
+                      if (r != _Repeat.custom || _repeat == _Repeat.custom)
+                        ChoicePill(
+                          leading: r == _Repeat.none
+                              ? null
+                              : Icon(Icons.repeat_rounded,
+                                  size: 18,
+                                  color: r == _repeat ? scheme.surface : scheme.onSurfaceVariant),
+                          label: _repeatLabel(l, r),
+                          selected: r == _repeat,
+                          onTap: () => setState(() => _repeat = r),
+                        ),
+                  ]),
+                  label(l.fieldCategory),
+                  _CategoryChips(
                     value: _categoryId,
                     onChanged: (id) => setState(() => _categoryId = id),
                   ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<_Repeat>(
-                    initialValue: _repeat,
-                    decoration: InputDecoration(
-                        labelText: l.fieldRepeat,
-                        prefixIcon: const Icon(Icons.repeat)),
-                    items: [
-                      for (final r in _Repeat.values)
-                        if (r != _Repeat.custom || _repeat == _Repeat.custom)
-                          DropdownMenuItem(value: r, child: Text(_repeatLabel(l, r))),
-                    ],
-                    onChanged: (v) => setState(() => _repeat = v!),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(l.fieldPriority,
-                      style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  SegmentedButton<Priority>(
-                    segments: [
-                      ButtonSegment(value: Priority.low, label: Text(l.priorityLow)),
-                      ButtonSegment(
-                          value: Priority.normal, label: Text(l.priorityNormal)),
-                      ButtonSegment(value: Priority.high, label: Text(l.priorityHigh)),
-                    ],
-                    selected: {_priority},
-                    onSelectionChanged: (s) => setState(() => _priority = s.first),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(l.fieldReminders,
-                      style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final offset in {...SchedulingPolicy.reminderChoices, ..._reminders}.toList()..sort())
-                        FilterChip(
-                          label: Text(offset == 0
-                              ? l.reminderAtStart
-                              : l.reminderBefore(offset)),
-                          selected: _reminders.contains(offset),
-                          onSelected: (on) => setState(() => on
-                              ? _reminders.add(offset)
-                              : _reminders.remove(offset)),
+                  label(l.fieldPriority),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(children: [
+                      for (final p in Priority.values)
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                                right: p == Priority.high ? 0 : 8),
+                            child: _PriorityOption(
+                              priority: p,
+                              selected: p == _priority,
+                              onTap: () => setState(() => _priority = p),
+                            ),
+                          ),
                         ),
-                    ],
+                    ]),
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _notes,
-                    minLines: 2,
-                    maxLines: 6,
-                    decoration: InputDecoration(labelText: l.fieldNotes),
+                  label(l.fieldReminders),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final offset in reminderOptions)
+                          ChoicePill(
+                            leading: Icon(
+                              _reminders.contains(offset)
+                                  ? Icons.notifications_active_rounded
+                                  : Icons.notifications_none_rounded,
+                              size: 18,
+                              color: _reminders.contains(offset)
+                                  ? scheme.surface
+                                  : scheme.onSurfaceVariant,
+                            ),
+                            label: offset == 0
+                                ? l.reminderAtStart
+                                : l.reminderBefore(offset),
+                            selected: _reminders.contains(offset),
+                            onTap: () => setState(() => _reminders.contains(offset)
+                                ? _reminders.remove(offset)
+                                : _reminders.add(offset)),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -383,9 +466,115 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       };
 }
 
-/// Category picker (FR-19).
-class _CategoryField extends ConsumerWidget {
-  const _CategoryField({required this.value, required this.onChanged});
+/// Date or time field: icon, small label and the value, on a soft tile.
+class _PickerTile extends StatelessWidget {
+  const _PickerTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: scheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Icon(icon, color: scheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                  Text(value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Low / normal / high, each with its flag colour.
+class _PriorityOption extends StatelessWidget {
+  const _PriorityOption({
+    required this.priority,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Priority priority;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final (String label, Color color) = switch (priority) {
+      Priority.low => (l.priorityLow, scheme.outline),
+      Priority.normal => (l.priorityNormal, scheme.tertiary),
+      Priority.high => (l.priorityHigh, scheme.error),
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? color.withValues(alpha: 0.14) : scheme.surfaceContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+              color: selected ? color : Colors.transparent, width: 1.5),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.flag_rounded, size: 18, color: color),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(label,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Category picker as a row of chips (FR-19).
+class _CategoryChips extends ConsumerWidget {
+  const _CategoryChips({required this.value, required this.onChanged});
   final String? value;
   final ValueChanged<String?> onChanged;
 
@@ -394,27 +583,30 @@ class _CategoryField extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final categories = ref.watch(categoriesProvider).value ?? const [];
     // A category deleted elsewhere falls back to "none".
-    final current =
-        categories.any((c) => c.id == value) ? value : null;
-    return DropdownButtonFormField<String?>(
-      key: ValueKey('category-$current-${categories.length}'),
-      initialValue: current,
-      isExpanded: true,
-      decoration: InputDecoration(
-          labelText: l.fieldCategory, prefixIcon: const Icon(Icons.label_outline)),
-      items: [
-        DropdownMenuItem<String?>(value: null, child: Text(l.categoryNone)),
-        for (final c in categories)
-          DropdownMenuItem<String?>(
-            value: c.id,
-            child: Row(children: [
-              Icon(CategoryStyle.icon(c.icon), color: Color(c.color), size: 20),
-              const SizedBox(width: 8),
-              Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis)),
-            ]),
+    final current = categories.any((c) => c.id == value) ? value : null;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(children: [
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoicePill(
+            label: l.categoryNone,
+            selected: current == null,
+            onTap: () => onChanged(null),
           ),
-      ],
-      onChanged: onChanged,
+        ),
+        for (final c in categories)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoicePill(
+              leading: CategoryTile(category: c, size: 24),
+              label: c.name,
+              selected: c.id == current,
+              onTap: () => onChanged(c.id),
+            ),
+          ),
+      ]),
     );
   }
 }
