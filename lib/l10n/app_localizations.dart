@@ -362,12 +362,6 @@ abstract class AppLocalizations {
   /// **'Next up'**
   String get nextUp;
 
-  /// No description provided for @comingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming in a later version'**
-  String get comingSoon;
-
   /// No description provided for @settingLanguage.
   ///
   /// In en, this message translates to:

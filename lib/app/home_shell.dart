@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../features/calendar/presentation/calendar_screen.dart';
+import '../features/insights/presentation/insights_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
-import '../features/tasks/presentation/task_editor_screen.dart';
 import '../features/today/presentation/today_screen.dart';
 import '../l10n/app_localizations.dart';
 
-/// Bottom navigation with three tabs and a quick-add button on every tab
-/// (section 8).
+/// Bottom navigation with four tabs (section 8). Today and Calendar carry
+/// their own add button, so it creates the task on the day being viewed.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -21,38 +22,45 @@ class _HomeShellState extends State<HomeShell> {
   static const _tabs = [
     TodayScreen(),
     CalendarScreen(),
-    // Insights (FR-17) is version 2; its screen is kept in
-    // lib/features/insights/ and returns here when it's built.
+    InsightsScreen(),
     SettingsScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: IndexedStack(index: _index, children: _tabs),
-      floatingActionButton: FloatingActionButton(
-        tooltip: l.newTask,
-        onPressed: () => TaskEditorScreen.open(context),
-        child: const Icon(Icons.add),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-              icon: const Icon(Icons.today_outlined),
-              selectedIcon: const Icon(Icons.today),
-              label: l.tabToday),
-          NavigationDestination(
-              icon: const Icon(Icons.calendar_month_outlined),
-              selectedIcon: const Icon(Icons.calendar_month),
-              label: l.tabCalendar),
-          NavigationDestination(
-              icon: const Icon(Icons.settings_outlined),
-              selectedIcon: const Icon(Icons.settings),
-              label: l.tabSettings),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) {
+            HapticFeedback.selectionClick();
+            setState(() => _index = i);
+          },
+          destinations: [
+            NavigationDestination(
+                icon: const Icon(Icons.wb_sunny_outlined),
+                selectedIcon: const Icon(Icons.wb_sunny_rounded),
+                label: l.tabToday),
+            NavigationDestination(
+                icon: const Icon(Icons.calendar_month_outlined),
+                selectedIcon: const Icon(Icons.calendar_month_rounded),
+                label: l.tabCalendar),
+            NavigationDestination(
+                icon: const Icon(Icons.insights_outlined),
+                selectedIcon: const Icon(Icons.insights_rounded),
+                label: l.tabInsights),
+            NavigationDestination(
+                icon: const Icon(Icons.tune_outlined),
+                selectedIcon: const Icon(Icons.tune_rounded),
+                label: l.tabSettings),
+          ],
+        ),
       ),
     );
   }

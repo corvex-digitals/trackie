@@ -146,9 +146,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextUp => 'Next up';
 
   @override
-  String get comingSoon => 'Coming in a later version';
-
-  @override
   String get settingLanguage => 'Language';
 
   @override

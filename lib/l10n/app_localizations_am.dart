@@ -145,9 +145,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get nextUp => 'ቀጣይ';
 
   @override
-  String get comingSoon => 'በሚቀጥለው ስሪት ይመጣል';
-
-  @override
   String get settingLanguage => 'ቋንቋ';
 
   @override
