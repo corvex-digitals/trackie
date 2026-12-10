@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/database/app_database.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../app/ui/widgets.dart';
 import '../domain/category_style.dart';
 
 /// Create, edit and delete categories (FR-19). Opened from Settings.
@@ -19,42 +20,58 @@ class CategoriesScreen extends ConsumerWidget {
     final categories = ref.watch(categoriesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.categoriesTitle)),
+      appBar: AppBar(),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'categories-fab',
         tooltip: l.newCategory,
         onPressed: () => CategoryEditor.show(context),
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.add_rounded, size: 28),
       ),
-      body: switch (categories) {
-        AsyncData(:final value) when value.isEmpty => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(l.noCategories, textAlign: TextAlign.center),
-            ),
-          ),
-        AsyncData(:final value) => ListView(
-            padding: const EdgeInsets.only(bottom: 88),
-            children: [
-              for (final c in value)
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Color(c.color),
-                    foregroundColor: Colors.white,
-                    child: Icon(CategoryStyle.icon(c.icon)),
-                  ),
-                  title: Text(c.name),
-                  onTap: () => CategoryEditor.show(context, existing: c),
-                  trailing: IconButton(
-                    tooltip: l.delete,
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _confirmDelete(context, ref, c),
-                  ),
-                ),
-            ],
-          ),
-        AsyncError(:final error) => Center(child: Text('$error')),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      body: Column(children: [
+        ScreenHeader(
+          title: l.categoriesTitle,
+          padding: const EdgeInsets.fromLTRB(20, 0, 16, 12),
+        ),
+        Expanded(
+          child: switch (categories) {
+            AsyncData(:final value) when value.isEmpty => EmptyState(
+                icon: Icons.label_rounded,
+                title: l.categoriesTitle,
+                body: l.noCategories,
+              ),
+            AsyncData(:final value) => ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                children: [
+                  GroupedSection(children: [
+                    for (final c in value)
+                      InkWell(
+                        onTap: () => CategoryEditor.show(context, existing: c),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+                          child: Row(children: [
+                            CategoryTile(category: c, size: 40),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(c.name,
+                                  style: Theme.of(context).textTheme.titleMedium),
+                            ),
+                            IconButton(
+                              tooltip: l.delete,
+                              icon: Icon(Icons.delete_outline_rounded,
+                                  color: Theme.of(context).colorScheme.outline),
+                              onPressed: () => _confirmDelete(context, ref, c),
+                            ),
+                          ]),
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+            AsyncError(:final error) => Center(child: Text('$error')),
+            _ => const Center(child: CircularProgressIndicator()),
+          },
+        ),
+      ]),
     );
   }
 
@@ -89,7 +106,6 @@ class CategoryEditor extends ConsumerStatefulWidget {
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        showDragHandle: true,
         builder: (_) => Padding(
           padding: EdgeInsets.only(
               bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -104,7 +120,9 @@ class CategoryEditor extends ConsumerStatefulWidget {
 class _CategoryEditorState extends ConsumerState<CategoryEditor> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.existing?.name);
-  late int _color = widget.existing?.color ?? CategoryStyle.colors.first;
+  late int _color = widget.existing == null
+      ? CategoryStyle.colors.first
+      : CategoryStyle.color(widget.existing!.color).toARGB32();
   late String _icon = widget.existing?.icon ?? 'other';
 
   @override
@@ -129,79 +147,107 @@ class _CategoryEditorState extends ConsumerState<CategoryEditor> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = Color(_color);
     return SafeArea(
       child: Form(
         key: _form,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.existing == null ? l.newCategory : l.editCategory,
-                  style: theme.textTheme.titleLarge),
-              const SizedBox(height: 16),
+              Row(children: [
+                CategoryTile(
+                    color: color, icon: CategoryStyle.icon(_icon), size: 52),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                      widget.existing == null ? l.newCategory : l.editCategory,
+                      style: theme.textTheme.headlineSmall),
+                ),
+              ]),
+              const SizedBox(height: 18),
               TextFormField(
                 controller: _name,
                 autofocus: widget.existing == null,
                 maxLength: 60,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(labelText: l.fieldName),
+                decoration: InputDecoration(hintText: l.fieldName, counterText: ''),
                 validator: (v) =>
                     v == null || v.trim().isEmpty ? l.nameRequired : null,
               ),
-              const SizedBox(height: 8),
-              Text(l.fieldColor, style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
+              SectionLabel(l.fieldColor),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 10,
+                runSpacing: 10,
                 children: [
                   for (final c in CategoryStyle.colors)
                     Semantics(
                       selected: c == _color,
                       button: true,
                       child: InkWell(
-                        customBorder: const CircleBorder(),
+                        borderRadius: BorderRadius.circular(14),
                         onTap: () => setState(() => _color = c),
-                        child: CircleAvatar(
-                          radius: 22,
-                          backgroundColor: Color(c),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Color(c),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: c == _color ? scheme.onSurface : Colors.transparent,
+                              width: 2.5,
+                            ),
+                          ),
                           child: c == _color
-                              ? const Icon(Icons.check, color: Colors.white)
+                              ? const Icon(Icons.check_rounded, color: Colors.white)
                               : null,
                         ),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Text(l.fieldIcon, style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
+              SectionLabel(l.fieldIcon),
               Wrap(
-                spacing: 4,
-                runSpacing: 4,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final entry in CategoryStyle.icons.entries)
-                    IconButton.filledTonal(
-                      isSelected: entry.key == _icon,
-                      tooltip: entry.key,
-                      onPressed: () => setState(() => _icon = entry.key),
-                      icon: Icon(entry.value),
-                      selectedIcon: Icon(entry.value, color: Color(_color)),
+                    Semantics(
+                      selected: entry.key == _icon,
+                      button: true,
+                      label: entry.key,
+                      child: Material(
+                        color: entry.key == _icon
+                            ? color.withValues(alpha: 0.16)
+                            : scheme.surfaceContainer,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: entry.key == _icon ? color : Colors.transparent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => setState(() => _icon = entry.key),
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(entry.value,
+                                color: entry.key == _icon
+                                    ? color
+                                    : scheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(l.cancel)),
-                  const SizedBox(width: 8),
-                  FilledButton(onPressed: _save, child: Text(l.save)),
-                ],
-              ),
+              FilledButton(onPressed: _save, child: Text(l.save)),
             ],
           ),
         ),
