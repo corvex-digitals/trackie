@@ -14,10 +14,12 @@ import 'package:trackie/core/utils/ethiopian_calendar.dart';
 import 'package:trackie/core/utils/local_date.dart';
 import 'package:trackie/features/calendar/presentation/calendar_screen.dart';
 import 'package:trackie/features/categories/data/category_repository.dart';
+import 'package:trackie/features/insights/presentation/insights_screen.dart';
 import 'package:trackie/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:trackie/features/settings/data/settings_repository.dart';
 import 'package:trackie/features/settings/presentation/settings_screen.dart';
 import 'package:trackie/features/tasks/data/task_repository.dart';
+import 'package:trackie/features/tasks/domain/scheduling.dart';
 import 'package:trackie/features/tasks/domain/task_draft.dart';
 import 'package:trackie/features/tasks/presentation/task_editor_screen.dart';
 import 'package:trackie/features/today/presentation/day_timeline.dart';
@@ -274,5 +276,67 @@ void main() {
     final user = await readAfter(tester, () => db.select(db.users).getSingle());
     expect(user.theme, 'dark');
     expect(user.defaultReminderOffset, 30);
+  });
+
+  testWidgets('settings turn quiet hours on with the default window', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(const SettingsScreen()));
+    await settle(tester);
+
+    await tester.scrollUntilVisible(
+      find.text('Quiet hours'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Quiet hours'));
+    await settle(tester);
+    expect(find.textContaining('No reminders from'), findsOneWidget);
+
+    final user = await readAfter(tester, () => db.select(db.users).getSingle());
+    expect((user.quietStart, user.quietEnd), (22 * 60, 7 * 60));
+  });
+
+  testWidgets('insights show the completion rate and most-missed task', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (final title in ['Read', 'Walk']) {
+        await repo.createTask(
+          TaskDraft(
+            title: title,
+            startDate: today(),
+            startMinute: 0,
+            timezone: zone,
+            reminderOffsets: const [],
+          ),
+        );
+      }
+      final occ = await db.select(db.occurrences).get();
+      final tasks = {
+        for (final t in await db.select(db.tasks).get()) t.id: t.title,
+      };
+      for (final o in occ) {
+        await repo.setStatus(
+          o.id,
+          tasks[o.taskId] == 'Read'
+              ? OccurrenceStatus.done
+              : OccurrenceStatus.missed,
+        );
+      }
+    });
+
+    await tester.pumpWidget(host(const InsightsScreen()));
+    await settle(tester);
+
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('1 done · 0 skipped · 1 missed'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Walk'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Missed once'), findsOneWidget);
+    await readAfter(tester, () async {});
   });
 }
