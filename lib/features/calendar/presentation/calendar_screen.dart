@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/providers.dart';
+import '../../../app/ui/widgets.dart';
 import '../../../core/utils/calendar_month.dart';
 import '../../../core/utils/date_display.dart';
+import '../../../core/utils/ethiopian_calendar.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../tasks/data/task_repository.dart';
-import '../../tasks/domain/scheduling.dart';
 import '../../tasks/presentation/occurrence_actions.dart';
 import '../../tasks/presentation/occurrence_sheet.dart';
+import '../../tasks/presentation/task_editor_screen.dart';
 import 'day_screen.dart';
 
 enum _View { week, month }
 
-/// Calendar tab: week and month views; tap a day to open its timeline
-/// (FR-12). The month grid follows the chosen calendar, so in Ethiopian mode
-/// it shows Ethiopian months, including the 5/6-day Pagume (FR-20).
+/// Calendar tab (FR-12): a month grid with the selected day's agenda below
+/// it, or a week as a list of days. The month grid follows the chosen
+/// calendar, so in Ethiopian mode it shows Ethiopian months, including the
+/// 5/6-day Pagume (FR-20).
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
@@ -27,7 +32,9 @@ class CalendarScreen extends ConsumerStatefulWidget {
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   _View _view = _View.month;
-  LocalDate? _anchor; // a date inside the period shown; null = today
+
+  /// The selected day; null = today. The period shown always contains it.
+  LocalDate? _selected;
 
   LocalDate _today(tz.Location location) =>
       LocalDate.fromDateTime(tz.TZDateTime.now(location));
@@ -38,7 +45,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final location = ref.watch(locationProvider);
     final ethiopian = ref.watch(userProvider).value?.calendarType == 'ethiopian';
     final today = _today(location);
-    final anchor = _anchor ?? today;
+    final selected = _selected ?? today;
 
     late final LocalDate from;
     late final LocalDate to;
@@ -47,17 +54,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     CalendarMonth? month;
 
     if (_view == _View.week) {
-      from = anchor.startOfWeek;
+      from = selected.startOfWeek;
       to = from.addDays(6);
       title = '${formatShortDate(context, from, ethiopian: ethiopian)} – '
           '${formatShortDate(context, to, ethiopian: ethiopian)}';
-      shift = (step) => anchor.addDays(7 * step);
+      shift = (step) => selected.addDays(7 * step);
     } else {
-      month = CalendarMonth.containing(anchor, ethiopian: ethiopian);
+      month = CalendarMonth.containing(selected, ethiopian: ethiopian);
       from = month.first;
       to = month.last;
       title = formatMonthTitle(context, month);
-      shift = (step) => (step < 0 ? month!.previous : month!.next).first;
+      shift = (step) {
+        final target = step < 0 ? month!.previous : month!.next;
+        // Keep today selected when moving back to its month.
+        return today.isBefore(target.first) || today.isAfter(target.last)
+            ? target.first
+            : today;
+      };
     }
 
     final occurrences = ref.watch(rangeOccurrencesProvider((from: from, to: to)));
@@ -68,62 +81,164 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       byDay.putIfAbsent(day, () => []).add(o);
     }
 
+    void select(LocalDate d) => setState(() => _selected = d == today ? null : d);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l.tabCalendar),
-        actions: [
-          TextButton(
-            onPressed: () => setState(() => _anchor = null),
-            child: Text(l.goToToday),
-          ),
-        ],
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'calendar-fab',
+        tooltip: l.newTask,
+        onPressed: () => TaskEditorScreen.open(context, initialDate: selected),
+        child: const Icon(Icons.add_rounded, size: 28),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SegmentedButton<_View>(
-              segments: [
-                ButtonSegment(value: _View.week, label: Text(l.viewWeek)),
-                ButtonSegment(value: _View.month, label: Text(l.viewMonth)),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            ScreenHeader(
+              eyebrow: l.tabCalendar,
+              title: title,
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                _RoundIconButton(
+                  tooltip: l.previous,
+                  icon: Icons.chevron_left_rounded,
+                  onPressed: () => select(shift(-1)),
+                ),
+                const SizedBox(width: 6),
+                _RoundIconButton(
+                  tooltip: l.next,
+                  icon: Icons.chevron_right_rounded,
+                  onPressed: () => select(shift(1)),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(children: [
+                PillToggle<_View>(
+                  options: {_View.week: l.viewWeek, _View.month: l.viewMonth},
+                  value: _view,
+                  onChanged: (v) => setState(() => _view = v),
+                ),
+                const Spacer(),
+                if (selected != today)
+                  TextButton.icon(
+                    onPressed: () => setState(() => _selected = null),
+                    icon: const Icon(Icons.today_rounded, size: 18),
+                    label: Text(l.goToToday),
+                  ),
+              ]),
+            ),
+            Expanded(
+              child: occurrences.hasError
+                  ? Center(child: Text('${occurrences.error}'))
+                  : _view == _View.week
+                      ? _WeekView(
+                          from: from,
+                          today: today,
+                          byDay: byDay,
+                          ethiopian: ethiopian,
+                          location: location,
+                        )
+                      : _MonthView(
+                          month: month!,
+                          today: today,
+                          selected: selected,
+                          byDay: byDay,
+                          location: location,
+                          onSelect: (d) => d == selected
+                              ? DayScreen.open(context, d)
+                              : select(d),
+                        ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filledTonal(
+        tooltip: tooltip,
+        style: IconButton.styleFrom(
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+        ),
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          onPressed();
+        },
+        icon: Icon(icon),
+      );
+}
+
+/// One task in an agenda list: colour bar, title, time and status circle.
+class _AgendaRow extends StatelessWidget {
+  const _AgendaRow({required this.item, required this.location});
+  final OccurrenceView item;
+  final tz.Location location;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = categoryColor(context, item.category);
+    final start = tz.TZDateTime.from(item.occurrence.scheduledStart, location);
+    final end = tz.TZDateTime.from(item.occurrence.scheduledEnd, location);
+    final meta = [
+      if (item.task.isAllDay)
+        l.allDay
+      else
+        l.timeRange(formatTime(context, start), formatTime(context, end)),
+      if (!item.isProjected) statusLabel(l, item.status),
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SurfaceCard(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        radius: 16,
+        onTap: () => OccurrenceSheet.show(context, item),
+        child: Row(children: [
+          Container(
+            width: 4,
+            height: 36,
+            decoration: BoxDecoration(
+                color: color, borderRadius: BorderRadius.circular(2)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(meta, style: theme.textTheme.bodySmall),
               ],
-              selected: {_view},
-              onSelectionChanged: (s) => setState(() => _view = s.first),
             ),
           ),
-          Row(
-            children: [
-              IconButton(
-                tooltip: l.previous,
-                icon: const Icon(Icons.chevron_left),
-                onPressed: () => setState(() => _anchor = shift(-1)),
-              ),
-              Expanded(
-                child: Text(title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium),
-              ),
-              IconButton(
-                tooltip: l.next,
-                icon: const Icon(Icons.chevron_right),
-                onPressed: () => setState(() => _anchor = shift(1)),
-              ),
-            ],
-          ),
-          Expanded(
-            child: occurrences.hasError
-                ? Center(child: Text('${occurrences.error}'))
-                : _view == _View.week
-                    ? _WeekView(
-                        from: from,
-                        today: today,
-                        byDay: byDay,
-                        ethiopian: ethiopian,
-                        location: location,
-                      )
-                    : _MonthView(month: month!, today: today, byDay: byDay),
-          ),
-        ],
+          if (!item.isProjected)
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: CompletionCircle(status: item.status, color: color, size: 20),
+            )
+          else
+            Icon(Icons.repeat_rounded, size: 18, color: scheme.outline),
+        ]),
       ),
     );
   }
@@ -148,59 +263,73 @@ class _WeekView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).languageCode;
+
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 88),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
       itemCount: 7,
       itemBuilder: (context, i) {
         final day = from.addDays(i);
         final items = byDay[day] ?? const [];
         final isToday = day == today;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              dense: true,
-              title: Text(
-                formatLongDate(context, day, ethiopian: ethiopian),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: isToday ? theme.colorScheme.primary : null,
-                  fontWeight: isToday ? FontWeight.bold : null,
+        final number =
+            ethiopian ? EthiopianDate.fromGregorian(day).day : day.day;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                button: true,
+                label: formatLongDate(context, day, ethiopian: ethiopian),
+                child: ExcludeSemantics(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => DayScreen.open(context, day),
+                    child: Container(
+                      width: 52,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isToday ? scheme.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(children: [
+                        Text(
+                          DateFormat.E(locale)
+                              .format(DateTime(day.year, day.month, day.day)),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: isToday
+                                ? scheme.onPrimary.withValues(alpha: 0.8)
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text('$number',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: isToday ? scheme.onPrimary : null,
+                            )),
+                      ]),
+                    ),
+                  ),
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => DayScreen.open(context, day),
-            ),
-            if (items.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(l.noTasks,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.outline)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: items.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: Text(l.noTasks,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: scheme.outline)),
+                      )
+                    : Column(children: [
+                        for (final item in items)
+                          _AgendaRow(item: item, location: location),
+                      ]),
               ),
-            for (final item in items)
-              ListTile(
-                dense: true,
-                leading: Icon(
-                  switch (item.status) {
-                    OccurrenceStatus.done => Icons.check_circle,
-                    OccurrenceStatus.skipped => Icons.redo,
-                    OccurrenceStatus.missed => Icons.error_outline,
-                    OccurrenceStatus.pending => Icons.circle_outlined,
-                  },
-                  color: item.category == null
-                      ? theme.colorScheme.primary
-                      : Color(item.category!.color),
-                ),
-                title: Text(item.task.title),
-                subtitle: Text([
-                  formatTime(context,
-                      tz.TZDateTime.from(item.occurrence.scheduledStart, location)),
-                  if (!item.isProjected) statusLabel(l, item.status),
-                ].join(' · ')),
-                onTap: () => OccurrenceSheet.show(context, item),
-              ),
-            const Divider(height: 1),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -208,42 +337,58 @@ class _WeekView extends StatelessWidget {
 }
 
 class _MonthView extends StatelessWidget {
-  const _MonthView({required this.month, required this.today, required this.byDay});
+  const _MonthView({
+    required this.month,
+    required this.today,
+    required this.selected,
+    required this.byDay,
+    required this.location,
+    required this.onSelect,
+  });
 
   final CalendarMonth month;
   final LocalDate today;
+  final LocalDate selected;
   final Map<LocalDate, List<OccurrenceView>> byDay;
+  final tz.Location location;
+  final ValueChanged<LocalDate> onSelect;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final cells = month.gridCells();
     final weekdays = weekdayInitials(context);
+    final agenda = byDay[selected] ?? const <OccurrenceView>[];
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Column(
-        children: [
-          ExcludeSemantics(
-            child: Row(children: [
-              for (final w in weekdays)
-                Expanded(
-                  child: Center(
-                    child: Text(w,
-                        maxLines: 1,
-                        overflow: TextOverflow.clip,
-                        style: theme.textTheme.labelSmall),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
+      children: [
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
+          child: Column(children: [
+            ExcludeSemantics(
+              child: Row(children: [
+                for (final w in weekdays)
+                  Expanded(
+                    child: Center(
+                      child: Text(w,
+                          maxLines: 1,
+                          overflow: TextOverflow.clip,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant)),
+                    ),
                   ),
-                ),
-            ]),
-          ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.only(bottom: 88),
+              ]),
+            ),
+            const SizedBox(height: 6),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 7,
-                childAspectRatio: 0.8,
+                childAspectRatio: 0.9,
               ),
               itemCount: cells.length,
               itemBuilder: (context, i) {
@@ -252,16 +397,38 @@ class _MonthView extends StatelessWidget {
                 return _DayCell(
                   dayNumber: month.dayOf(day),
                   isToday: day == today,
+                  isSelected: day == selected,
                   items: byDay[day] ?? const [],
-                  onTap: () => DayScreen.open(context, day),
-                  semanticDate: formatLongDate(context, day,
-                      ethiopian: month.ethiopian),
+                  onTap: () => onSelect(day),
+                  semanticDate:
+                      formatLongDate(context, day, ethiopian: month.ethiopian),
                 );
               },
             ),
+          ]),
+        ),
+        SectionLabel(
+          formatLongDate(context, selected, ethiopian: month.ethiopian),
+          padding: const EdgeInsets.fromLTRB(4, 20, 0, 8),
+          trailing: TextButton(
+            onPressed: () => DayScreen.open(context, selected),
+            child: Text(l.openDay),
           ),
-        ],
-      ),
+        ),
+        if (agenda.isEmpty)
+          SurfaceCard(
+            child: Row(children: [
+              Icon(Icons.event_available_rounded,
+                  color: theme.colorScheme.outline),
+              const SizedBox(width: 12),
+              Text(l.noTasks,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ]),
+          )
+        else
+          for (final item in agenda) _AgendaRow(item: item, location: location),
+      ],
     );
   }
 }
@@ -270,6 +437,7 @@ class _DayCell extends StatelessWidget {
   const _DayCell({
     required this.dayNumber,
     required this.isToday,
+    required this.isSelected,
     required this.items,
     required this.onTap,
     required this.semanticDate,
@@ -277,6 +445,7 @@ class _DayCell extends StatelessWidget {
 
   final int dayNumber;
   final bool isToday;
+  final bool isSelected;
   final List<OccurrenceView> items;
   final VoidCallback onTap;
   final String semanticDate;
@@ -286,58 +455,66 @@ class _DayCell extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l = AppLocalizations.of(context);
-    final shown = items.take(4).toList();
+    final shown = items.take(3).toList();
+
+    final Color? bg = isSelected ? scheme.onSurface : null;
+    final Color fg = isSelected
+        ? scheme.surface
+        : isToday
+            ? scheme.primary
+            : scheme.onSurface;
 
     return Semantics(
       button: true,
+      selected: isSelected,
       label: '$semanticDate, ${items.isEmpty ? l.noTasks : '${items.length}'}',
       child: ExcludeSemantics(
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Column(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: isToday
-                      ? BoxDecoration(color: scheme.primary, shape: BoxShape.circle)
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bg,
+                  shape: BoxShape.circle,
+                  border: isToday && !isSelected
+                      ? Border.all(color: scheme.primary, width: 1.5)
                       : null,
-                  child: Text(
-                    '$dayNumber',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: isToday ? scheme.onPrimary : null,
-                    ),
+                ),
+                child: Text(
+                  '$dayNumber',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: fg,
+                    fontWeight: isToday || isSelected ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 3,
-                  runSpacing: 3,
-                  alignment: WrapAlignment.center,
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                height: 6,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (final item in shown)
                       Container(
-                        width: 6,
-                        height: 6,
+                        width: 5,
+                        height: 5,
+                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: (item.category == null
-                                  ? scheme.primary
-                                  : Color(item.category!.color))
-                              .withValues(
-                                  alpha: item.status == OccurrenceStatus.pending
-                                      ? 1
-                                      : 0.35),
+                          color: categoryColor(context, item.category),
                         ),
                       ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
