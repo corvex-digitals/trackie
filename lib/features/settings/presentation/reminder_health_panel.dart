@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/ui/widgets.dart';
 import '../../../core/notifications/local_notification_gateway.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -22,7 +23,7 @@ class ReminderHealthPanel extends ConsumerWidget {
     void recheck() => ref.invalidate(reminderHealthProvider);
 
     return switch (health) {
-      AsyncData(:final value) => Column(
+      AsyncData(:final value) => GroupedSection(
           children: [
             _Check(
               icon: Icons.notifications_outlined,
@@ -105,18 +106,50 @@ class _Check extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: Icon(
-        ok == true ? Icons.check_circle : icon,
-        color: ok == true ? scheme.primary : (ok == false ? scheme.error : null),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = switch (ok) {
+      true => scheme.secondary,
+      false => scheme.error,
+      null => const Color(0xFFE0A526),
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CategoryTile(
+              color: color,
+              icon: ok == true ? Icons.check_rounded : icon,
+              size: 36),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(ok == true ? l.permGranted : body,
+                    style: theme.textTheme.bodySmall),
+                if (ok != true) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.tonal(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      backgroundColor: color.withValues(alpha: 0.14),
+                      foregroundColor: color,
+                    ),
+                    onPressed: onFix,
+                    child: Text(action),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
-      title: Text(title),
-      subtitle: Text(ok == true ? l.permGranted : body),
-      isThreeLine: ok != true,
-      trailing: ok == true
-          ? null
-          : FilledButton.tonal(onPressed: onFix, child: Text(action)),
     );
   }
 }
