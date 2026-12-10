@@ -92,9 +92,19 @@ Version 1 ("Must") is feature-complete:
 - NFR-08: delete all data from Settings
 - NFR-10: swipe actions are also available as screen-reader actions
 
-Not built (version 2 and later): sign-in and sync, insights, routines, quiet
-hours, home-screen widget, rescheduling to a suggested free slot,
-natural-language input, calendar import/export, location reminders.
+Version 2 features built so far:
+- FR-17 insights: completion rate (done ÷ (done + missed); skips don't
+  count against you), current and best streak, the last 7 days, time spent
+  per category and the most-missed tasks, over 7 or 30 days
+  (`lib/features/insights/`)
+- Quiet hours: reminders that would fire inside the window are not
+  registered. High-priority tasks still alert, and snoozes are kept.
+- Priority: high-priority tasks carry a flag on the timeline and in the task
+  sheet, and bypass quiet hours.
+
+Not built yet: sign-in and sync, routines, home-screen widget,
+rescheduling to a suggested free slot, natural-language input, calendar
+import/export, location reminders.
 
 ## Known gaps and risks
 
@@ -108,8 +118,7 @@ natural-language input, calendar import/export, location reminders.
   on is still the only way to verify NFR-01.
 - **Release setup still to do:** final application ID, app icon and splash
   screen, the schema snapshot (see below), and a crash reporter behind
-  `reportError` in `lib/core/errors/error_reporting.dart`. Insights (FR-17)
-  is hidden from the navigation until version 2.
+  `reportError` in `lib/core/errors/error_reporting.dart`.
 
 ## Releasing
 
@@ -147,7 +156,11 @@ dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas
 ```
 
 `drift_dev` must be the same release as `drift`, because a mismatch breaks
-this command. Run `flutter pub upgrade drift_dev` first if it fails.
+this command. Run `flutter pub upgrade drift_dev` first if it fails. With
+the current lock file (`drift` 2.34.4, `drift_dev` 2.34.0) it fails, and
+upgrading does not help: newer `drift_dev` releases need a newer `analyzer`
+than the Flutter SDK allows. Either pin `drift` to the same 2.34.x as
+`drift_dev`, or wait for a Flutter release that allows both to move to 2.36.
 
 ### Version numbers
 
