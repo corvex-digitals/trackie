@@ -429,4 +429,57 @@ void main() {
       );
     });
   });
+
+  group('insight records', () {
+    tz.Location addis() => tz.getLocation(zone);
+    final today = LocalDate(2026, 11, 3);
+
+    test('report tracked occurrences with their category and length', () async {
+      await repo.ensureLocalUser(zone);
+      final cat = await CategoryRepository(
+        db,
+      ).create(name: 'Health', color: 0xFF00AA00, icon: 'fitness');
+      final id = await repo.createTask(
+        TaskDraft(
+          title: 'Gym',
+          startDate: today,
+          startMinute: 7 * 60,
+          durationMin: 45,
+          timezone: zone,
+          categoryId: cat,
+        ),
+      );
+      final occ = (await liveOccurrences()).single;
+      await repo.setStatus(occ.id, OccurrenceStatus.done);
+
+      var records = await repo.watchInsightRecords(today, today, addis()).first;
+      expect(records.single.status, OccurrenceStatus.done);
+      expect(records.single.minutes, 45);
+      expect(records.single.categoryName, 'Health');
+      expect(records.single.date, today);
+
+      // History survives deleting the series.
+      await repo.deleteSeries(id);
+      records = await repo.watchInsightRecords(today, today, addis()).first;
+      expect(records, hasLength(1));
+    });
+
+    test('leave out deleted occurrences and other days', () async {
+      await repo.createTask(
+        draft(rule: RecurrenceRule(frequency: Frequency.daily)),
+      );
+      final occ = await liveOccurrences();
+      await repo.deleteOccurrence(occ.first.id);
+      expect(
+        await repo.watchInsightRecords(today, today, addis()).first,
+        isEmpty,
+      );
+      expect(
+        await repo
+            .watchInsightRecords(today.addDays(1), today.addDays(2), addis())
+            .first,
+        hasLength(2),
+      );
+    });
+  });
 }

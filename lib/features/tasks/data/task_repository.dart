@@ -4,6 +4,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../../core/database/app_database.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/utils/local_date.dart';
+import '../../insights/domain/insights.dart';
 import '../domain/recurrence.dart';
 import '../domain/scheduling.dart';
 import '../domain/task_draft.dart';
@@ -389,6 +390,61 @@ class TaskRepository {
     }
     return result;
   }
+
+  /// Tracked occurrences scheduled on the local days [from]..[to] for the
+  /// statistics screen (FR-17), live-updating. History of deleted series is
+  /// included; deleted occurrences are not.
+  Stream<List<InsightRecord>> watchInsightRecords(
+    LocalDate from,
+    LocalDate to,
+    tz.Location location,
+  ) {
+    final o = _db.occurrences;
+    final c = _db.categories;
+    final query =
+        _db.select(o).join([
+          innerJoin(_db.tasks, _db.tasks.id.equalsExp(o.taskId)),
+          leftOuterJoin(c, c.id.equalsExp(_db.tasks.categoryId)),
+        ])..where(
+          o.deletedAt.isNull() &
+              o.scheduledStart.isBiggerOrEqualValue(
+                wallClockToUtc(from, 0, location),
+              ) &
+              o.scheduledStart.isSmallerThanValue(
+                wallClockToUtc(to.addDays(1), 0, location),
+              ),
+        );
+
+    return query.watch().map(
+      (rows) => [
+        for (final r in rows)
+          _insightRecord(
+            r.readTable(o),
+            r.readTable(_db.tasks),
+            r.readTableOrNull(c),
+            location,
+          ),
+      ],
+    );
+  }
+
+  static InsightRecord _insightRecord(
+    Occurrence occ,
+    Task task,
+    Category? category,
+    tz.Location location,
+  ) => InsightRecord(
+    date: localDateOf(occ.scheduledStart, location),
+    status: OccurrenceStatus.values.byName(occ.status),
+    taskId: task.id,
+    taskTitle: task.title,
+    categoryId: category?.id,
+    categoryName: category?.name,
+    categoryColor: category?.color,
+    minutes: task.isAllDay
+        ? null
+        : occ.scheduledEnd.difference(occ.scheduledStart).inMinutes,
+  );
 
   /// One stored occurrence with its task, e.g. for a tapped notification.
   Future<OccurrenceView?> occurrenceById(String id) async {

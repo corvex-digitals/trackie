@@ -5,6 +5,7 @@ import '../core/database/app_database.dart';
 import '../core/notifications/local_notification_gateway.dart';
 import '../core/utils/local_date.dart';
 import '../features/categories/data/category_repository.dart';
+import '../features/insights/domain/insights.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/tasks/data/task_repository.dart';
 import 'bootstrap.dart';
@@ -55,3 +56,19 @@ final dayOccurrencesProvider =
 /// Invalidate it to re-check, e.g. after returning from system settings.
 final reminderHealthProvider = FutureProvider<ReminderHealth>(
     (ref) => ref.watch(servicesProvider).notifications.checkHealth());
+
+/// How far back streaks look (FR-17).
+const insightsHistoryDays = 365;
+
+/// Statistics for the last [periodDays] days, live-updating (FR-17).
+final insightsProvider =
+    StreamProvider.family<Insights, int>((ref, periodDays) {
+  final location = ref.watch(locationProvider);
+  final today = LocalDate.fromDateTime(tz.TZDateTime.now(location));
+  return ref
+      .watch(taskRepositoryProvider)
+      .watchInsightRecords(
+          today.addDays(1 - insightsHistoryDays), today, location)
+      .map((records) =>
+          computeInsights(records, today: today, periodDays: periodDays));
+});
