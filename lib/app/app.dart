@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +12,7 @@ import '../features/tasks/presentation/occurrence_sheet.dart';
 import '../l10n/app_localizations.dart';
 import 'home_shell.dart';
 import 'providers.dart';
+import 'theme/app_theme.dart';
 
 class TrackieApp extends ConsumerStatefulWidget {
   const TrackieApp({super.key});
@@ -71,7 +73,6 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(userProvider).value;
-    const seed = Color(0xFF2E7D6B);
 
     return MaterialApp(
       navigatorKey: _navigatorKey,
@@ -90,15 +91,25 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
         'dark' => ThemeMode.dark,
         _ => ThemeMode.system,
       },
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: seed),
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-      ),
-      darkTheme: ThemeData(
-        colorScheme:
-            ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      // Status and navigation bars take the app's colours in both themes.
+      builder: (context, child) {
+        final scheme = Theme.of(context).colorScheme;
+        final dark = scheme.brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: scheme.surfaceContainerLow,
+            systemNavigationBarIconBrightness:
+                dark ? Brightness.light : Brightness.dark,
+            systemNavigationBarDividerColor: Colors.transparent,
+          ),
+          child: child!,
+        );
+      },
       home: switch (user) {
         null => const Scaffold(body: Center(child: CircularProgressIndicator())),
         User(onboardingCompleted: false) => const OnboardingScreen(),

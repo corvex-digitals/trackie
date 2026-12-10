@@ -139,7 +139,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyTodayTitle => 'Nothing planned today';
 
   @override
-  String get emptyTodayBody => 'Tap + to add your first task.';
+  String get emptyTodayBody =>
+      'Add a task and Trackie will remind you on time.';
 
   @override
   String get nextUp => 'Next up';
@@ -373,4 +374,158 @@ class AppLocalizationsEn extends AppLocalizations {
   String semanticsOccurrence(String title, String time, String status) {
     return '$title, $time, $status';
   }
+
+  @override
+  String get settingQuietHours => 'Quiet hours';
+
+  @override
+  String get quietHoursOff => 'Off. Reminders can sound at any time.';
+
+  @override
+  String quietHoursOn(String start, String end) {
+    return 'No reminders from $start to $end. High-priority tasks still alert.';
+  }
+
+  @override
+  String get quietHoursFrom => 'From';
+
+  @override
+  String get quietHoursUntil => 'Until';
+
+  @override
+  String get priorityHighLabel => 'High priority';
+
+  @override
+  String get insightsWeek => '7 days';
+
+  @override
+  String get insightsMonth => '30 days';
+
+  @override
+  String get insightsCompletion => 'Completion rate';
+
+  @override
+  String insightsCounts(int done, int skipped, int missed) {
+    return '$done done · $skipped skipped · $missed missed';
+  }
+
+  @override
+  String get insightsCompletionHint =>
+      'Skipped tasks don\'t count against you.';
+
+  @override
+  String get insightsStreak => 'Streak';
+
+  @override
+  String insightsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsBestStreak(String days) {
+    return 'Best: $days';
+  }
+
+  @override
+  String get insightsStreakHint =>
+      'Days in a row with tasks done and none missed.';
+
+  @override
+  String get insightsLast7Days => 'Last 7 days';
+
+  @override
+  String insightsDaySummary(String day, int done, int total) {
+    return '$day: $done of $total done';
+  }
+
+  @override
+  String get insightsTimeByCategory => 'Time on completed tasks';
+
+  @override
+  String get insightsNoCategory => 'No category';
+
+  @override
+  String insightsDuration(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get insightsMostMissed => 'Most missed';
+
+  @override
+  String insightsMissedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Missed $count times',
+      one: 'Missed once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsEmpty =>
+      'Nothing tracked yet. Mark tasks done or skipped and your progress shows up here.';
+
+  @override
+  String durationHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get tomorrow => 'Tomorrow';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String freeTime(String duration) {
+    return '$duration free';
+  }
+
+  @override
+  String get nowLabel => 'Now';
+
+  @override
+  String tasksDoneOf(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String startsIn(String duration) {
+    return 'Starts in $duration';
+  }
+
+  @override
+  String get inProgress => 'In progress';
+
+  @override
+  String get allDay => 'All day';
+
+  @override
+  String get titleHint => 'What do you need to do?';
+
+  @override
+  String get notesHint => 'Add notes';
+
+  @override
+  String get sectionWhen => 'When';
+
+  @override
+  String get openDay => 'Open day';
+
+  @override
+  String get emptyDayBody => 'Nothing planned for this day.';
+
+  @override
+  String get planDay => 'Plan your day';
+
+  @override
+  String get insightsBestLabel => 'Best streak';
 }

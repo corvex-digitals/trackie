@@ -139,7 +139,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get emptyTodayTitle => 'ዛሬ የታቀደ ነገር የለም';
 
   @override
-  String get emptyTodayBody => 'የመጀመሪያ ተግባርዎን ለመጨመር + ይንኩ።';
+  String get emptyTodayBody => 'ተግባር ያክሉ፤ Trackie በሰዓቱ ያስታውስዎታል።';
 
   @override
   String get nextUp => 'ቀጣይ';
@@ -372,4 +372,156 @@ class AppLocalizationsAm extends AppLocalizations {
   String semanticsOccurrence(String title, String time, String status) {
     return '$title፣ $time፣ $status';
   }
+
+  @override
+  String get settingQuietHours => 'የጸጥታ ሰዓታት';
+
+  @override
+  String get quietHoursOff => 'ጠፍቷል። ማስታወሻዎች በማንኛውም ሰዓት ሊጮሁ ይችላሉ።';
+
+  @override
+  String quietHoursOn(String start, String end) {
+    return 'ከ$start እስከ $end ማስታወሻ የለም። ከፍተኛ ቅድሚያ ያላቸው ተግባራት አሁንም ያሳውቃሉ።';
+  }
+
+  @override
+  String get quietHoursFrom => 'ከ';
+
+  @override
+  String get quietHoursUntil => 'እስከ';
+
+  @override
+  String get priorityHighLabel => 'ከፍተኛ ቅድሚያ';
+
+  @override
+  String get insightsWeek => '7 ቀናት';
+
+  @override
+  String get insightsMonth => '30 ቀናት';
+
+  @override
+  String get insightsCompletion => 'የማጠናቀቅ መጠን';
+
+  @override
+  String insightsCounts(int done, int skipped, int missed) {
+    return '$done ተጠናቋል · $skipped ታልፏል · $missed አምልጧል';
+  }
+
+  @override
+  String get insightsCompletionHint => 'የታለፉ ተግባራት በእርስዎ ላይ አይቆጠሩም።';
+
+  @override
+  String get insightsStreak => 'ተከታታይ ቀናት';
+
+  @override
+  String insightsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ቀናት',
+      one: '1 ቀን',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsBestStreak(String days) {
+    return 'ምርጥ፦ $days';
+  }
+
+  @override
+  String get insightsStreakHint => 'ተግባራት የተጠናቀቁበትና ምንም ያላመለጠበት ተከታታይ ቀናት።';
+
+  @override
+  String get insightsLast7Days => 'ያለፉት 7 ቀናት';
+
+  @override
+  String insightsDaySummary(String day, int done, int total) {
+    return '$day፦ ከ$total $done ተጠናቋል';
+  }
+
+  @override
+  String get insightsTimeByCategory => 'በተጠናቀቁ ተግባራት ላይ የዋለ ጊዜ';
+
+  @override
+  String get insightsNoCategory => 'ምድብ የለም';
+
+  @override
+  String insightsDuration(int hours, int minutes) {
+    return '$hours ሰ $minutes ደ';
+  }
+
+  @override
+  String get insightsMostMissed => 'በብዛት ያመለጡ';
+
+  @override
+  String insightsMissedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ጊዜ አምልጧል',
+      one: 'አንድ ጊዜ አምልጧል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsEmpty =>
+      'እስካሁን የተመዘገበ ነገር የለም። ተግባራትን እንደተጠናቀቁ ወይም እንደታለፉ ምልክት ያድርጉ፤ እድገትዎ እዚህ ይታያል።';
+
+  @override
+  String durationHours(int hours) {
+    return '$hours ሰ';
+  }
+
+  @override
+  String get tomorrow => 'ነገ';
+
+  @override
+  String get yesterday => 'ትናንት';
+
+  @override
+  String freeTime(String duration) {
+    return '$duration ነጻ ጊዜ';
+  }
+
+  @override
+  String get nowLabel => 'አሁን';
+
+  @override
+  String tasksDoneOf(int done, int total) {
+    return 'ከ$total $done ተጠናቋል';
+  }
+
+  @override
+  String startsIn(String duration) {
+    return 'በ$duration ውስጥ ይጀምራል';
+  }
+
+  @override
+  String get inProgress => 'በሂደት ላይ';
+
+  @override
+  String get allDay => 'ቀኑን ሙሉ';
+
+  @override
+  String get titleHint => 'ምን ማድረግ አለብዎት?';
+
+  @override
+  String get notesHint => 'ማስታወሻ ያክሉ';
+
+  @override
+  String get sectionWhen => 'መቼ';
+
+  @override
+  String get openDay => 'ቀኑን ክፈት';
+
+  @override
+  String get emptyDayBody => 'ለዚህ ቀን የታቀደ ነገር የለም።';
+
+  @override
+  String get planDay => 'ቀንዎን ያቅዱ';
+
+  @override
+  String get insightsBestLabel => 'ምርጥ ተከታታይ ቀናት';
 }

@@ -353,7 +353,7 @@ abstract class AppLocalizations {
   /// No description provided for @emptyTodayBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap + to add your first task.'**
+  /// **'Add a task and Trackie will remind you on time.'**
   String get emptyTodayBody;
 
   /// No description provided for @nextUp.
@@ -775,6 +775,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{title}, {time}, {status}'**
   String semanticsOccurrence(String title, String time, String status);
+
+  /// No description provided for @settingQuietHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get settingQuietHours;
+
+  /// No description provided for @quietHoursOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Reminders can sound at any time.'**
+  String get quietHoursOff;
+
+  /// No description provided for @quietHoursOn.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminders from {start} to {end}. High-priority tasks still alert.'**
+  String quietHoursOn(String start, String end);
+
+  /// No description provided for @quietHoursFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get quietHoursFrom;
+
+  /// No description provided for @quietHoursUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get quietHoursUntil;
+
+  /// No description provided for @priorityHighLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'High priority'**
+  String get priorityHighLabel;
+
+  /// No description provided for @insightsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get insightsWeek;
+
+  /// No description provided for @insightsMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get insightsMonth;
+
+  /// No description provided for @insightsCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion rate'**
+  String get insightsCompletion;
+
+  /// No description provided for @insightsCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} done · {skipped} skipped · {missed} missed'**
+  String insightsCounts(int done, int skipped, int missed);
+
+  /// No description provided for @insightsCompletionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped tasks don\'t count against you.'**
+  String get insightsCompletionHint;
+
+  /// No description provided for @insightsStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak'**
+  String get insightsStreak;
+
+  /// No description provided for @insightsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String insightsDays(int count);
+
+  /// No description provided for @insightsBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {days}'**
+  String insightsBestStreak(String days);
+
+  /// No description provided for @insightsStreakHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Days in a row with tasks done and none missed.'**
+  String get insightsStreakHint;
+
+  /// No description provided for @insightsLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get insightsLast7Days;
+
+  /// No description provided for @insightsDaySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: {done} of {total} done'**
+  String insightsDaySummary(String day, int done, int total);
+
+  /// No description provided for @insightsTimeByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Time on completed tasks'**
+  String get insightsTimeByCategory;
+
+  /// No description provided for @insightsNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get insightsNoCategory;
+
+  /// No description provided for @insightsDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String insightsDuration(int hours, int minutes);
+
+  /// No description provided for @insightsMostMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Most missed'**
+  String get insightsMostMissed;
+
+  /// No description provided for @insightsMissedTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Missed once} other{Missed {count} times}}'**
+  String insightsMissedTimes(int count);
+
+  /// No description provided for @insightsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing tracked yet. Mark tasks done or skipped and your progress shows up here.'**
+  String get insightsEmpty;
+
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String durationHours(int hours);
+
+  /// No description provided for @tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get tomorrow;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @freeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} free'**
+  String freeTime(String duration);
+
+  /// No description provided for @nowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get nowLabel;
+
+  /// No description provided for @tasksDoneOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String tasksDoneOf(int done, int total);
+
+  /// No description provided for @startsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts in {duration}'**
+  String startsIn(String duration);
+
+  /// No description provided for @inProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get inProgress;
+
+  /// No description provided for @allDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get allDay;
+
+  /// No description provided for @titleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need to do?'**
+  String get titleHint;
+
+  /// No description provided for @notesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add notes'**
+  String get notesHint;
+
+  /// No description provided for @sectionWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get sectionWhen;
+
+  /// No description provided for @openDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Open day'**
+  String get openDay;
+
+  /// No description provided for @emptyDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned for this day.'**
+  String get emptyDayBody;
+
+  /// No description provided for @planDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan your day'**
+  String get planDay;
+
+  /// No description provided for @insightsBestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Best streak'**
+  String get insightsBestLabel;
 }
 
 class _AppLocalizationsDelegate

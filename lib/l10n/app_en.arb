@@ -56,7 +56,7 @@
   "markedDone": "Marked done",
   "markedSkipped": "Skipped",
   "emptyTodayTitle": "Nothing planned today",
-  "emptyTodayBody": "Tap + to add your first task.",
+  "emptyTodayBody": "Add a task and Trackie will remind you on time.",
   "nextUp": "Next up",
   "comingSoon": "Coming in a later version",
   "settingLanguage": "Language",
@@ -191,5 +191,142 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingQuietHours": "Quiet hours",
+  "quietHoursOff": "Off. Reminders can sound at any time.",
+  "quietHoursOn": "No reminders from {start} to {end}. High-priority tasks still alert.",
+  "@quietHoursOn": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "quietHoursFrom": "From",
+  "quietHoursUntil": "Until",
+  "priorityHighLabel": "High priority",
+  "insightsWeek": "7 days",
+  "insightsMonth": "30 days",
+  "insightsCompletion": "Completion rate",
+  "insightsCounts": "{done} done · {skipped} skipped · {missed} missed",
+  "@insightsCounts": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "missed": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsCompletionHint": "Skipped tasks don't count against you.",
+  "insightsStreak": "Streak",
+  "insightsDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@insightsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsBestStreak": "Best: {days}",
+  "@insightsBestStreak": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsStreakHint": "Days in a row with tasks done and none missed.",
+  "insightsLast7Days": "Last 7 days",
+  "insightsDaySummary": "{day}: {done} of {total} done",
+  "@insightsDaySummary": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsTimeByCategory": "Time on completed tasks",
+  "insightsNoCategory": "No category",
+  "insightsDuration": "{hours} h {minutes} min",
+  "@insightsDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsMostMissed": "Most missed",
+  "insightsMissedTimes": "{count, plural, =1{Missed once} other{Missed {count} times}}",
+  "@insightsMissedTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsEmpty": "Nothing tracked yet. Mark tasks done or skipped and your progress shows up here.",
+  "durationHours": "{hours} h",
+  "@durationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "tomorrow": "Tomorrow",
+  "yesterday": "Yesterday",
+  "freeTime": "{duration} free",
+  "@freeTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "nowLabel": "Now",
+  "tasksDoneOf": "{done} of {total} done",
+  "@tasksDoneOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "startsIn": "Starts in {duration}",
+  "@startsIn": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "inProgress": "In progress",
+  "allDay": "All day",
+  "titleHint": "What do you need to do?",
+  "notesHint": "Add notes",
+  "sectionWhen": "When",
+  "openDay": "Open day",
+  "emptyDayBody": "Nothing planned for this day.",
+  "planDay": "Plan your day",
+  "insightsBestLabel": "Best streak"
 }
