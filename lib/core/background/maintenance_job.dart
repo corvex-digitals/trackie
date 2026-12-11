@@ -38,6 +38,34 @@ Future<void> scheduleMaintenanceJob(tz.Location location) async {
   }
 }
 
+const _caregiverCheckId = 4202;
+
+/// Wakes the app at [at] to run maintenance, so a caregiver hears about a
+/// missed task within minutes rather than at the next 6-hourly run. Pass
+/// null to cancel. Android only; on iOS alerts go out when the app opens.
+Future<void> scheduleCaregiverCheck(DateTime? at) async {
+  if (kIsWeb || !Platform.isAndroid) return;
+  try {
+    await AndroidAlarmManager.initialize();
+    if (at == null) {
+      await AndroidAlarmManager.cancel(_caregiverCheckId);
+      return;
+    }
+    // Inexact but allowed while idle: no exact-alarm permission needed, and
+    // a few minutes' delay does not matter for these alerts.
+    await AndroidAlarmManager.oneShotAt(
+      at.toLocal(),
+      _caregiverCheckId,
+      runMaintenanceJob,
+      allowWhileIdle: true,
+      wakeup: true,
+      rescheduleOnReboot: true,
+    );
+  } catch (e) {
+    debugPrint('Could not schedule caregiver check: $e');
+  }
+}
+
 @pragma('vm:entry-point')
 Future<void> runMaintenanceJob() async {
   WidgetsFlutterBinding.ensureInitialized();
