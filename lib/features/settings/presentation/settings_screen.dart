@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/ui/time_picker.dart';
 import '../../../app/ui/widgets.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../backup/presentation/backup_actions.dart';
+import '../../caregiver/presentation/caregiver_screen.dart';
+import '../../team/presentation/team_screen.dart';
 import '../../categories/presentation/categories_screen.dart';
+import '../../observances/domain/cities.dart';
+import '../../routines/presentation/routines_screen.dart';
+import '../../observances/domain/observances.dart';
 import '../../tasks/domain/scheduling.dart';
 import 'reminder_health_panel.dart';
 
@@ -87,6 +94,20 @@ class SettingsScreen extends ConsumerWidget {
                   if (picked != null) await settings.setDefaultReminderOffset(picked);
                 },
               ),
+              SettingRow(
+                icon: Icons.family_restroom_rounded,
+                iconColor: const Color(0xFFE0533D),
+                title: l.caregiverTitle,
+                subtitle: l.caregiverBody,
+                onTap: () => CaregiverScreen.open(context),
+              ),
+              SettingRow(
+                icon: Icons.groups_rounded,
+                iconColor: const Color(0xFF3D7BE0),
+                title: l.teamTitle,
+                subtitle: l.teamBody,
+                onTap: () => TeamScreen.open(context),
+              ),
               _QuietHoursRows(
                 start: user.quietStart,
                 end: user.quietEnd,
@@ -103,6 +124,13 @@ class SettingsScreen extends ConsumerWidget {
                 iconColor: const Color(0xFF8A5CF5),
                 title: l.categoriesTitle,
                 onTap: () => CategoriesScreen.open(context),
+              ),
+              SettingRow(
+                icon: Icons.playlist_add_check_rounded,
+                iconColor: const Color(0xFF2FB37A),
+                title: l.routinesTitle,
+                subtitle: l.routinesBody,
+                onTap: () => RoutinesScreen.open(context),
               ),
               _ToggleRow<String>(
                 icon: Icons.translate_rounded,
@@ -124,6 +152,17 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: settings.setCalendarType,
               ),
               _ToggleRow<String>(
+                icon: Icons.schedule_rounded,
+                color: const Color(0xFFE0883A),
+                title: l.settingClock,
+                value: user.clockStyle,
+                options: {
+                  'standard': l.clockStandard,
+                  'ethiopian': l.clockEthiopian,
+                },
+                onChanged: settings.setClockStyle,
+              ),
+              _ToggleRow<String>(
                 icon: Icons.dark_mode_rounded,
                 color: const Color(0xFF7D8590),
                 title: l.settingTheme,
@@ -137,9 +176,32 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ]),
 
+            // ------------------------------------------------ calendar layers
+            SectionLabel(l.sectionCalendarLayers),
+            _CalendarLayerRows(
+              layers: ref.watch(calendarLayersProvider),
+              city: ref.watch(prayerCityProvider),
+              onLayers: settings.setCalendarLayers,
+              onCity: settings.setPrayerCity,
+            ),
+
             // --------------------------------------------------------- data
             SectionLabel(l.sectionData),
             GroupedSection(children: [
+              SettingRow(
+                icon: Icons.cloud_upload_rounded,
+                iconColor: const Color(0xFF22AFC4),
+                title: l.backupCreate,
+                subtitle: l.backupCreateBody,
+                onTap: () => createBackup(context, ref),
+              ),
+              SettingRow(
+                icon: Icons.settings_backup_restore_rounded,
+                iconColor: const Color(0xFF7D8590),
+                title: l.backupRestore,
+                subtitle: l.backupRestoreBody,
+                onTap: () => restoreBackup(context, ref),
+              ),
               SettingRow(
                 icon: Icons.delete_forever_rounded,
                 destructive: true,
@@ -291,12 +353,8 @@ class _QuietHoursRows extends StatelessWidget {
 
     Future<void> pick({required bool isStart}) async {
       final current = isStart ? start! : end!;
-      final picked = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
-      );
-      if (picked == null) return;
-      final minute = picked.hour * 60 + picked.minute;
+      final minute = await pickMinuteOfDay(context, current);
+      if (minute == null) return;
       await onChanged(isStart ? minute : start, isStart ? end : minute);
     }
 
@@ -342,6 +400,98 @@ class _QuietHoursRows extends StatelessWidget {
             const SizedBox(width: 10),
             timeBox(l.quietHoursUntil, end, false),
           ]),
+        ),
+    ]);
+  }
+}
+
+/// Switches for the holiday, fasting and prayer-time layers, and the city
+/// prayer times are calculated for.
+class _CalendarLayerRows extends StatelessWidget {
+  const _CalendarLayerRows({
+    required this.layers,
+    required this.city,
+    required this.onLayers,
+    required this.onCity,
+  });
+
+  final Set<CalendarLayer> layers;
+  final PrayerCity city;
+  final Future<void> Function(Set<CalendarLayer>) onLayers;
+  final Future<void> Function(String cityId) onCity;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final amharic = Localizations.localeOf(context).languageCode == 'am';
+
+    Future<void> toggle(CalendarLayer layer, bool on) => onLayers(
+        on ? {...layers, layer} : ({...layers}..remove(layer)));
+
+    Widget row(CalendarLayer layer, IconData icon, Color color, String title,
+            String subtitle) =>
+        SettingRow(
+          icon: icon,
+          iconColor: color,
+          title: title,
+          subtitle: subtitle,
+          trailing: Switch(
+            value: layers.contains(layer),
+            onChanged: (v) => toggle(layer, v),
+          ),
+          onTap: () => toggle(layer, !layers.contains(layer)),
+        );
+
+    return GroupedSection(children: [
+      row(CalendarLayer.holidays, Icons.celebration_rounded,
+          const Color(0xFFE0533D), l.layerHolidays, l.layerHolidaysBody),
+      row(CalendarLayer.orthodox, Icons.church_rounded, const Color(0xFF8A5CF5),
+          l.layerOrthodox, l.layerOrthodoxBody),
+      row(CalendarLayer.islamic, Icons.nightlight_round,
+          const Color(0xFF2FB37A), l.layerIslamic, l.layerIslamicBody),
+      row(CalendarLayer.prayer, Icons.mosque_rounded, const Color(0xFF22AFC4),
+          l.layerPrayer, l.layerPrayerBody(city.name(amharic: amharic))),
+      if (layers.contains(CalendarLayer.prayer))
+        SettingRow(
+          icon: Icons.location_city_rounded,
+          iconColor: const Color(0xFF7D8590),
+          title: l.prayerCityTitle,
+          value: city.name(amharic: amharic),
+          onTap: () async {
+            final picked = await showModalBottomSheet<String>(
+              context: context,
+              isScrollControlled: true,
+              builder: (context) => SafeArea(
+                child: DraggableScrollableSheet(
+                  expand: false,
+                  initialChildSize: 0.6,
+                  builder: (context, controller) => ListView(
+                    controller: controller,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                        child: Text(l.prayerCityTitle,
+                            style: Theme.of(context).textTheme.titleLarge),
+                      ),
+                      for (final c in kPrayerCities)
+                        ListTile(
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                          title: Text(c.name(amharic: amharic)),
+                          selected: c.id == city.id,
+                          trailing: c.id == city.id
+                              ? const Icon(Icons.check_rounded)
+                              : null,
+                          onTap: () => Navigator.pop(context, c.id),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+            if (picked != null) await onCity(picked);
+          },
         ),
     ]);
   }

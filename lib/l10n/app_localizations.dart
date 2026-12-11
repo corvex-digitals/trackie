@@ -1003,6 +1003,1224 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Best streak'**
   String get insightsBestLabel;
+
+  /// No description provided for @ethiopianHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get ethiopianHour;
+
+  /// No description provided for @ethiopianMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Minute'**
+  String get ethiopianMinute;
+
+  /// No description provided for @settingClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get settingClock;
+
+  /// No description provided for @clockStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get clockStandard;
+
+  /// No description provided for @clockEthiopian.
+  ///
+  /// In en, this message translates to:
+  /// **'Ethiopian'**
+  String get clockEthiopian;
+
+  /// No description provided for @repeatEveryNDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {count} days'**
+  String repeatEveryNDays(int count);
+
+  /// No description provided for @repeatEveryNWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {count} weeks'**
+  String repeatEveryNWeeks(int count);
+
+  /// No description provided for @repeatEveryNMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {count} months'**
+  String repeatEveryNMonths(int count);
+
+  /// No description provided for @repeatOnDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {days}'**
+  String repeatOnDays(String days);
+
+  /// No description provided for @quickAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick add'**
+  String get quickAddTitle;
+
+  /// No description provided for @quickAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym tomorrow 7pm for 1h'**
+  String get quickAddHint;
+
+  /// No description provided for @quickAddHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the task with when it happens, in English or Amharic: “call mom friday 6pm”, “ጸሎት በየቀኑ ጠዋት 12 ሰዓት”.'**
+  String get quickAddHelp;
+
+  /// No description provided for @quickAddMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get quickAddMoreOptions;
+
+  /// No description provided for @quickAddAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get quickAddAdd;
+
+  /// No description provided for @quickAddAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added “{title}”'**
+  String quickAddAdded(String title);
+
+  /// No description provided for @quickAddNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time given: {time}'**
+  String quickAddNoTime(String time);
+
+  /// No description provided for @obsEnkutatash.
+  ///
+  /// In en, this message translates to:
+  /// **'Enkutatash (New Year)'**
+  String get obsEnkutatash;
+
+  /// No description provided for @obsMeskel.
+  ///
+  /// In en, this message translates to:
+  /// **'Meskel'**
+  String get obsMeskel;
+
+  /// No description provided for @obsGenna.
+  ///
+  /// In en, this message translates to:
+  /// **'Genna (Christmas)'**
+  String get obsGenna;
+
+  /// No description provided for @obsTimket.
+  ///
+  /// In en, this message translates to:
+  /// **'Timket (Epiphany)'**
+  String get obsTimket;
+
+  /// No description provided for @obsAdwa.
+  ///
+  /// In en, this message translates to:
+  /// **'Adwa Victory Day'**
+  String get obsAdwa;
+
+  /// No description provided for @obsLabour.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour Day'**
+  String get obsLabour;
+
+  /// No description provided for @obsPatriots.
+  ///
+  /// In en, this message translates to:
+  /// **'Patriots\' Victory Day'**
+  String get obsPatriots;
+
+  /// No description provided for @obsDerg.
+  ///
+  /// In en, this message translates to:
+  /// **'Downfall of the Derg'**
+  String get obsDerg;
+
+  /// No description provided for @obsSiklet.
+  ///
+  /// In en, this message translates to:
+  /// **'Siklet (Good Friday)'**
+  String get obsSiklet;
+
+  /// No description provided for @obsFasika.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasika (Easter)'**
+  String get obsFasika;
+
+  /// No description provided for @obsEidFitr.
+  ///
+  /// In en, this message translates to:
+  /// **'Eid al-Fitr'**
+  String get obsEidFitr;
+
+  /// No description provided for @obsEidAdha.
+  ///
+  /// In en, this message translates to:
+  /// **'Eid al-Adha (Arefa)'**
+  String get obsEidAdha;
+
+  /// No description provided for @obsMawlid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mawlid'**
+  String get obsMawlid;
+
+  /// No description provided for @obsHosanna.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosanna'**
+  String get obsHosanna;
+
+  /// No description provided for @obsDebreZeit.
+  ///
+  /// In en, this message translates to:
+  /// **'Debre Zeit'**
+  String get obsDebreZeit;
+
+  /// No description provided for @obsErget.
+  ///
+  /// In en, this message translates to:
+  /// **'Erget (Ascension)'**
+  String get obsErget;
+
+  /// No description provided for @obsPeraklitos.
+  ///
+  /// In en, this message translates to:
+  /// **'Peraklitos (Pentecost)'**
+  String get obsPeraklitos;
+
+  /// No description provided for @obsBuhe.
+  ///
+  /// In en, this message translates to:
+  /// **'Buhe'**
+  String get obsBuhe;
+
+  /// No description provided for @obsFilsetaFeast.
+  ///
+  /// In en, this message translates to:
+  /// **'Filseta (Assumption)'**
+  String get obsFilsetaFeast;
+
+  /// No description provided for @obsNenewe.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast of Nineveh'**
+  String get obsNenewe;
+
+  /// No description provided for @obsAbiyTsom.
+  ///
+  /// In en, this message translates to:
+  /// **'Abiy Tsom (Lent)'**
+  String get obsAbiyTsom;
+
+  /// No description provided for @obsHawaryat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast of the Apostles'**
+  String get obsHawaryat;
+
+  /// No description provided for @obsFilseta.
+  ///
+  /// In en, this message translates to:
+  /// **'Filseta fast'**
+  String get obsFilseta;
+
+  /// No description provided for @obsNebiyat.
+  ///
+  /// In en, this message translates to:
+  /// **'Advent fast (Tsome Nebiyat)'**
+  String get obsNebiyat;
+
+  /// No description provided for @obsGahad.
+  ///
+  /// In en, this message translates to:
+  /// **'Gahad (Timket eve)'**
+  String get obsGahad;
+
+  /// No description provided for @obsWedFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting day'**
+  String get obsWedFri;
+
+  /// No description provided for @obsRamadan.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramadan'**
+  String get obsRamadan;
+
+  /// No description provided for @obsHijriNewYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Islamic New Year'**
+  String get obsHijriNewYear;
+
+  /// No description provided for @obsAshura.
+  ///
+  /// In en, this message translates to:
+  /// **'Ashura'**
+  String get obsAshura;
+
+  /// No description provided for @obsArafah.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of Arafah'**
+  String get obsArafah;
+
+  /// No description provided for @obsDayNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · day {day}'**
+  String obsDayNumber(String name, int day);
+
+  /// No description provided for @obsApproximate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (approx.)'**
+  String obsApproximate(String name);
+
+  /// No description provided for @prayerFajr.
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr'**
+  String get prayerFajr;
+
+  /// No description provided for @prayerSunrise.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunrise'**
+  String get prayerSunrise;
+
+  /// No description provided for @prayerDhuhr.
+  ///
+  /// In en, this message translates to:
+  /// **'Dhuhr'**
+  String get prayerDhuhr;
+
+  /// No description provided for @prayerAsr.
+  ///
+  /// In en, this message translates to:
+  /// **'Asr'**
+  String get prayerAsr;
+
+  /// No description provided for @prayerMaghrib.
+  ///
+  /// In en, this message translates to:
+  /// **'Maghrib'**
+  String get prayerMaghrib;
+
+  /// No description provided for @prayerIsha.
+  ///
+  /// In en, this message translates to:
+  /// **'Isha'**
+  String get prayerIsha;
+
+  /// No description provided for @sectionCalendarLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar layers'**
+  String get sectionCalendarLayers;
+
+  /// No description provided for @layerHolidays.
+  ///
+  /// In en, this message translates to:
+  /// **'Public holidays'**
+  String get layerHolidays;
+
+  /// No description provided for @layerHolidaysBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ethiopian national, Orthodox and Muslim holidays'**
+  String get layerHolidaysBody;
+
+  /// No description provided for @layerOrthodox.
+  ///
+  /// In en, this message translates to:
+  /// **'Orthodox fasts and feasts'**
+  String get layerOrthodox;
+
+  /// No description provided for @layerOrthodoxBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Wednesday and Friday fasts, Lent, Filseta and church feasts'**
+  String get layerOrthodoxBody;
+
+  /// No description provided for @layerIslamic.
+  ///
+  /// In en, this message translates to:
+  /// **'Islamic calendar'**
+  String get layerIslamic;
+
+  /// No description provided for @layerIslamicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramadan, Eids and other days. Dates can differ by a day with the moon sighting.'**
+  String get layerIslamicBody;
+
+  /// No description provided for @layerPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer times'**
+  String get layerPrayer;
+
+  /// No description provided for @layerPrayerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculated on the phone for {city}'**
+  String layerPrayerBody(String city);
+
+  /// No description provided for @prayerCityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'City for prayer times'**
+  String get prayerCityTitle;
+
+  /// No description provided for @routinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Routines'**
+  String get routinesTitle;
+
+  /// No description provided for @routinesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets of tasks you add to your day in one go'**
+  String get routinesBody;
+
+  /// No description provided for @routinesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No routines yet. Start from a template below or create your own.'**
+  String get routinesEmpty;
+
+  /// No description provided for @routineTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get routineTemplates;
+
+  /// No description provided for @routineUseTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get routineUseTemplate;
+
+  /// No description provided for @routineNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New routine'**
+  String get routineNew;
+
+  /// No description provided for @routineEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit routine'**
+  String get routineEdit;
+
+  /// No description provided for @routineNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine name'**
+  String get routineNameHint;
+
+  /// No description provided for @routineSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get routineSteps;
+
+  /// No description provided for @routineAddStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Add step'**
+  String get routineAddStep;
+
+  /// No description provided for @routineStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get routineStepHint;
+
+  /// No description provided for @routineStepsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
+  String routineStepsCount(int count);
+
+  /// No description provided for @routineApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to calendar'**
+  String get routineApply;
+
+  /// No description provided for @routineStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get routineStartDate;
+
+  /// No description provided for @routineOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Just once'**
+  String get routineOnce;
+
+  /// No description provided for @routineApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 task} other{Added {count} tasks}}'**
+  String routineApplied(int count);
+
+  /// No description provided for @routineDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this routine? Tasks already added stay on your calendar.'**
+  String get routineDeleteConfirm;
+
+  /// No description provided for @routineNeedsStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one step'**
+  String get routineNeedsStep;
+
+  /// No description provided for @routineNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get routineNameRequired;
+
+  /// No description provided for @backupCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up to a file'**
+  String get backupCreate;
+
+  /// No description provided for @backupCreateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Password-protected. Keep it on Google Drive, Telegram or a memory card.'**
+  String get backupCreateBody;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from a backup'**
+  String get backupRestore;
+
+  /// No description provided for @backupRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces everything on this phone'**
+  String get backupRestoreBody;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat password'**
+  String get backupPasswordRepeat;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 6 characters'**
+  String get backupPasswordShort;
+
+  /// No description provided for @backupPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords don\'t match'**
+  String get backupPasswordMismatch;
+
+  /// No description provided for @backupPasswordWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can open the backup without this password, not even Trackie. Write it down.'**
+  String get backupPasswordWarning;
+
+  /// No description provided for @backupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get backupContinue;
+
+  /// No description provided for @backupWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get backupWorking;
+
+  /// No description provided for @backupShareSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Trackie backup'**
+  String get backupShareSubject;
+
+  /// No description provided for @backupRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {date} with {count} tasks. Replace everything on this phone with it?'**
+  String backupRestoreConfirm(String date, int count);
+
+  /// No description provided for @backupReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get backupReplace;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get backupRestored;
+
+  /// No description provided for @backupErrorNotBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Trackie backup'**
+  String get backupErrorNotBackup;
+
+  /// No description provided for @backupErrorPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password, or the file is damaged'**
+  String get backupErrorPassword;
+
+  /// No description provided for @backupErrorTooNew.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was made by a newer Trackie. Update the app first.'**
+  String get backupErrorTooNew;
+
+  /// No description provided for @caregiverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Caregivers'**
+  String get caregiverTitle;
+
+  /// No description provided for @caregiverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get family told on Telegram when you miss an important task'**
+  String get caregiverBody;
+
+  /// No description provided for @caregiverExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark a task with “Tell my caregivers” and, if it is missed, the people you add here get a Telegram message. They only need Telegram, not Trackie.'**
+  String get caregiverExplain;
+
+  /// No description provided for @caregiverUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Caregiver alerts need the Trackie relay server, and this build has none configured.'**
+  String get caregiverUnavailable;
+
+  /// No description provided for @caregiverYourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name in messages'**
+  String get caregiverYourName;
+
+  /// No description provided for @caregiverAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add caregiver'**
+  String get caregiverAdd;
+
+  /// No description provided for @caregiverNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Their name, e.g. Abebe'**
+  String get caregiverNameHint;
+
+  /// No description provided for @caregiverWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for them to open the link'**
+  String get caregiverWaiting;
+
+  /// No description provided for @caregiverConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected on Telegram'**
+  String get caregiverConnected;
+
+  /// No description provided for @caregiverSendLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get caregiverSendLink;
+
+  /// No description provided for @caregiverRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get caregiverRemove;
+
+  /// No description provided for @caregiverInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name}, I use Trackie for my daily tasks. Open this link in Telegram and you\'ll get a message if I miss an important one: {link}'**
+  String caregiverInvite(String name, String link);
+
+  /// No description provided for @caregiverOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the relay. Check your internet connection.'**
+  String get caregiverOffline;
+
+  /// No description provided for @caregiverTaskToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell my caregivers if I miss this'**
+  String get caregiverTaskToggle;
+
+  /// No description provided for @caregiverTaskToggleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram message to {names}'**
+  String caregiverTaskToggleBody(String names);
+
+  /// No description provided for @tabTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get tabTeam;
+
+  /// No description provided for @teamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get teamTitle;
+
+  /// No description provided for @teamBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign tasks to staff and see when they finish'**
+  String get teamBody;
+
+  /// No description provided for @teamExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'A manager assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they mark one done, the manager is told.'**
+  String get teamExplain;
+
+  /// No description provided for @teamUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Team mode needs a Trackie server, and this build has none configured. See server/caregiver_relay/README.md.'**
+  String get teamUnavailable;
+
+  /// No description provided for @teamCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a team'**
+  String get teamCreate;
+
+  /// No description provided for @teamCreateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll be the manager and invite staff with a code.'**
+  String get teamCreateBody;
+
+  /// No description provided for @teamJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a team'**
+  String get teamJoin;
+
+  /// No description provided for @teamJoinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the invite code from your manager.'**
+  String get teamJoinBody;
+
+  /// No description provided for @teamName.
+  ///
+  /// In en, this message translates to:
+  /// **'Team name'**
+  String get teamName;
+
+  /// No description provided for @teamYourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name (shown to the team)'**
+  String get teamYourName;
+
+  /// No description provided for @teamCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get teamCode;
+
+  /// No description provided for @teamOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server. Check your connection and try again.'**
+  String get teamOffline;
+
+  /// No description provided for @teamBadCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code didn\'t work. Ask your manager for a new one.'**
+  String get teamBadCode;
+
+  /// No description provided for @teamShareInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get teamShareInvite;
+
+  /// No description provided for @teamNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get teamNewCode;
+
+  /// No description provided for @teamInviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {team} on Trackie. In the app go to Settings → Team → Join a team and enter the code {code}'**
+  String teamInviteMessage(String team, String code);
+
+  /// No description provided for @teamMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get teamMembers;
+
+  /// No description provided for @teamManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get teamManager;
+
+  /// No description provided for @teamMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get teamMember;
+
+  /// No description provided for @teamRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get teamRemove;
+
+  /// No description provided for @teamRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the team? Their open tasks will be cancelled.'**
+  String teamRemoveConfirm(String name);
+
+  /// No description provided for @teamNoMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has joined yet. Share the invite code with your staff.'**
+  String get teamNoMembers;
+
+  /// No description provided for @teamAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign task'**
+  String get teamAssign;
+
+  /// No description provided for @teamAssignTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to'**
+  String get teamAssignTo;
+
+  /// No description provided for @teamSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get teamSend;
+
+  /// No description provided for @teamSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {name}'**
+  String teamSent(String name);
+
+  /// No description provided for @teamWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs doing?'**
+  String get teamWhat;
+
+  /// No description provided for @teamAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get teamAnyTime;
+
+  /// No description provided for @teamOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get teamOpen;
+
+  /// No description provided for @teamFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get teamFinished;
+
+  /// No description provided for @teamStatusAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get teamStatusAssigned;
+
+  /// No description provided for @teamStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get teamStatusDone;
+
+  /// No description provided for @teamStatusDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get teamStatusDeclined;
+
+  /// No description provided for @teamStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get teamStatusCancelled;
+
+  /// No description provided for @teamOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get teamOverdue;
+
+  /// No description provided for @teamMyTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'My tasks'**
+  String get teamMyTasks;
+
+  /// No description provided for @teamMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get teamMarkDone;
+
+  /// No description provided for @teamDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get teamDecline;
+
+  /// No description provided for @teamReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get teamReopen;
+
+  /// No description provided for @teamCancelTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel task'**
+  String get teamCancelTask;
+
+  /// No description provided for @teamNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for your manager (optional)'**
+  String get teamNoteHint;
+
+  /// No description provided for @teamEmptyManager.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet. Tap Assign task to give someone work.'**
+  String get teamEmptyManager;
+
+  /// No description provided for @teamEmptyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is assigned to you right now.'**
+  String get teamEmptyMember;
+
+  /// No description provided for @teamEmptyFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing finished yet.'**
+  String get teamEmptyFinished;
+
+  /// No description provided for @teamTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant updates on Telegram'**
+  String get teamTelegram;
+
+  /// No description provided for @teamTelegramBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a Telegram message the moment a task is assigned or finished.'**
+  String get teamTelegramBody;
+
+  /// No description provided for @teamTelegramLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram connected'**
+  String get teamTelegramLinked;
+
+  /// No description provided for @teamLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave team'**
+  String get teamLeave;
+
+  /// No description provided for @teamDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete team'**
+  String get teamDelete;
+
+  /// No description provided for @teamLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {team}? Tasks already on your phone stay.'**
+  String teamLeaveConfirm(String team);
+
+  /// No description provided for @teamDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {team} for everyone? Members keep the tasks already on their phones.'**
+  String teamDeleteConfirm(String team);
+
+  /// No description provided for @teamTaskPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Team task'**
+  String get teamTaskPill;
+
+  /// No description provided for @teamWaitingToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get teamWaitingToSend;
+
+  /// No description provided for @teamTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String teamTo(String name);
+
+  /// No description provided for @teamFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String teamFrom(String name);
+
+  /// No description provided for @teamProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String teamProgress(int done, int total);
+
+  /// No description provided for @teamSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your email'**
+  String get teamSignInTitle;
+
+  /// No description provided for @teamSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams are tied to your email, so your tasks and record follow you to a new phone. We\'ll email you a 6-digit code; no password needed.'**
+  String get teamSignInBody;
+
+  /// No description provided for @teamEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get teamEmail;
+
+  /// No description provided for @teamSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get teamSendCode;
+
+  /// No description provided for @teamCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to {email}. It works for 10 minutes.'**
+  String teamCodeSent(String email);
+
+  /// No description provided for @teamLoginCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get teamLoginCode;
+
+  /// No description provided for @teamVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get teamVerify;
+
+  /// No description provided for @teamResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get teamResend;
+
+  /// No description provided for @teamChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different email'**
+  String get teamChangeEmail;
+
+  /// No description provided for @teamBadEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look like an email address.'**
+  String get teamBadEmail;
+
+  /// No description provided for @teamWrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right. Check the email and try again.'**
+  String get teamWrongCode;
+
+  /// No description provided for @teamCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Send a new one.'**
+  String get teamCodeExpired;
+
+  /// No description provided for @teamTooManyCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many codes sent. Try again in an hour.'**
+  String get teamTooManyCodes;
+
+  /// No description provided for @teamSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {email}'**
+  String teamSignedInAs(String email);
+
+  /// No description provided for @teamSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get teamSignOut;
+
+  /// No description provided for @teamSignOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of {email} on this phone? Your tasks stay here; sign in again to get team updates.'**
+  String teamSignOutConfirm(String email);
+
+  /// No description provided for @teamDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get teamDeleteAccount;
+
+  /// No description provided for @teamDeleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the account {email}? You leave your team, teams you manage are closed for everyone, and your record is erased. This cannot be undone.'**
+  String teamDeleteAccountConfirm(String email);
+
+  /// No description provided for @teamPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get teamPerformance;
+
+  /// No description provided for @teamMyRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'My record'**
+  String get teamMyRecord;
+
+  /// No description provided for @teamPeriodWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get teamPeriodWeek;
+
+  /// No description provided for @teamPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get teamPeriodMonth;
+
+  /// No description provided for @teamPeriodYear.
+  ///
+  /// In en, this message translates to:
+  /// **'12 months'**
+  String get teamPeriodYear;
+
+  /// No description provided for @teamStatDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get teamStatDone;
+
+  /// No description provided for @teamStatOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get teamStatOnTime;
+
+  /// No description provided for @teamStatCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion'**
+  String get teamStatCompletion;
+
+  /// No description provided for @teamStatOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get teamStatOverdue;
+
+  /// No description provided for @teamStatDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get teamStatDeclined;
+
+  /// No description provided for @teamStatUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get teamStatUpcoming;
+
+  /// No description provided for @teamNoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due in this period.'**
+  String get teamNoRecord;
 }
 
 class _AppLocalizationsDelegate

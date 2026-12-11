@@ -521,4 +521,678 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get insightsBestLabel => 'ምርጥ ተከታታይ ቀናት';
+
+  @override
+  String get ethiopianHour => 'ሰዓት';
+
+  @override
+  String get ethiopianMinute => 'ደቂቃ';
+
+  @override
+  String get settingClock => 'የሰዓት አቆጣጠር';
+
+  @override
+  String get clockStandard => 'መደበኛ';
+
+  @override
+  String get clockEthiopian => 'ኢትዮጵያዊ';
+
+  @override
+  String repeatEveryNDays(int count) {
+    return 'በየ$count ቀኑ';
+  }
+
+  @override
+  String repeatEveryNWeeks(int count) {
+    return 'በየ$count ሳምንቱ';
+  }
+
+  @override
+  String repeatEveryNMonths(int count) {
+    return 'በየ$count ወሩ';
+  }
+
+  @override
+  String repeatOnDays(String days) {
+    return 'በየ$days';
+  }
+
+  @override
+  String get quickAddTitle => 'ፈጣን መጨመሪያ';
+
+  @override
+  String get quickAddHint => 'ነገ ጠዋት 3 ሰዓት ጂም';
+
+  @override
+  String get quickAddHelp =>
+      'ተግባሩን ከጊዜው ጋር በአማርኛ ወይም በእንግሊዝኛ ይጻፉ፦ “ጸሎት በየቀኑ ጠዋት 12 ሰዓት”፣ “call mom friday 6pm”።';
+
+  @override
+  String get quickAddMoreOptions => 'ተጨማሪ አማራጮች';
+
+  @override
+  String get quickAddAdd => 'ጨምር';
+
+  @override
+  String quickAddAdded(String title) {
+    return '“$title” ተጨምሯል';
+  }
+
+  @override
+  String quickAddNoTime(String time) {
+    return 'ጊዜ አልተገለጸም፦ $time';
+  }
+
+  @override
+  String get obsEnkutatash => 'እንቁጣጣሽ (አዲስ ዓመት)';
+
+  @override
+  String get obsMeskel => 'መስቀል';
+
+  @override
+  String get obsGenna => 'ገና';
+
+  @override
+  String get obsTimket => 'ጥምቀት';
+
+  @override
+  String get obsAdwa => 'የዓድዋ ድል በዓል';
+
+  @override
+  String get obsLabour => 'የሠራተኞች ቀን';
+
+  @override
+  String get obsPatriots => 'የአርበኞች ቀን';
+
+  @override
+  String get obsDerg => 'ግንቦት 20';
+
+  @override
+  String get obsSiklet => 'ስቅለት';
+
+  @override
+  String get obsFasika => 'ፋሲካ';
+
+  @override
+  String get obsEidFitr => 'ዒድ አል ፈጥር';
+
+  @override
+  String get obsEidAdha => 'ዒድ አል አድሐ (አረፋ)';
+
+  @override
+  String get obsMawlid => 'መውሊድ';
+
+  @override
+  String get obsHosanna => 'ሆሳዕና';
+
+  @override
+  String get obsDebreZeit => 'ደብረ ዘይት';
+
+  @override
+  String get obsErget => 'ዕርገት';
+
+  @override
+  String get obsPeraklitos => 'ጰራቅሊጦስ';
+
+  @override
+  String get obsBuhe => 'ቡሄ';
+
+  @override
+  String get obsFilsetaFeast => 'ፍልሰታ';
+
+  @override
+  String get obsNenewe => 'ጾመ ነነዌ';
+
+  @override
+  String get obsAbiyTsom => 'ዐቢይ ጾም';
+
+  @override
+  String get obsHawaryat => 'ጾመ ሐዋርያት';
+
+  @override
+  String get obsFilseta => 'ጾመ ፍልሰታ';
+
+  @override
+  String get obsNebiyat => 'ጾመ ነቢያት';
+
+  @override
+  String get obsGahad => 'ገሀድ';
+
+  @override
+  String get obsWedFri => 'የጾም ቀን (ጾመ ድኅነት)';
+
+  @override
+  String get obsRamadan => 'ረመዳን';
+
+  @override
+  String get obsHijriNewYear => 'የሂጅራ አዲስ ዓመት';
+
+  @override
+  String get obsAshura => 'ዓሹራ';
+
+  @override
+  String get obsArafah => 'የዐረፋ ቀን';
+
+  @override
+  String obsDayNumber(String name, int day) {
+    return '$name · ቀን $day';
+  }
+
+  @override
+  String obsApproximate(String name) {
+    return '$name (ግምታዊ)';
+  }
+
+  @override
+  String get prayerFajr => 'ፈጅር';
+
+  @override
+  String get prayerSunrise => 'ፀሐይ መውጫ';
+
+  @override
+  String get prayerDhuhr => 'ዙህር';
+
+  @override
+  String get prayerAsr => 'ዐስር';
+
+  @override
+  String get prayerMaghrib => 'መግሪብ';
+
+  @override
+  String get prayerIsha => 'ዒሻ';
+
+  @override
+  String get sectionCalendarLayers => 'የቀን መቁጠሪያ ንብርብሮች';
+
+  @override
+  String get layerHolidays => 'ብሔራዊ በዓላት';
+
+  @override
+  String get layerHolidaysBody => 'ብሔራዊ፣ የኦርቶዶክስ እና የሙስሊም በዓላት';
+
+  @override
+  String get layerOrthodox => 'የኦርቶዶክስ አጽዋማትና በዓላት';
+
+  @override
+  String get layerOrthodoxBody => 'ረቡዕና ዓርብ፣ ዐቢይ ጾም፣ ፍልሰታ እና የቤተ ክርስቲያን በዓላት';
+
+  @override
+  String get layerIslamic => 'የእስልምና ቀን መቁጠሪያ';
+
+  @override
+  String get layerIslamicBody =>
+      'ረመዳን፣ ዒዶች እና ሌሎች ቀናት። ቀኖቹ በጨረቃ መታየት አንድ ቀን ሊለያዩ ይችላሉ።';
+
+  @override
+  String get layerPrayer => 'የሶላት ሰዓቶች';
+
+  @override
+  String layerPrayerBody(String city) {
+    return 'ለ$city በስልኩ የተሰላ';
+  }
+
+  @override
+  String get prayerCityTitle => 'ለሶላት ሰዓቶች ከተማ';
+
+  @override
+  String get routinesTitle => 'ልማዶች';
+
+  @override
+  String get routinesBody => 'በአንድ ጊዜ ወደ ቀንዎ የሚጨመሩ የተግባራት ስብስቦች';
+
+  @override
+  String get routinesEmpty =>
+      'እስካሁን ልማድ የለም። ከታች ካሉት ናሙናዎች ይጀምሩ ወይም የራስዎን ይፍጠሩ።';
+
+  @override
+  String get routineTemplates => 'ናሙናዎች';
+
+  @override
+  String get routineUseTemplate => 'ተጠቀም';
+
+  @override
+  String get routineNew => 'አዲስ ልማድ';
+
+  @override
+  String get routineEdit => 'ልማዱን አስተካክል';
+
+  @override
+  String get routineNameHint => 'የልማዱ ስም';
+
+  @override
+  String get routineSteps => 'ደረጃዎች';
+
+  @override
+  String get routineAddStep => 'ደረጃ ጨምር';
+
+  @override
+  String get routineStepHint => 'ምን ይደረግ';
+
+  @override
+  String routineStepsCount(int count) {
+    return '$count ደረጃዎች';
+  }
+
+  @override
+  String get routineApply => 'ወደ ቀን መቁጠሪያ ጨምር';
+
+  @override
+  String get routineStartDate => 'የሚጀምረው';
+
+  @override
+  String get routineOnce => 'አንድ ጊዜ ብቻ';
+
+  @override
+  String routineApplied(int count) {
+    return '$count ተግባራት ተጨምረዋል';
+  }
+
+  @override
+  String get routineDeleteConfirm =>
+      'ይህን ልማድ ይሰርዙ? አስቀድመው የተጨመሩ ተግባራት በቀን መቁጠሪያዎ ላይ ይቆያሉ።';
+
+  @override
+  String get routineNeedsStep => 'ቢያንስ አንድ ደረጃ ይጨምሩ';
+
+  @override
+  String get routineNameRequired => 'ስም ያስገቡ';
+
+  @override
+  String get backupCreate => 'ወደ ፋይል ምትኬ ያስቀምጡ';
+
+  @override
+  String get backupCreateBody =>
+      'በይለፍ ቃል የተጠበቀ። በGoogle Drive፣ በቴሌግራም ወይም በሚሞሪ ካርድ ያስቀምጡት።';
+
+  @override
+  String get backupRestore => 'ከምትኬ መልስ';
+
+  @override
+  String get backupRestoreBody => 'በዚህ ስልክ ላይ ያለውን ሁሉ ይተካል';
+
+  @override
+  String get backupPassword => 'የይለፍ ቃል';
+
+  @override
+  String get backupPasswordRepeat => 'የይለፍ ቃሉን ይድገሙ';
+
+  @override
+  String get backupPasswordShort => 'ቢያንስ 6 ፊደላት ይጠቀሙ';
+
+  @override
+  String get backupPasswordMismatch => 'የይለፍ ቃሎቹ አይመሳሰሉም';
+
+  @override
+  String get backupPasswordWarning =>
+      'ያለዚህ የይለፍ ቃል ምትኬውን ማንም ሊከፍተው አይችልም። ይጻፉት።';
+
+  @override
+  String get backupContinue => 'ቀጥል';
+
+  @override
+  String get backupWorking => 'በሂደት ላይ…';
+
+  @override
+  String get backupShareSubject => 'የTrackie ምትኬ';
+
+  @override
+  String backupRestoreConfirm(String date, int count) {
+    return 'የ$date ምትኬ፣ $count ተግባራት። በዚህ ስልክ ያለውን ሁሉ በዚህ ይተኩ?';
+  }
+
+  @override
+  String get backupReplace => 'ተካ';
+
+  @override
+  String get backupRestored => 'ምትኬው ተመልሷል';
+
+  @override
+  String get backupErrorNotBackup => 'ይህ ፋይል የTrackie ምትኬ አይደለም';
+
+  @override
+  String get backupErrorPassword => 'የተሳሳተ የይለፍ ቃል፣ ወይም ፋይሉ ተበላሽቷል';
+
+  @override
+  String get backupErrorTooNew =>
+      'ይህ ምትኬ በአዲስ የTrackie ስሪት የተሰራ ነው። መጀመሪያ መተግበሪያውን ያዘምኑ።';
+
+  @override
+  String get caregiverTitle => 'ተንከባካቢዎች';
+
+  @override
+  String get caregiverBody => 'አስፈላጊ ተግባር ሲያመልጥዎ ቤተሰብ በቴሌግራም ይነገራቸዋል';
+
+  @override
+  String get caregiverExplain =>
+      'ተግባርን “ለተንከባካቢዎቼ ንገር” ብለው ምልክት ያድርጉ፤ ካመለጠ፣ እዚህ የሚጨምሯቸው ሰዎች የቴሌግራም መልእክት ይደርሳቸዋል። Trackie ሳይሆን ቴሌግራም ብቻ ያስፈልጋቸዋል።';
+
+  @override
+  String get caregiverUnavailable =>
+      'የተንከባካቢ ማሳወቂያዎች የTrackie ሪሌይ አገልጋይ ያስፈልጋቸዋል፤ ይህ ስሪት አልተዋቀረለትም።';
+
+  @override
+  String get caregiverYourName => 'በመልእክቶቹ ላይ የሚታየው ስምዎ';
+
+  @override
+  String get caregiverAdd => 'ተንከባካቢ ጨምር';
+
+  @override
+  String get caregiverNameHint => 'ስማቸው፣ ለምሳሌ አበበ';
+
+  @override
+  String get caregiverWaiting => 'ሊንኩን እስኪከፍቱ በመጠበቅ ላይ';
+
+  @override
+  String get caregiverConnected => 'በቴሌግራም ተገናኝቷል';
+
+  @override
+  String get caregiverSendLink => 'ሊንክ ላክ';
+
+  @override
+  String get caregiverRemove => 'አስወግድ';
+
+  @override
+  String caregiverInvite(String name, String link) {
+    return 'ሰላም $name፣ ዕለታዊ ተግባሮቼን በTrackie እከታተላለሁ። ይህን ሊንክ በቴሌግራም ይክፈቱ፤ አስፈላጊ ተግባር ካመለጠኝ መልእክት ይደርስዎታል፦ $link';
+  }
+
+  @override
+  String get caregiverOffline => 'ከሪሌዩ ጋር መገናኘት አልተቻለም። የኢንተርኔት ግንኙነትዎን ያረጋግጡ።';
+
+  @override
+  String get caregiverTaskToggle => 'ይህ ካመለጠኝ ለተንከባካቢዎቼ ንገር';
+
+  @override
+  String caregiverTaskToggleBody(String names) {
+    return 'ለ$names የቴሌግራም መልእክት';
+  }
+
+  @override
+  String get tabTeam => 'ቡድን';
+
+  @override
+  String get teamTitle => 'ቡድን';
+
+  @override
+  String get teamBody => 'ለሰራተኞች ተግባር ይመድቡ፣ ሲጨርሱ ይወቁ';
+
+  @override
+  String get teamExplain =>
+      'ኃላፊው ተግባር ይመድባል። እያንዳንዱ ሰው ተግባሩን በስልኩ ላይ ከማስታወሻ ጋር ያገኛል። ሲያጠናቅቅ ኃላፊው ይነገረዋል።';
+
+  @override
+  String get teamUnavailable =>
+      'የቡድን ሁኔታ የTrackie ሰርቨር ያስፈልገዋል፤ ይህ ስሪት ሰርቨር አልተዋቀረለትም።';
+
+  @override
+  String get teamCreate => 'ቡድን ፍጠር';
+
+  @override
+  String get teamCreateBody => 'እርስዎ ኃላፊ ይሆናሉ፣ ሰራተኞችን በኮድ ይጋብዛሉ።';
+
+  @override
+  String get teamJoin => 'ቡድን ተቀላቀል';
+
+  @override
+  String get teamJoinBody => 'ከኃላፊዎ የተሰጠዎትን የግብዣ ኮድ ያስገቡ።';
+
+  @override
+  String get teamName => 'የቡድን ስም';
+
+  @override
+  String get teamYourName => 'ስምዎ (ለቡድኑ የሚታይ)';
+
+  @override
+  String get teamCode => 'የግብዣ ኮድ';
+
+  @override
+  String get teamOffline => 'ሰርቨሩን ማግኘት አልተቻለም። ግንኙነትዎን ፈትሸው እንደገና ይሞክሩ።';
+
+  @override
+  String get teamBadCode => 'ኮዱ አልሰራም። ከኃላፊዎ አዲስ ኮድ ይጠይቁ።';
+
+  @override
+  String get teamShareInvite => 'አጋራ';
+
+  @override
+  String get teamNewCode => 'አዲስ ኮድ';
+
+  @override
+  String teamInviteMessage(String team, String code) {
+    return 'በTrackie $teamን ይቀላቀሉ። በመተግበሪያው ቅንብሮች → ቡድን → ቡድን ተቀላቀል ውስጥ ይህን ኮድ ያስገቡ፦ $code';
+  }
+
+  @override
+  String get teamMembers => 'አባላት';
+
+  @override
+  String get teamManager => 'ኃላፊ';
+
+  @override
+  String get teamMember => 'አባል';
+
+  @override
+  String get teamRemove => 'አስወግድ';
+
+  @override
+  String teamRemoveConfirm(String name) {
+    return '$nameን ከቡድኑ ላስወግድ? ያልተጠናቀቁ ተግባሮቻቸው ይሰረዛሉ።';
+  }
+
+  @override
+  String get teamNoMembers => 'እስካሁን ማንም አልተቀላቀለም። የግብዣ ኮዱን ለሰራተኞችዎ ያጋሩ።';
+
+  @override
+  String get teamAssign => 'ተግባር መድብ';
+
+  @override
+  String get teamAssignTo => 'ለማን';
+
+  @override
+  String get teamSend => 'ላክ';
+
+  @override
+  String teamSent(String name) {
+    return 'ለ$name ተልኳል';
+  }
+
+  @override
+  String get teamWhat => 'ምን መሰራት አለበት?';
+
+  @override
+  String get teamAnyTime => 'በማንኛውም ሰዓት';
+
+  @override
+  String get teamOpen => 'ያልተጠናቀቁ';
+
+  @override
+  String get teamFinished => 'የተጠናቀቁ';
+
+  @override
+  String get teamStatusAssigned => 'የሚሰራ';
+
+  @override
+  String get teamStatusDone => 'ተጠናቋል';
+
+  @override
+  String get teamStatusDeclined => 'አልተቀበሉም';
+
+  @override
+  String get teamStatusCancelled => 'ተሰርዟል';
+
+  @override
+  String get teamOverdue => 'ጊዜው አልፏል';
+
+  @override
+  String get teamMyTasks => 'የእኔ ተግባሮች';
+
+  @override
+  String get teamMarkDone => 'ተጠናቋል በል';
+
+  @override
+  String get teamDecline => 'አልቀበልም';
+
+  @override
+  String get teamReopen => 'እንደገና ክፈት';
+
+  @override
+  String get teamCancelTask => 'ተግባሩን ሰርዝ';
+
+  @override
+  String get teamNoteHint => 'ለኃላፊዎ ማስታወሻ (አማራጭ)';
+
+  @override
+  String get teamEmptyManager =>
+      'እስካሁን ተግባር የለም። ለአንድ ሰው ስራ ለመስጠት «ተግባር መድብ»ን ይንኩ።';
+
+  @override
+  String get teamEmptyMember => 'አሁን የተመደበልዎ ተግባር የለም።';
+
+  @override
+  String get teamEmptyFinished => 'እስካሁን የተጠናቀቀ የለም።';
+
+  @override
+  String get teamTelegram => 'ፈጣን መልእክት በቴሌግራም';
+
+  @override
+  String get teamTelegramBody => 'ተግባር ሲመደብ ወይም ሲጠናቀቅ ወዲያውኑ የቴሌግራም መልእክት ያግኙ።';
+
+  @override
+  String get teamTelegramLinked => 'ቴሌግራም ተገናኝቷል';
+
+  @override
+  String get teamLeave => 'ከቡድኑ ውጣ';
+
+  @override
+  String get teamDelete => 'ቡድኑን ሰርዝ';
+
+  @override
+  String teamLeaveConfirm(String team) {
+    return 'ከ$team ልውጣ? በስልክዎ ላይ ያሉ ተግባሮች ይቀራሉ።';
+  }
+
+  @override
+  String teamDeleteConfirm(String team) {
+    return '$teamን ለሁሉም ልሰርዝ? አባላት በስልካቸው ያሉትን ተግባሮች ይዘው ይቀራሉ።';
+  }
+
+  @override
+  String get teamTaskPill => 'የቡድን ተግባር';
+
+  @override
+  String get teamWaitingToSend => 'ለመላክ በመጠባበቅ ላይ';
+
+  @override
+  String teamTo(String name) {
+    return 'ለ$name';
+  }
+
+  @override
+  String teamFrom(String name) {
+    return 'ከ$name';
+  }
+
+  @override
+  String teamProgress(int done, int total) {
+    return 'ከ$total $done ተጠናቀዋል';
+  }
+
+  @override
+  String get teamSignInTitle => 'በኢሜይልዎ ይግቡ';
+
+  @override
+  String get teamSignInBody =>
+      'ቡድኖች ከኢሜይልዎ ጋር ይያያዛሉ፤ ስልክ ቢቀይሩም ተግባሮችዎና ሪከርድዎ ይከተሉዎታል። ባለ 6 አሃዝ ኮድ በኢሜይል እንልክልዎታለን፤ የይለፍ ቃል አያስፈልግም።';
+
+  @override
+  String get teamEmail => 'ኢሜይል';
+
+  @override
+  String get teamSendCode => 'ኮድ ላክ';
+
+  @override
+  String teamCodeSent(String email) {
+    return 'ወደ $email ኮድ ልከናል። ለ10 ደቂቃ ያገለግላል።';
+  }
+
+  @override
+  String get teamLoginCode => 'ባለ 6 አሃዝ ኮድ';
+
+  @override
+  String get teamVerify => 'ግባ';
+
+  @override
+  String get teamResend => 'አዲስ ኮድ ላክ';
+
+  @override
+  String get teamChangeEmail => 'ሌላ ኢሜይል ተጠቀም';
+
+  @override
+  String get teamBadEmail => 'ይህ ትክክለኛ የኢሜይል አድራሻ አይመስልም።';
+
+  @override
+  String get teamWrongCode => 'ኮዱ ትክክል አይደለም። ኢሜይሉን አይተው እንደገና ይሞክሩ።';
+
+  @override
+  String get teamCodeExpired => 'ኮዱ ጊዜው አልፏል። አዲስ ኮድ ይላኩ።';
+
+  @override
+  String get teamTooManyCodes => 'በጣም ብዙ ኮዶች ተልከዋል። ከአንድ ሰዓት በኋላ ይሞክሩ።';
+
+  @override
+  String teamSignedInAs(String email) {
+    return 'በ$email ገብተዋል';
+  }
+
+  @override
+  String get teamSignOut => 'ውጣ';
+
+  @override
+  String teamSignOutConfirm(String email) {
+    return 'ከ$email በዚህ ስልክ ልውጣ? ተግባሮችዎ እዚህ ይቀራሉ፤ የቡድን ዝማኔዎችን ለማግኘት እንደገና ይግቡ።';
+  }
+
+  @override
+  String get teamDeleteAccount => 'መለያ ሰርዝ';
+
+  @override
+  String teamDeleteAccountConfirm(String email) {
+    return 'የ$email መለያ ይሰረዝ? ከቡድንዎ ይወጣሉ፣ የሚያስተዳድሯቸው ቡድኖች ለሁሉም ይዘጋሉ፣ ሪከርድዎም ይጠፋል። ይህ ሊመለስ አይችልም።';
+  }
+
+  @override
+  String get teamPerformance => 'አፈጻጸም';
+
+  @override
+  String get teamMyRecord => 'የእኔ ሪከርድ';
+
+  @override
+  String get teamPeriodWeek => '7 ቀናት';
+
+  @override
+  String get teamPeriodMonth => '30 ቀናት';
+
+  @override
+  String get teamPeriodYear => '12 ወራት';
+
+  @override
+  String get teamStatDone => 'የተጠናቀቁ';
+
+  @override
+  String get teamStatOnTime => 'በሰዓቱ';
+
+  @override
+  String get teamStatCompletion => 'ማጠናቀቂያ';
+
+  @override
+  String get teamStatOverdue => 'ያለፈባቸው';
+
+  @override
+  String get teamStatDeclined => 'ያልተቀበሉ';
+
+  @override
+  String get teamStatUpcoming => 'የሚመጡ';
+
+  @override
+  String get teamNoRecord => 'በዚህ ጊዜ ውስጥ የደረሰ ተግባር የለም።';
 }

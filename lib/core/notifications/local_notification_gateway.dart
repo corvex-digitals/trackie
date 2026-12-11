@@ -14,6 +14,7 @@ class NotificationLabels {
     required this.snooze30,
     required this.channelName,
     required this.channelDescription,
+    required this.teamChannelName,
   });
 
   final String done;
@@ -22,6 +23,9 @@ class NotificationLabels {
   final String channelName;
   final String channelDescription;
 
+  /// Channel for team updates (new and completed assignments).
+  final String teamChannelName;
+
   static NotificationLabels forLanguage(String? code) => code == 'am'
       ? const NotificationLabels(
           done: 'ተከናውኗል',
@@ -29,6 +33,7 @@ class NotificationLabels {
           snooze30: '30 ደቂቃ አራዝም',
           channelName: 'ማሳሰቢያዎች',
           channelDescription: 'ለታቀዱ ተግባሮችዎ ማሳሰቢያዎች',
+          teamChannelName: 'የቡድን ዝማኔዎች',
         )
       : const NotificationLabels(
           done: 'Done',
@@ -36,6 +41,7 @@ class NotificationLabels {
           snooze30: 'Snooze 30 min',
           channelName: 'Reminders',
           channelDescription: 'Alerts for your scheduled tasks',
+          teamChannelName: 'Team updates',
         );
 }
 
@@ -223,6 +229,30 @@ class LocalNotificationGateway implements NotificationGateway {
       await scheduleWith(AndroidScheduleMode.inexactAllowWhileIdle);
     }
   }
+
+  @override
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    String payload = '',
+  }) =>
+      _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        payload: payload,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'team',
+            labels.teamChannelName,
+            icon: _smallIcon,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+      );
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);

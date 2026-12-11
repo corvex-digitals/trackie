@@ -18,6 +18,8 @@ class TaskDraft {
     this.isAllDay = false,
     this.rule,
     this.reminderOffsets = const [0],
+    this.caregiverAlert = false,
+    this.assignmentId,
   }) {
     if (title.trim().isEmpty) throw ArgumentError('Title is required');
     if (startMinute < 0 || startMinute >= 24 * 60) {
@@ -46,4 +48,10 @@ class TaskDraft {
 
   /// Minutes before start for each alert; 0 = at start.
   final List<int> reminderOffsets;
+
+  /// Tell linked caregivers when an occurrence is missed.
+  final bool caregiverAlert;
+
+  /// Team assignment this task was created from (set on creation only).
+  final String? assignmentId;
 }

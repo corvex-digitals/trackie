@@ -37,6 +37,18 @@ class Users extends Table with SyncColumns {
       integer().withDefault(const Constant(10))();
   TextColumn get theme => text().withDefault(const Constant('system'))();
 
+  /// `standard` (device 12/24-hour) or `ethiopian` (hours counted from 6:00
+  /// and 18:00, e.g. 9:00 → "ጠዋት 3:00"). Added in schema v2.
+  TextColumn get clockStyle =>
+      text().withDefault(const Constant('standard'))();
+
+  /// Calendar layers shown with the user's tasks, comma-separated:
+  /// `holidays`, `orthodox`, `islamic`, `prayer`. Added in schema v2.
+  TextColumn get calendarLayers => text().withDefault(const Constant(''))();
+
+  /// City id from `kPrayerCities` used for prayer times. Added in schema v2.
+  TextColumn get prayerCity => text().nullable()();
+
   /// First-launch setup (language, calendar, permissions) finished.
   BoolColumn get onboardingCompleted =>
       boolean().withDefault(const Constant(false))();
@@ -68,6 +80,14 @@ class Tasks extends Table with SyncColumns {
   RealColumn get locationLat => real().nullable()();
   RealColumn get locationLng => real().nullable()();
   BoolColumn get isAllDay => boolean().withDefault(const Constant(false))();
+
+  /// Tell linked caregivers when an occurrence is missed. Added in schema v2.
+  BoolColumn get caregiverAlert =>
+      boolean().withDefault(const Constant(false))();
+
+  /// Server id of the team assignment this task was created from; marking
+  /// it done reports back to the manager. Added in schema v3.
+  TextColumn get assignmentId => text().nullable()();
 
   /// IANA zone the wall-clock time is expressed in, e.g. `Africa/Addis_Ababa`.
   TextColumn get timezone => text()();
@@ -154,6 +174,127 @@ class RoutineItems extends Table with SyncColumns {
   TextColumn get categoryId =>
       text().nullable().references(Categories, #id)();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+/// Someone who is told when a caregiver-flagged task is missed. The link to
+/// their Telegram chat lives on the caregiver relay; the device only keeps
+/// the relay's contact id. Added in schema v2.
+class CaregiverContacts extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+
+  /// Contact id issued by the relay; null until a pairing is created.
+  TextColumn get relayContactId => text().nullable()();
+
+  /// Link the caregiver opens to connect (a Telegram deep link).
+  TextColumn get pairingLink => text().nullable()();
+
+  /// True once the caregiver opened the link and the relay confirmed it.
+  BoolColumn get linked => boolean().withDefault(const Constant(false))();
+}
+
+/// Outbox of missed-task alerts waiting to reach the relay. One row per
+/// missed occurrence; device-local, never synced or backed up.
+class CaregiverAlerts extends Table {
+  TextColumn get occurrenceId => text().references(Occurrences, #id)();
+
+  /// pending / sent / dropped
+  TextColumn get state => text().withDefault(const Constant('pending'))();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get sentAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {occurrenceId};
+}
+
+/// Device-local key/value settings (e.g. relay credentials). Never synced,
+/// never included in backups.
+class LocalPrefs extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
+/// The team this phone belongs to (at most one), mirrored from the Trackie
+/// server. Device-local: membership is tied to this phone's server
+/// credentials, so it is not backed up. Added in schema v3.
+@DataClassName('TeamRow')
+class Teams extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// `manager` or `member`.
+  TextColumn get role => text()();
+
+  /// This phone's member id in the team.
+  TextColumn get memberId => text()();
+
+  /// Join code, known to the manager only.
+  TextColumn get inviteCode => text().nullable()();
+
+  /// Highest change number synced; the next sync asks for later ones.
+  IntColumn get lastSeq => integer().withDefault(const Constant(0))();
+  BoolColumn get telegramLinked =>
+      boolean().withDefault(const Constant(false))();
+  DateTimeColumn get joinedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('TeamMemberRow')
+class TeamMembers extends Table {
+  TextColumn get id => text()();
+  TextColumn get teamId => text()();
+  TextColumn get name => text()();
+  TextColumn get role => text()();
+
+  /// The member's sign-in email, so a manager knows who is who.
+  TextColumn get email => text().nullable()();
+  BoolColumn get telegramLinked =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A task a manager gave a team member, mirrored from the server. Managers
+/// see the whole team's; members see their own. Added in schema v3.
+@DataClassName('AssignmentRow')
+class Assignments extends Table {
+  TextColumn get id => text()();
+  TextColumn get teamId => text()();
+  TextColumn get assigneeId => text()();
+  TextColumn get assigneeName => text()();
+  TextColumn get creatorName => text()();
+  TextColumn get title => text()();
+  TextColumn get notes => text().nullable()();
+
+  /// `YYYY-MM-DD`, and minutes since midnight (null = any time that day).
+  TextColumn get dueDate => text()();
+  IntColumn get dueMinute => integer().nullable()();
+  IntColumn get durationMin => integer().withDefault(const Constant(30))();
+  TextColumn get priority => text().withDefault(const Constant('normal'))();
+
+  /// assigned / done / declined / cancelled
+  TextColumn get status => text()();
+
+  /// The member's note when completing or declining.
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  /// Member side: the local task created for it.
+  TextColumn get localTaskId => text().nullable()();
+
+  /// Member side: a status change not yet accepted by the server (offline).
+  TextColumn get pendingStatus => text().nullable()();
+  TextColumn get pendingNote => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }
 
 class SyncState extends Table {

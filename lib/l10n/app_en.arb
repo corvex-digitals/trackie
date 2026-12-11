@@ -327,5 +327,405 @@
   "openDay": "Open day",
   "emptyDayBody": "Nothing planned for this day.",
   "planDay": "Plan your day",
-  "insightsBestLabel": "Best streak"
+  "insightsBestLabel": "Best streak",
+  "ethiopianHour": "Hour",
+  "ethiopianMinute": "Minute",
+  "settingClock": "Clock",
+  "clockStandard": "Standard",
+  "clockEthiopian": "Ethiopian",
+  "repeatEveryNDays": "Every {count} days",
+  "@repeatEveryNDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatEveryNWeeks": "Every {count} weeks",
+  "@repeatEveryNWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatEveryNMonths": "Every {count} months",
+  "@repeatEveryNMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatOnDays": "Every {days}",
+  "@repeatOnDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAddTitle": "Quick add",
+  "quickAddHint": "Gym tomorrow 7pm for 1h",
+  "quickAddHelp": "Write the task with when it happens, in English or Amharic: “call mom friday 6pm”, “ጸሎት በየቀኑ ጠዋት 12 ሰዓት”.",
+  "quickAddMoreOptions": "More options",
+  "quickAddAdd": "Add",
+  "quickAddAdded": "Added “{title}”",
+  "@quickAddAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAddNoTime": "No time given: {time}",
+  "@quickAddNoTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "obsEnkutatash": "Enkutatash (New Year)",
+  "obsMeskel": "Meskel",
+  "obsGenna": "Genna (Christmas)",
+  "obsTimket": "Timket (Epiphany)",
+  "obsAdwa": "Adwa Victory Day",
+  "obsLabour": "Labour Day",
+  "obsPatriots": "Patriots' Victory Day",
+  "obsDerg": "Downfall of the Derg",
+  "obsSiklet": "Siklet (Good Friday)",
+  "obsFasika": "Fasika (Easter)",
+  "obsEidFitr": "Eid al-Fitr",
+  "obsEidAdha": "Eid al-Adha (Arefa)",
+  "obsMawlid": "Mawlid",
+  "obsHosanna": "Hosanna",
+  "obsDebreZeit": "Debre Zeit",
+  "obsErget": "Erget (Ascension)",
+  "obsPeraklitos": "Peraklitos (Pentecost)",
+  "obsBuhe": "Buhe",
+  "obsFilsetaFeast": "Filseta (Assumption)",
+  "obsNenewe": "Fast of Nineveh",
+  "obsAbiyTsom": "Abiy Tsom (Lent)",
+  "obsHawaryat": "Fast of the Apostles",
+  "obsFilseta": "Filseta fast",
+  "obsNebiyat": "Advent fast (Tsome Nebiyat)",
+  "obsGahad": "Gahad (Timket eve)",
+  "obsWedFri": "Fasting day",
+  "obsRamadan": "Ramadan",
+  "obsHijriNewYear": "Islamic New Year",
+  "obsAshura": "Ashura",
+  "obsArafah": "Day of Arafah",
+  "obsDayNumber": "{name} · day {day}",
+  "@obsDayNumber": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "obsApproximate": "{name} (approx.)",
+  "@obsApproximate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerFajr": "Fajr",
+  "prayerSunrise": "Sunrise",
+  "prayerDhuhr": "Dhuhr",
+  "prayerAsr": "Asr",
+  "prayerMaghrib": "Maghrib",
+  "prayerIsha": "Isha",
+  "sectionCalendarLayers": "Calendar layers",
+  "layerHolidays": "Public holidays",
+  "layerHolidaysBody": "Ethiopian national, Orthodox and Muslim holidays",
+  "layerOrthodox": "Orthodox fasts and feasts",
+  "layerOrthodoxBody": "Wednesday and Friday fasts, Lent, Filseta and church feasts",
+  "layerIslamic": "Islamic calendar",
+  "layerIslamicBody": "Ramadan, Eids and other days. Dates can differ by a day with the moon sighting.",
+  "layerPrayer": "Prayer times",
+  "layerPrayerBody": "Calculated on the phone for {city}",
+  "@layerPrayerBody": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerCityTitle": "City for prayer times",
+  "routinesTitle": "Routines",
+  "routinesBody": "Sets of tasks you add to your day in one go",
+  "routinesEmpty": "No routines yet. Start from a template below or create your own.",
+  "routineTemplates": "Templates",
+  "routineUseTemplate": "Use",
+  "routineNew": "New routine",
+  "routineEdit": "Edit routine",
+  "routineNameHint": "Routine name",
+  "routineSteps": "Steps",
+  "routineAddStep": "Add step",
+  "routineStepHint": "What to do",
+  "routineStepsCount": "{count, plural, =1{1 step} other{{count} steps}}",
+  "@routineStepsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineApply": "Add to calendar",
+  "routineStartDate": "Starting",
+  "routineOnce": "Just once",
+  "routineApplied": "{count, plural, =1{Added 1 task} other{Added {count} tasks}}",
+  "@routineApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineDeleteConfirm": "Delete this routine? Tasks already added stay on your calendar.",
+  "routineNeedsStep": "Add at least one step",
+  "routineNameRequired": "Enter a name",
+  "backupCreate": "Back up to a file",
+  "backupCreateBody": "Password-protected. Keep it on Google Drive, Telegram or a memory card.",
+  "backupRestore": "Restore from a backup",
+  "backupRestoreBody": "Replaces everything on this phone",
+  "backupPassword": "Password",
+  "backupPasswordRepeat": "Repeat password",
+  "backupPasswordShort": "Use at least 6 characters",
+  "backupPasswordMismatch": "The passwords don't match",
+  "backupPasswordWarning": "Nobody can open the backup without this password, not even Trackie. Write it down.",
+  "backupContinue": "Continue",
+  "backupWorking": "Working…",
+  "backupShareSubject": "Trackie backup",
+  "backupRestoreConfirm": "Backup from {date} with {count} tasks. Replace everything on this phone with it?",
+  "@backupRestoreConfirm": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReplace": "Replace",
+  "backupRestored": "Backup restored",
+  "backupErrorNotBackup": "This file is not a Trackie backup",
+  "backupErrorPassword": "Wrong password, or the file is damaged",
+  "backupErrorTooNew": "This backup was made by a newer Trackie. Update the app first.",
+  "caregiverTitle": "Caregivers",
+  "caregiverBody": "Get family told on Telegram when you miss an important task",
+  "caregiverExplain": "Mark a task with “Tell my caregivers” and, if it is missed, the people you add here get a Telegram message. They only need Telegram, not Trackie.",
+  "caregiverUnavailable": "Caregiver alerts need the Trackie relay server, and this build has none configured.",
+  "caregiverYourName": "Your name in messages",
+  "caregiverAdd": "Add caregiver",
+  "caregiverNameHint": "Their name, e.g. Abebe",
+  "caregiverWaiting": "Waiting for them to open the link",
+  "caregiverConnected": "Connected on Telegram",
+  "caregiverSendLink": "Send link",
+  "caregiverRemove": "Remove",
+  "caregiverInvite": "Hi {name}, I use Trackie for my daily tasks. Open this link in Telegram and you'll get a message if I miss an important one: {link}",
+  "@caregiverInvite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverOffline": "Couldn't reach the relay. Check your internet connection.",
+  "caregiverTaskToggle": "Tell my caregivers if I miss this",
+  "caregiverTaskToggleBody": "Telegram message to {names}",
+  "@caregiverTaskToggleBody": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "tabTeam": "Team",
+  "teamTitle": "Team",
+  "teamBody": "Assign tasks to staff and see when they finish",
+  "teamExplain": "A manager assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they mark one done, the manager is told.",
+  "teamUnavailable": "Team mode needs a Trackie server, and this build has none configured. See server/caregiver_relay/README.md.",
+  "teamCreate": "Create a team",
+  "teamCreateBody": "You'll be the manager and invite staff with a code.",
+  "teamJoin": "Join a team",
+  "teamJoinBody": "Enter the invite code from your manager.",
+  "teamName": "Team name",
+  "teamYourName": "Your name (shown to the team)",
+  "teamCode": "Invite code",
+  "teamOffline": "Couldn't reach the server. Check your connection and try again.",
+  "teamBadCode": "That code didn't work. Ask your manager for a new one.",
+  "teamShareInvite": "Share",
+  "teamNewCode": "New code",
+  "teamInviteMessage": "Join {team} on Trackie. In the app go to Settings → Team → Join a team and enter the code {code}",
+  "@teamInviteMessage": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "teamMembers": "Members",
+  "teamManager": "Manager",
+  "teamMember": "Member",
+  "teamRemove": "Remove",
+  "teamRemoveConfirm": "Remove {name} from the team? Their open tasks will be cancelled.",
+  "@teamRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamNoMembers": "Nobody has joined yet. Share the invite code with your staff.",
+  "teamAssign": "Assign task",
+  "teamAssignTo": "Assign to",
+  "teamSend": "Send",
+  "teamSent": "Sent to {name}",
+  "@teamSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamWhat": "What needs doing?",
+  "teamAnyTime": "Any time",
+  "teamOpen": "Open",
+  "teamFinished": "Finished",
+  "teamStatusAssigned": "To do",
+  "teamStatusDone": "Done",
+  "teamStatusDeclined": "Declined",
+  "teamStatusCancelled": "Cancelled",
+  "teamOverdue": "Overdue",
+  "teamMyTasks": "My tasks",
+  "teamMarkDone": "Mark done",
+  "teamDecline": "Decline",
+  "teamReopen": "Reopen",
+  "teamCancelTask": "Cancel task",
+  "teamNoteHint": "Note for your manager (optional)",
+  "teamEmptyManager": "No tasks yet. Tap Assign task to give someone work.",
+  "teamEmptyMember": "Nothing is assigned to you right now.",
+  "teamEmptyFinished": "Nothing finished yet.",
+  "teamTelegram": "Instant updates on Telegram",
+  "teamTelegramBody": "Get a Telegram message the moment a task is assigned or finished.",
+  "teamTelegramLinked": "Telegram connected",
+  "teamLeave": "Leave team",
+  "teamDelete": "Delete team",
+  "teamLeaveConfirm": "Leave {team}? Tasks already on your phone stay.",
+  "@teamLeaveConfirm": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDeleteConfirm": "Delete {team} for everyone? Members keep the tasks already on their phones.",
+  "@teamDeleteConfirm": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamTaskPill": "Team task",
+  "teamWaitingToSend": "Waiting to send",
+  "teamTo": "To {name}",
+  "@teamTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamFrom": "From {name}",
+  "@teamFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamProgress": "{done} of {total} done",
+  "@teamProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSignInTitle": "Sign in with your email",
+  "teamSignInBody": "Teams are tied to your email, so your tasks and record follow you to a new phone. We'll email you a 6-digit code; no password needed.",
+  "teamEmail": "Email",
+  "teamSendCode": "Send code",
+  "teamCodeSent": "We sent a code to {email}. It works for 10 minutes.",
+  "@teamCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "teamLoginCode": "6-digit code",
+  "teamVerify": "Sign in",
+  "teamResend": "Send a new code",
+  "teamChangeEmail": "Use a different email",
+  "teamBadEmail": "That doesn't look like an email address.",
+  "teamWrongCode": "That code is not right. Check the email and try again.",
+  "teamCodeExpired": "That code has expired. Send a new one.",
+  "teamTooManyCodes": "Too many codes sent. Try again in an hour.",
+  "teamSignedInAs": "Signed in as {email}",
+  "@teamSignedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "teamSignOut": "Sign out",
+  "teamSignOutConfirm": "Sign out of {email} on this phone? Your tasks stay here; sign in again to get team updates.",
+  "@teamSignOutConfirm": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDeleteAccount": "Delete account",
+  "teamDeleteAccountConfirm": "Delete the account {email}? You leave your team, teams you manage are closed for everyone, and your record is erased. This cannot be undone.",
+  "@teamDeleteAccountConfirm": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPerformance": "Performance",
+  "teamMyRecord": "My record",
+  "teamPeriodWeek": "7 days",
+  "teamPeriodMonth": "30 days",
+  "teamPeriodYear": "12 months",
+  "teamStatDone": "Done",
+  "teamStatOnTime": "On time",
+  "teamStatCompletion": "Completion",
+  "teamStatOverdue": "Overdue",
+  "teamStatDeclined": "Declined",
+  "teamStatUpcoming": "Upcoming",
+  "teamNoRecord": "Nothing due in this period."
 }

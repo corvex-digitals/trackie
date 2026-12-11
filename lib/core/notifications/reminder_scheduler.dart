@@ -4,6 +4,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../features/tasks/domain/scheduling.dart';
 import '../../features/tasks/domain/task_draft.dart' show Priority;
 import '../database/app_database.dart';
+import '../utils/ethiopian_time.dart';
 import 'notification_gateway.dart';
 
 /// Keeps OS alarms in step with the database (section 7, "Keeping alarms
@@ -175,7 +176,7 @@ class ReminderScheduler {
       }
 
       final local = tz.TZDateTime.from(occ.scheduledStart, location);
-      final time = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+      final time = _formatTime(local, user);
       alerts.add(_Alert(
         occurrenceId: occ.id,
         reminderId: reminder.id,
@@ -234,6 +235,15 @@ class ReminderScheduler {
                 n.fireAt.isSmallerThanValue(
                     nowUtc.subtract(const Duration(days: 7)))))
           .go();
+
+  /// "18:00", or "ምሽት 12:00" / "12:00 evening" on the Ethiopian clock.
+  static String _formatTime(DateTime local, User? user) {
+    if (user?.clockStyle == 'ethiopian') {
+      return EthiopianTime.fromMinuteOfDay(local.hour * 60 + local.minute)
+          .format(amharic: user?.language == 'am');
+    }
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  }
 
   Future<User?> _user() => (_db.select(_db.users)..limit(1)).getSingleOrNull();
 

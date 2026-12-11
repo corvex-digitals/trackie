@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/providers.dart';
+import '../../../app/ui/time_picker.dart';
 import '../../../app/ui/widgets.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../core/utils/local_date.dart';
@@ -65,15 +66,13 @@ class OccurrenceSheet extends ConsumerWidget {
         lastDate: DateTime(start.year + 5),
       );
       if (date == null || !context.mounted) return;
-      final time = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay(hour: start.hour, minute: start.minute),
-      );
+      final time =
+          await pickMinuteOfDay(context, start.hour * 60 + start.minute);
       if (time == null || !context.mounted) return;
-      final newStart = wallClockToUtc(
-          LocalDate.fromDateTime(date), time.hour * 60 + time.minute, location);
+      final newStart =
+          wallClockToUtc(LocalDate.fromDateTime(date), time, location);
       final messenger = ScaffoldMessenger.maybeOf(context);
-      final label = formatMinuteOfDay(context, time.hour * 60 + time.minute);
+      final label = formatMinuteOfDay(context, time);
       close();
       await repo.rescheduleOccurrence(item.occurrence.id, newStartUtc: newStart);
       messenger?.showSnackBar(SnackBar(content: Text(l.rescheduled(label))));
@@ -142,6 +141,12 @@ class OccurrenceSheet extends ConsumerWidget {
                     label: l.priorityHighLabel,
                     icon: Icons.flag_rounded,
                     color: scheme.error),
+              // Marking it done tells the manager who assigned it.
+              if (item.task.assignmentId != null)
+                Pill(
+                    label: l.teamTaskPill,
+                    icon: Icons.groups_rounded,
+                    color: scheme.primary),
             ]),
             if (item.task.notes != null) ...[
               const SizedBox(height: 14),

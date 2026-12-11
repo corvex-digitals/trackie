@@ -17,6 +17,12 @@ part 'app_database.g.dart';
   Routines,
   RoutineItems,
   SyncState,
+  CaregiverContacts,
+  CaregiverAlerts,
+  LocalPrefs,
+  Teams,
+  TeamMembers,
+  Assignments,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -32,10 +38,35 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // v2: Ethiopian clock, calendar layers, caregiver mode.
+            await m.addColumn(users, users.clockStyle);
+            await m.addColumn(users, users.calendarLayers);
+            await m.addColumn(users, users.prayerCity);
+            await m.addColumn(tasks, tasks.caregiverAlert);
+            await m.createTable(caregiverContacts);
+            await m.createTable(caregiverAlerts);
+            await m.createTable(localPrefs);
+          }
+          if (from < 3) {
+            // v3: team assignments.
+            await m.addColumn(tasks, tasks.assignmentId);
+            await m.createTable(teams);
+            await m.createTable(teamMembers);
+            await m.createTable(assignments);
+          }
+          if (from == 3) {
+            // v4: team members' emails (v3 databases have the table without
+            // it; older ones just created it with the column).
+            await m.addColumn(teamMembers, teamMembers.email);
+          }
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },

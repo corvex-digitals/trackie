@@ -3,7 +3,29 @@ import 'package:intl/intl.dart';
 
 import 'calendar_month.dart';
 import 'ethiopian_calendar.dart';
+import 'ethiopian_time.dart';
 import 'local_date.dart';
+
+/// Which clock the app shows times in, from the user's settings. Placed
+/// above the navigator so every screen and dialog sees it.
+class ClockStyleScope extends InheritedWidget {
+  const ClockStyleScope({
+    super.key,
+    required this.ethiopian,
+    required super.child,
+  });
+
+  /// Hours counted from 6:00 and 18:00 ("ጠዋት 3:00" for 9:00).
+  final bool ethiopian;
+
+  static bool isEthiopian(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ClockStyleScope>()?.ethiopian ??
+      false;
+
+  @override
+  bool updateShouldNotify(ClockStyleScope oldWidget) =>
+      oldWidget.ethiopian != ethiopian;
+}
 
 /// Formats a date in the user's chosen calendar (FR-20, NFR-11).
 String formatLongDate(BuildContext context, LocalDate date,
@@ -18,11 +40,17 @@ String formatLongDate(BuildContext context, LocalDate date,
       .format(DateTime(date.year, date.month, date.day));
 }
 
-String formatMinuteOfDay(BuildContext context, int minute) =>
-    MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+/// A time of day (minutes since midnight) on the user's chosen clock.
+String formatMinuteOfDay(BuildContext context, int minute) {
+  if (ClockStyleScope.isEthiopian(context)) {
+    return EthiopianTime.fromMinuteOfDay(minute).format(
+        amharic: Localizations.localeOf(context).languageCode == 'am');
+  }
+  return MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+}
 
 String formatTime(BuildContext context, DateTime local) =>
     formatMinuteOfDay(context, local.hour * 60 + local.minute);

@@ -4,8 +4,14 @@ import 'package:timezone/timezone.dart' as tz;
 import '../core/database/app_database.dart';
 import '../core/notifications/local_notification_gateway.dart';
 import '../core/utils/local_date.dart';
+import '../features/backup/data/backup_service.dart';
+import '../features/caregiver/data/caregiver_service.dart';
+import '../features/team/data/team_service.dart';
 import '../features/categories/data/category_repository.dart';
 import '../features/insights/domain/insights.dart';
+import '../features/observances/domain/cities.dart';
+import '../features/observances/domain/observances.dart';
+import '../features/routines/data/routine_repository.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/tasks/data/task_repository.dart';
 import 'bootstrap.dart';
@@ -23,6 +29,12 @@ final settingsRepositoryProvider =
 
 final categoryRepositoryProvider =
     Provider<CategoryRepository>((ref) => ref.watch(servicesProvider).categories);
+
+final routineRepositoryProvider =
+    Provider<RoutineRepository>((ref) => ref.watch(servicesProvider).routines);
+
+final routinesProvider = StreamProvider<List<RoutineWithSteps>>(
+    (ref) => ref.watch(routineRepositoryProvider).watchAll());
 
 final userProvider = StreamProvider<User?>(
     (ref) => ref.watch(settingsRepositoryProvider).watchUser());
@@ -71,4 +83,47 @@ final insightsProvider =
           today.addDays(1 - insightsHistoryDays), today, location)
       .map((records) =>
           computeInsights(records, today: today, periodDays: periodDays));
+});
+
+/// Calendar layers (holidays, fasts, prayer times) the user turned on.
+final calendarLayersProvider = Provider<Set<CalendarLayer>>((ref) =>
+    CalendarLayer.parse(ref.watch(userProvider).value?.calendarLayers));
+
+/// Where prayer times are calculated for; Addis Ababa until chosen.
+final prayerCityProvider = Provider<PrayerCity>((ref) =>
+    prayerCityById(ref.watch(userProvider).value?.prayerCity) ??
+    kPrayerCities.first);
+
+final backupServiceProvider =
+    Provider<BackupService>((ref) => ref.watch(servicesProvider).backup);
+
+final caregiverServiceProvider =
+    Provider<CaregiverService>((ref) => ref.watch(servicesProvider).caregiver);
+
+/// Caregivers the user invited; empty when caregiver mode is unavailable.
+final caregiverContactsProvider = StreamProvider<List<CaregiverContact>>((ref) {
+  final service = ref.watch(caregiverServiceProvider);
+  return service.available ? service.watchContacts() : Stream.value(const []);
+});
+
+final teamServiceProvider =
+    Provider<TeamService>((ref) => ref.watch(servicesProvider).team);
+
+/// The team this phone belongs to, if any.
+final teamProvider = StreamProvider<TeamRow?>((ref) {
+  final service = ref.watch(teamServiceProvider);
+  return service.available ? service.watchTeam() : Stream.value(null);
+});
+
+final teamMembersProvider = StreamProvider<List<TeamMemberRow>>(
+    (ref) => ref.watch(teamServiceProvider).watchMembers());
+
+/// A manager sees every assignment of the team; a member only their own.
+final teamAssignmentsProvider = StreamProvider<List<AssignmentRow>>(
+    (ref) => ref.watch(teamServiceProvider).watchAssignments());
+
+/// The email account this phone is signed in to for team mode.
+final teamAccountProvider = StreamProvider<TeamAccount?>((ref) {
+  final service = ref.watch(teamServiceProvider);
+  return service.available ? service.watchAccount() : Stream.value(null);
 });
