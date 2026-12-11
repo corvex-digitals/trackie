@@ -11,6 +11,8 @@ import '../../../core/utils/date_display.dart';
 import '../../../core/utils/ethiopian_calendar.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../observances/domain/observances.dart';
+import '../../observances/presentation/observance_strip.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/presentation/occurrence_actions.dart';
 import '../../tasks/presentation/occurrence_sheet.dart';
@@ -141,6 +143,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         )
                       : _MonthView(
                           month: month!,
+                          layers: ref.watch(calendarLayersProvider),
                           today: today,
                           selected: selected,
                           byDay: byDay,
@@ -316,17 +319,25 @@ class _WeekView extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: items.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ObservanceStrip(
+                      day: day,
+                      padding: const EdgeInsets.only(top: 6, bottom: 6),
+                    ),
+                    if (items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
                         child: Text(l.noTasks,
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(color: scheme.outline)),
                       )
-                    : Column(children: [
-                        for (final item in items)
-                          _AgendaRow(item: item, location: location),
-                      ]),
+                    else
+                      for (final item in items)
+                        _AgendaRow(item: item, location: location),
+                  ],
+                ),
               ),
             ],
           ),
@@ -339,6 +350,7 @@ class _WeekView extends StatelessWidget {
 class _MonthView extends StatelessWidget {
   const _MonthView({
     required this.month,
+    required this.layers,
     required this.today,
     required this.selected,
     required this.byDay,
@@ -347,6 +359,7 @@ class _MonthView extends StatelessWidget {
   });
 
   final CalendarMonth month;
+  final Set<CalendarLayer> layers;
   final LocalDate today;
   final LocalDate selected;
   final Map<LocalDate, List<OccurrenceView>> byDay;
@@ -394,7 +407,11 @@ class _MonthView extends StatelessWidget {
               itemBuilder: (context, i) {
                 final day = cells[i];
                 if (day == null) return const SizedBox.shrink();
+                final observances = observancesOn(day, layers);
                 return _DayCell(
+                  holiday:
+                      observances.any((o) => o.kind == ObservanceKind.holiday),
+                  fast: observances.any((o) => o.kind == ObservanceKind.fast),
                   dayNumber: month.dayOf(day),
                   isToday: day == today,
                   isSelected: day == selected,
@@ -414,6 +431,10 @@ class _MonthView extends StatelessWidget {
             onPressed: () => DayScreen.open(context, selected),
             child: Text(l.openDay),
           ),
+        ),
+        ObservanceStrip(
+          day: selected,
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
         ),
         if (agenda.isEmpty)
           SurfaceCard(
@@ -435,6 +456,8 @@ class _MonthView extends StatelessWidget {
 
 class _DayCell extends StatelessWidget {
   const _DayCell({
+    this.holiday = false,
+    this.fast = false,
     required this.dayNumber,
     required this.isToday,
     required this.isSelected,
@@ -443,6 +466,12 @@ class _DayCell extends StatelessWidget {
     required this.semanticDate,
   });
 
+  /// Public holiday: the number is shown in red, as on printed Ethiopian
+  /// calendars.
+  final bool holiday;
+
+  /// Fasting day: a short bar under the number.
+  final bool fast;
   final int dayNumber;
   final bool isToday;
   final bool isSelected;
@@ -460,9 +489,11 @@ class _DayCell extends StatelessWidget {
     final Color? bg = isSelected ? scheme.onSurface : null;
     final Color fg = isSelected
         ? scheme.surface
-        : isToday
-            ? scheme.primary
-            : scheme.onSurface;
+        : holiday
+            ? scheme.error
+            : isToday
+                ? scheme.primary
+                : scheme.onSurface;
 
     return Semantics(
       button: true,
@@ -495,7 +526,16 @@ class _DayCell extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              Container(
+                width: 12,
+                height: 2,
+                margin: const EdgeInsets.only(top: 2),
+                decoration: BoxDecoration(
+                  color: fast ? scheme.secondary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+              const SizedBox(height: 2),
               SizedBox(
                 height: 6,
                 child: Row(
