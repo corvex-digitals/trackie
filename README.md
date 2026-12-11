@@ -102,9 +102,72 @@ Version 2 features built so far:
 - Priority: high-priority tasks carry a flag on the timeline and in the task
   sheet, and bypass quiet hours.
 
-Not built yet: sign-in and sync, routines, home-screen widget,
-rescheduling to a suggested free slot, natural-language input, calendar
-import/export, location reminders.
+Added in schema v2:
+- Ethiopian clock: Settings → Clock shows times as "ጠዋት 3:00" (hours from
+  6:00 and 18:00) everywhere, including pickers and notification text
+  (`lib/core/utils/ethiopian_time.dart`, `ClockStyleScope`).
+- Quick add: the ⚡ button on Today takes one line in English or Amharic
+  ("gym tomorrow 7pm", "ነገ ጠዋት 3 ሰዓት ጂም", "ጸሎት በየቀኑ ጠዋት 12 ሰዓት"),
+  parsed offline (`quick_add_parser.dart`).
+- Calendar layers (Settings): public holidays, Orthodox fasts and feasts
+  (Fasika from the Julian computus, Lent, Wednesday/Friday, Filseta…),
+  the Islamic calendar (arithmetic Hijri, marked approximate) and prayer
+  times (MWL angles, Shafi'i Asr, chosen city: no location permission)
+  (`lib/features/observances/`).
+- Routines: templates and user routines applied once or repeating
+  (`lib/features/routines/`).
+- Home-screen widget: today's progress and next three tasks. Android is
+  done (`TodayWidgetProvider.kt`); iOS needs a Widget Extension target added
+  in Xcode, see `ios/TrackieWidget/README.md`.
+- Encrypted backup: Settings → Data. PBKDF2-HMAC-SHA256 (210k rounds) and
+  AES-256-GCM, shared as a `.trackie` file; restore replaces all data
+  (`lib/features/backup/`).
+- Caregiver mode: flag a task and linked caregivers get a Telegram message
+  when it is missed. Needs the relay in `server/caregiver_relay` deployed
+  behind HTTPS and the app built with
+  `--dart-define=TRACKIE_SERVER_URL=https://…` (the older
+  `CAREGIVER_RELAY_URL` still works); without it the screen says the
+  feature is unavailable. On Android a one-off alarm checks just after a
+  flagged task's grace period; on iOS alerts go out when the app opens.
+
+Added in schema v3:
+- Team mode (Settings → Team, then a Team tab). Everyone first signs in
+  with their email: the server emails a 6-digit code (no passwords). The
+  team and each person's record belong to the account, so signing in on a
+  new phone restores the team and open tasks without duplicates. Sign out
+  and Delete account are on the Team screen. Then a manager creates a team
+  and shares an 8-character invite code; staff join with it. The manager
+  assigns a task to a member (title, date, optional time, priority, notes).
+  On the member's phone it becomes an ordinary Trackie task with a
+  reminder. Marking it done anywhere (timeline, task sheet, notification
+  button) reports back, optionally with a note; the manager gets a
+  notification and sees it under Finished. Members can also decline;
+  managers can cancel (the member's task is removed) or reopen.
+  - The team lives on the same self-hosted server
+    (`server/caregiver_relay/lib/src/teams.dart`); phones keep a mirror
+    (`teams`, `team_members`, `assignments` tables) and work offline.
+    Status changes wait in an outbox and go out on the next sync.
+  - Sync runs on app start and resume, from the Android background job,
+    and every minute while the Team screen is open. Linking Telegram from
+    the Team screen gives instant messages for new, finished and
+    cancelled tasks. There is no push (FCM/APNs) yet, so without Telegram
+    a manager learns of a completion at their next sync.
+  - Performance: the manager sees each person's record for 7 days, 30
+    days or 12 months: done, completion rate, on-time rate (done by the
+    due time, or by the end of the day without one), overdue, declined
+    and upcoming. Members see their own record
+    (`lib/features/team/domain/team_stats.dart`). The server keeps
+    finished assignments for 400 days.
+  - Code: `lib/features/team/`; tests in
+    `test/features/team/team_service_test.dart` run two phones against a
+    fake server.
+
+Schema v4 adds members' emails to `team_members`.
+
+Not built yet: sign-in for personal (non-team) data and sync of it,
+push notifications for team updates,
+rescheduling to a suggested free slot,
+calendar import/export, location reminders, prayer-time notifications.
 
 ## Known gaps and risks
 
