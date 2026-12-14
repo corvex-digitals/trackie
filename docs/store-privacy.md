@@ -7,9 +7,10 @@ together whenever a feature changes what leaves the phone.
 
 ## Before submitting
 
-- Deploy the server with `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` and
-  `PRIVACY_EFFECTIVE_DATE` set, open `/privacy` and check that no
-  `[operator name]` or `[contact email]` placeholder is left.
+- The policy names Corvex Software Development Company and
+  corvextech5@gmail.com as the contact. Deploy the server with
+  `PRIVACY_EFFECTIVE_DATE` set to the publication date and open `/privacy`
+  to check it.
 - Use that URL as the privacy policy URL in Play Console and App Store
   Connect. The app links to it from Settings, the team sign-in screen and
   the caregiver screen.

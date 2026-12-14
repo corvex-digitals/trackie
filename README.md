@@ -164,9 +164,9 @@ Added in schema v3:
 
 Schema v4 adds members' emails to `team_members`.
 
-Privacy: the policy is `server/caregiver_relay/web/privacy.html`, served
-by the server at `/privacy` with `PRIVACY_OPERATOR` and `PRIVACY_CONTACT`
-filled in. The app links to it from Settings, team sign-in and the
+Privacy: the policy is `server/caregiver_relay/web/privacy.html`, provided
+by Corvex Software Development Company (corvextech5@gmail.com) and served
+by the server at `/privacy`. The app links to it from Settings, team sign-in and the
 caregiver screen (override with `--dart-define=TRACKIE_PRIVACY_URL=…`).
 Store form answers are in `docs/store-privacy.md`.
 

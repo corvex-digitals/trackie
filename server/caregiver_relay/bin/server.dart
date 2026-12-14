@@ -20,8 +20,6 @@ import 'package:caregiver_relay/relay.dart';
 ///   only: anyone could then sign in as anyone who can read the log)
 ///
 /// Privacy policy, served at /privacy:
-///   PRIVACY_OPERATOR       who runs this server (person or company name)
-///   PRIVACY_CONTACT        email address for privacy requests
 ///   PRIVACY_EFFECTIVE_DATE e.g. "1 January 2027" (default: file's date)
 ///   PRIVACY_FILE           default web/privacy.html
 ///
@@ -91,26 +89,18 @@ Mailer? _mailer(Map<String, String> env) {
   return null;
 }
 
-/// The policy page with this server's operator and contact filled in.
+/// The policy page with its effective date filled in.
 Future<String?> _privacyPolicy(Map<String, String> env) async {
   final file = File(env['PRIVACY_FILE'] ?? 'web/privacy.html');
   if (!await file.exists()) {
     stderr.writeln('No privacy policy at ${file.path}: /privacy will be 404.');
     return null;
   }
-  final operator = env['PRIVACY_OPERATOR'];
-  final contact = env['PRIVACY_CONTACT'];
-  if (operator == null || contact == null) {
-    stderr.writeln('Set PRIVACY_OPERATOR and PRIVACY_CONTACT: the privacy '
-        'policy shows placeholders until you do.');
-  }
   final modified = await file.lastModified();
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
       'August', 'September', 'October', 'November', 'December'];
   String escape(String v) => const HtmlEscape().convert(v);
   return (await file.readAsString())
-      .replaceAll('{{OPERATOR}}', escape(operator ?? '[operator name]'))
-      .replaceAll('{{CONTACT}}', escape(contact ?? '[contact email]'))
       .replaceAll('{{EFFECTIVE_DATE}}', escape(env['PRIVACY_EFFECTIVE_DATE'] ??
           '${modified.day} ${months[modified.month - 1]} ${modified.year}'));
 }
