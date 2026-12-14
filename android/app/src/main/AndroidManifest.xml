@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Online features (team mode, caregiver alerts). Debug builds add it
+         on their own, so without this line only release builds go offline. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Reminders (FR-07, FR-08) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
