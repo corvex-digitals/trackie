@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/ui/privacy_link.dart';
 import '../../../app/ui/widgets.dart';
 import '../../../core/database/app_database.dart';
 import '../../../l10n/app_localizations.dart';
@@ -133,6 +134,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen>
                       ?.copyWith(color: scheme.onErrorContainer)),
             ),
           ] else ...[
+            PrivacyNotice(l.caregiverPrivacyNotice),
             SectionLabel(l.caregiverYourName),
             TextField(
               controller: _name,

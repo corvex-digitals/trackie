@@ -12,6 +12,13 @@ const trackieServerUrl = String.fromEnvironment(
   defaultValue: String.fromEnvironment('CAREGIVER_RELAY_URL'),
 );
 
+/// The privacy policy page: `--dart-define=TRACKIE_PRIVACY_URL=…`, or the
+/// server's own `/privacy` page. Empty when the build has neither.
+const trackiePrivacyUrl = String.fromEnvironment(
+  'TRACKIE_PRIVACY_URL',
+  defaultValue: trackieServerUrl == '' ? '' : '$trackieServerUrl/privacy',
+);
+
 /// Credentials the server issued to this phone.
 class RelayDevice {
   const RelayDevice(this.id, this.secret);

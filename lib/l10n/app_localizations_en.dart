@@ -1221,4 +1221,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamNoRecord => 'Nothing due in this period.';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyPolicyBody =>
+      'What leaves your phone, and how to delete it';
+
+  @override
+  String get teamPrivacyNotice =>
+      'Your email, team name and assigned tasks are stored on the Trackie server, and your manager can see your task record.';
+
+  @override
+  String get caregiverPrivacyNotice =>
+      'Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram.';
 }

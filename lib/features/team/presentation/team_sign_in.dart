@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/ui/privacy_link.dart';
 import '../../../app/ui/widgets.dart';
 import '../../../core/server/trackie_server.dart';
 import '../../../l10n/app_localizations.dart';
@@ -164,6 +165,7 @@ class _TeamSignInState extends ConsumerState<TeamSignIn> {
                     child: Text(l.teamResend),
                   ),
                 ]),
+              PrivacyNotice(l.teamPrivacyNotice),
             ],
           ),
         ),

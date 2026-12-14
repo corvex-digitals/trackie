@@ -353,5 +353,9 @@
   "teamStatOverdue": "ያለፈባቸው",
   "teamStatDeclined": "ያልተቀበሉ",
   "teamStatUpcoming": "የሚመጡ",
-  "teamNoRecord": "በዚህ ጊዜ ውስጥ የደረሰ ተግባር የለም።"
+  "teamNoRecord": "በዚህ ጊዜ ውስጥ የደረሰ ተግባር የለም።",
+  "privacyPolicy": "የግላዊነት ፖሊሲ",
+  "privacyPolicyBody": "ከስልክዎ ምን እንደሚወጣና እንዴት እንደሚሰረዝ",
+  "teamPrivacyNotice": "ኢሜይልዎ፣ የቡድን ስምዎና የተመደቡልዎ ተግባሮች በTrackie ሰርቨር ላይ ይቀመጣሉ፤ ኃላፊዎም የተግባር ሪከርድዎን ማየት ይችላሉ።",
+  "caregiverPrivacyNotice": "የተንከባካቢዎች ስም እንዲሁም ያመለጠ ተግባር ርዕስና ሰዓት በTrackie ሰርቨርና በቴሌግራም በኩል ይላካሉ።"
 }

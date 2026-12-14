@@ -2221,6 +2221,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing due in this period.'**
   String get teamNoRecord;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPolicyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What leaves your phone, and how to delete it'**
+  String get privacyPolicyBody;
+
+  /// No description provided for @teamPrivacyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email, team name and assigned tasks are stored on the Trackie server, and your manager can see your task record.'**
+  String get teamPrivacyNotice;
+
+  /// No description provided for @caregiverPrivacyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram.'**
+  String get caregiverPrivacyNotice;
 }
 
 class _AppLocalizationsDelegate

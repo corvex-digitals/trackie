@@ -1195,4 +1195,18 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get teamNoRecord => 'በዚህ ጊዜ ውስጥ የደረሰ ተግባር የለም።';
+
+  @override
+  String get privacyPolicy => 'የግላዊነት ፖሊሲ';
+
+  @override
+  String get privacyPolicyBody => 'ከስልክዎ ምን እንደሚወጣና እንዴት እንደሚሰረዝ';
+
+  @override
+  String get teamPrivacyNotice =>
+      'ኢሜይልዎ፣ የቡድን ስምዎና የተመደቡልዎ ተግባሮች በTrackie ሰርቨር ላይ ይቀመጣሉ፤ ኃላፊዎም የተግባር ሪከርድዎን ማየት ይችላሉ።';
+
+  @override
+  String get caregiverPrivacyNotice =>
+      'የተንከባካቢዎች ስም እንዲሁም ያመለጠ ተግባር ርዕስና ሰዓት በTrackie ሰርቨርና በቴሌግራም በኩል ይላካሉ።';
 }

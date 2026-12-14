@@ -727,5 +727,9 @@
   "teamStatOverdue": "Overdue",
   "teamStatDeclined": "Declined",
   "teamStatUpcoming": "Upcoming",
-  "teamNoRecord": "Nothing due in this period."
+  "teamNoRecord": "Nothing due in this period.",
+  "privacyPolicy": "Privacy policy",
+  "privacyPolicyBody": "What leaves your phone, and how to delete it",
+  "teamPrivacyNotice": "Your email, team name and assigned tasks are stored on the Trackie server, and your manager can see your task record.",
+  "caregiverPrivacyNotice": "Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram."
 }

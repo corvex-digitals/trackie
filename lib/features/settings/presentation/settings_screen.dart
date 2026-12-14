@@ -7,6 +7,8 @@ import '../../../app/ui/widgets.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../backup/presentation/backup_actions.dart';
+import '../../../app/ui/privacy_link.dart';
+import '../../../core/server/trackie_server.dart';
 import '../../caregiver/presentation/caregiver_screen.dart';
 import '../../team/presentation/team_screen.dart';
 import '../../categories/presentation/categories_screen.dart';
@@ -202,6 +204,14 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: l.backupRestoreBody,
                 onTap: () => restoreBackup(context, ref),
               ),
+              if (trackiePrivacyUrl.isNotEmpty)
+                SettingRow(
+                  icon: Icons.privacy_tip_rounded,
+                  iconColor: const Color(0xFF5B6CE0),
+                  title: l.privacyPolicy,
+                  subtitle: l.privacyPolicyBody,
+                  onTap: openPrivacyPolicy,
+                ),
               SettingRow(
                 icon: Icons.delete_forever_rounded,
                 destructive: true,
