@@ -33,6 +33,10 @@ to a database before serving many companies.
    Use `SMTP_SSL=1` for port 465. Without SMTP, teams are unavailable.
    `MAIL_LOG_CODES=1` prints the codes to the log instead; use it only for
    local development.
+   For the privacy policy at `/privacy`, also set `PRIVACY_OPERATOR` (your
+   name or company), `PRIVACY_CONTACT` (an email for privacy requests) and
+   optionally `PRIVACY_EFFECTIVE_DATE`. The server deletes data past its
+   retention period once a day.
 3. Build the app with `--dart-define=TRACKIE_SERVER_URL=https://your-server`.
 
 Tests: `dart test`.

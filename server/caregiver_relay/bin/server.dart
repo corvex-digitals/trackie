@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:caregiver_relay/relay.dart';
@@ -18,6 +19,12 @@ import 'package:caregiver_relay/relay.dart';
 ///   MAIL_LOG_CODES=1 prints emails instead of sending them (development
 ///   only: anyone could then sign in as anyone who can read the log)
 ///
+/// Privacy policy, served at /privacy:
+///   PRIVACY_OPERATOR       who runs this server (person or company name)
+///   PRIVACY_CONTACT        email address for privacy requests
+///   PRIVACY_EFFECTIVE_DATE e.g. "1 January 2027" (default: file's date)
+///   PRIVACY_FILE           default web/privacy.html
+///
 /// Put it behind HTTPS (a reverse proxy or a platform that terminates TLS):
 /// the app sends its relay secret in every request.
 Future<void> main() async {
@@ -35,12 +42,17 @@ Future<void> main() async {
   if (mailer == null) {
     stdout.writeln('Email sign-in is off (no SMTP_HOST): team mode is unavailable.');
   }
-  final relay = Relay(store, HttpTelegramApi(token), RelayConfig(botUsername: username),
+  final relay = Relay(
+      store,
+      HttpTelegramApi(token),
+      RelayConfig(botUsername: username, privacyPolicyHtml: await _privacyPolicy(env)),
       mailer: mailer);
 
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
   stdout.writeln('Caregiver relay listening on :$port');
   unawaited(relay.pollTelegram());
+  await relay.housekeeping();
+  Timer.periodic(const Duration(hours: 24), (_) => relay.housekeeping());
 
   ProcessSignal.sigterm.watch().listen((_) async {
     relay.stopPolling();
@@ -77,4 +89,28 @@ Mailer? _mailer(Map<String, String> env) {
     return LogMailer();
   }
   return null;
+}
+
+/// The policy page with this server's operator and contact filled in.
+Future<String?> _privacyPolicy(Map<String, String> env) async {
+  final file = File(env['PRIVACY_FILE'] ?? 'web/privacy.html');
+  if (!await file.exists()) {
+    stderr.writeln('No privacy policy at ${file.path}: /privacy will be 404.');
+    return null;
+  }
+  final operator = env['PRIVACY_OPERATOR'];
+  final contact = env['PRIVACY_CONTACT'];
+  if (operator == null || contact == null) {
+    stderr.writeln('Set PRIVACY_OPERATOR and PRIVACY_CONTACT: the privacy '
+        'policy shows placeholders until you do.');
+  }
+  final modified = await file.lastModified();
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December'];
+  String escape(String v) => const HtmlEscape().convert(v);
+  return (await file.readAsString())
+      .replaceAll('{{OPERATOR}}', escape(operator ?? '[operator name]'))
+      .replaceAll('{{CONTACT}}', escape(contact ?? '[contact email]'))
+      .replaceAll('{{EFFECTIVE_DATE}}', escape(env['PRIVACY_EFFECTIVE_DATE'] ??
+          '${modified.day} ${months[modified.month - 1]} ${modified.year}'));
 }

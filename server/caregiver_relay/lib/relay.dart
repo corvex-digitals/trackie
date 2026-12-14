@@ -150,6 +150,7 @@ class RelayConfig {
     this.maxLoginAttemptsPerCode = 5,
     this.maxLoginEmailsPerAddressPerHour = 5,
     this.maxLoginEmailsPerIpPerHour = 20,
+    this.privacyPolicyHtml,
   });
 
   /// The bot's @username without the @, for `https://t.me/<bot>?start=…`.
@@ -170,6 +171,15 @@ class RelayConfig {
   final int maxLoginAttemptsPerCode;
   final int maxLoginEmailsPerAddressPerHour;
   final int maxLoginEmailsPerIpPerHour;
+
+  /// Served at `GET /privacy`, so the app and store listings can link to it.
+  final String? privacyPolicyHtml;
+}
+
+/// A whole HTML page to answer with instead of JSON.
+class _Page implements Exception {
+  const _Page(this.html);
+  final String html;
 }
 
 class _HttpError implements Exception {
@@ -227,6 +237,10 @@ class Relay {
         response.headers.contentType = ContentType.json;
         response.write(jsonEncode(result));
       }
+    } on _Page catch (page) {
+      response.statusCode = HttpStatus.ok;
+      response.headers.contentType = ContentType.html;
+      response.write(page.html);
     } on _HttpError catch (e) {
       response.statusCode = e.status;
       response.headers.contentType = ContentType.json;
@@ -243,6 +257,11 @@ class Relay {
     final path = request.uri.pathSegments;
     final method = request.method;
     if (path.length == 1 && path[0] == 'healthz') return {'ok': true};
+    if (path.length == 1 && path[0] == 'privacy' && method == 'GET') {
+      final html = _config.privacyPolicyHtml;
+      if (html == null) throw const _HttpError(404, 'Not found');
+      throw _Page(html);
+    }
     if (path.length < 2 || path[0] != 'v1') throw const _HttpError(404, 'Not found');
 
     if (method == 'POST' && path.length == 2 && path[1] == 'devices') {
@@ -451,6 +470,16 @@ class Relay {
   }
 
   void stopPolling() => _polling = false;
+
+  /// Deletes what has outlived its retention period (expired invite links,
+  /// alert delivery records, old finished assignments). Run daily, so the
+  /// periods hold even for teams with no activity.
+  Future<void> housekeeping() async {
+    _expirePairings();
+    _pruneAlerts();
+    _pruneAssignments();
+    await _store.save();
+  }
 
   // ---------------------------------------------------------------- helpers
 

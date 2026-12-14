@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trackie privacy policy</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans Ethiopic", sans-serif;
+         max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.8rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.25rem; }
+  h3 { font-size: 1.05rem; margin-top: 1.5rem; }
+  .meta { color: GrayText; margin-top: 0; }
+  .summary { border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+             border-radius: 12px; padding: .25rem 1.25rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: .5rem .5rem .5rem 0;
+           border-bottom: 1px solid color-mix(in srgb, CanvasText 15%, transparent); }
+</style>
+</head>
+<body>
+
+<h1>Trackie privacy policy</h1>
+<p class="meta">Effective {{EFFECTIVE_DATE}} · Provided by {{OPERATOR}}</p>
+
+<p>Trackie is a task and reminder app. This policy explains what information
+the app uses, where it goes, who can see it and how to delete it. "We" means
+{{OPERATOR}}, which runs the Trackie server described below.</p>
+
+<div class="summary">
+<h2>In short</h2>
+<ul>
+  <li>Your tasks, routines, categories and settings stay on your phone. We
+    never receive them unless you use one of the optional online features
+    below.</li>
+  <li>The online features are <strong>caregiver alerts</strong> and
+    <strong>team mode</strong>. They send only what they need to work.</li>
+  <li>We show no ads, use no analytics or tracking tools, and do not sell or
+    share your information for advertising.</li>
+  <li>Trackie does not use your location, contacts, camera, microphone or
+    photos.</li>
+  <li>You can delete your data from the app at any time.</li>
+</ul>
+</div>
+
+<h2>1. Information that stays on your phone</h2>
+<p>Everything you create in Trackie is stored in a database on your phone:
+tasks and their notes, times and repeat rules, reminders, completion
+history and statistics, categories, routines and your settings (language,
+calendar, clock style, quiet hours, chosen city for prayer times, display
+name). Reminders are scheduled by your phone's own notification system. The
+home-screen widget reads the same data on your phone.</p>
+<p>Prayer times and calendar observances are calculated on your phone from
+the city you pick; your location is never read.</p>
+
+<h3>Backups</h3>
+<p>If you make a backup, Trackie encrypts it on your phone with a password you
+choose (AES-256-GCM, with the key derived from your password by
+PBKDF2-HMAC-SHA256). You decide where the file goes, for example to your
+email or a cloud drive, and that service's own terms apply there. We never
+receive backups and cannot open them without your password, which we never
+see.</p>
+
+<h2>2. Optional online features</h2>
+<p>These features talk to the Trackie server. Nothing is sent unless you
+use them. All connections use HTTPS.</p>
+
+<h3>Device registration</h3>
+<p>The first time you use an online feature, the server gives your phone a
+random device ID and secret. The server keeps the ID and a one-way hash of
+the secret. They are used to recognise requests from your phone and contain
+nothing about you.</p>
+
+<h3>Caregiver alerts</h3>
+<p>You can choose people (for example family members) to get a Telegram
+message if you miss a task you marked as important.</p>
+<ul>
+  <li><strong>What is sent:</strong> the name you give each caregiver. When
+    they open the invite link in Telegram, the server stores their Telegram
+    chat ID. When you miss a marked task, your phone sends your display name,
+    the task title, its time and your language, and the server forwards the
+    message to your caregivers through Telegram.</li>
+  <li><strong>What is kept:</strong> caregiver names and chat IDs until you
+    remove the caregiver or they send /stop to the bot. The text of an alert
+    is not stored after it is sent; only a delivery record (an ID and the time)
+    is kept for 7 days to avoid sending it twice. Unused invite links expire
+    after 7 days.</li>
+</ul>
+
+<h3>Team mode</h3>
+<p>Team mode lets a manager assign tasks to people in a team, such as
+employees of a company, and see when they are done.</p>
+<ul>
+  <li><strong>Your account:</strong> to use team mode you sign in with your
+    email address. We email you a 6-digit code; the server keeps only a hash
+    of the code, for at most 10 minutes. We keep your email address and the
+    date your account was created.</li>
+  <li><strong>Your team:</strong> the team name, your display name in the
+    team, your role (manager or member), your language and, if you connect
+    Telegram for instant updates, your Telegram chat ID.</li>
+  <li><strong>Assigned tasks:</strong> the title, notes, due date and time,
+    duration and priority set by the manager; the status (to do, done,
+    declined, cancelled); the time it was completed; and any note added when
+    finishing or declining it.</li>
+  <li><strong>On your phone:</strong> assigned tasks also become ordinary
+    Trackie tasks with reminders. Marking one done, from the app or a
+    notification, reports it to the team.</li>
+</ul>
+
+<h3>Who can see team information</h3>
+<ul>
+  <li><strong>Managers</strong> see every member's name, email address,
+    whether they connected Telegram, all tasks assigned in the team and their
+    status, completion notes, and a performance summary for each member
+    (tasks completed, completion rate, on-time rate, overdue and declined
+    tasks) over the last 7 days, 30 days or 12 months.</li>
+  <li><strong>Members</strong> see the team's member list (names and email
+    addresses), their own assigned tasks and their own performance
+    summary. They do not see other members' tasks.</li>
+  <li><strong>If your employer invited you</strong>, your employer decides
+    which tasks to assign and can see your record as described above. How
+    your employer uses that information is governed by your relationship with
+    them; ask them if you have questions about it.</li>
+</ul>
+
+<h3>Services that help deliver these features</h3>
+<ul>
+  <li><strong>Telegram</strong> delivers caregiver alerts and optional team
+    updates to people who connect it. Telegram's privacy policy applies to
+    those messages.</li>
+  <li><strong>Our email provider</strong> delivers sign-in codes. It
+    receives your email address and the message containing the code.</li>
+  <li><strong>Our hosting provider</strong> runs the server and may keep
+    standard network logs such as IP addresses.</li>
+</ul>
+<p>The server uses your IP address to prevent abuse (limits on sign-in codes,
+invite codes and registrations). These counters are kept only in the
+server's memory, never saved, and stop counting after one hour.</p>
+
+<h2>3. How long we keep information</h2>
+<table>
+  <tr><th>Information</th><th>Kept until</th></tr>
+  <tr><td>Data on your phone</td><td>You delete it, use "Delete all data" in
+    Settings or uninstall the app</td></tr>
+  <tr><td>Sign-in codes</td><td>Used, replaced or 10 minutes, whichever is
+    first</td></tr>
+  <tr><td>Team account (email)</td><td>You delete your account</td></tr>
+  <tr><td>Team membership</td><td>You leave or are removed, the team is
+    closed, or you delete your account</td></tr>
+  <tr><td>Open assigned tasks</td><td>Finished, cancelled, or the team is
+    closed</td></tr>
+  <tr><td>Finished, declined or cancelled tasks</td><td>400 days after their
+    last change (so a full year can be reviewed), or the team is
+    closed</td></tr>
+  <tr><td>Caregiver names and chat IDs</td><td>You remove the caregiver or
+    they send /stop</td></tr>
+  <tr><td>Caregiver alert delivery records</td><td>7 days</td></tr>
+  <tr><td>Device ID and secret hash</td><td>Kept to recognise your phone; they
+    contain no personal information</td></tr>
+</table>
+
+<h2>4. Your choices</h2>
+<ul>
+  <li><strong>Delete your team account:</strong> Team screen → Delete
+    account. This removes your email address and your membership. If you
+    manage a team, the team, its members' memberships and all its tasks are
+    deleted for everyone.</li>
+  <li><strong>Leave a team:</strong> Team screen → Leave team. Your open tasks
+    in that team are cancelled; tasks already on your phone stay there.</li>
+  <li><strong>Sign out:</strong> Team screen → Sign out. Your phone stops
+    acting for your account; your account and team are kept.</li>
+  <li><strong>Remove a caregiver:</strong> Settings → Caregivers →
+    Remove.</li>
+  <li><strong>Stop Telegram messages:</strong> send /stop to the Trackie
+    bot.</li>
+  <li><strong>Delete everything on your phone:</strong> Settings → Delete all
+    data. This erases the phone's copy only. To also delete your team
+    account on the server, use Delete account first.</li>
+</ul>
+<p>You can also ask us for a copy of the information we hold about you, to
+correct it or to delete it, by writing to {{CONTACT}}. We will answer
+within 30 days. You may also have the right to complain to your data
+protection authority.</p>
+
+<h2>5. Security</h2>
+<p>Connections to the server use HTTPS. Device secrets and sign-in codes are
+stored only as one-way hashes, and sign-in codes can be tried only a few
+times. Backups are encrypted on your phone. No system is perfectly secure,
+but we limit what we collect so there is little to expose.</p>
+
+<h2>6. Children</h2>
+<p>Trackie's online features are not meant for children under 13, and we do
+not knowingly collect information from them. If you believe a child has
+given us information, contact us and we will delete it.</p>
+
+<h2>7. Changes to this policy</h2>
+<p>If we change this policy, we will update the date at the top. If a change
+affects how we use information you have already given us, we will tell you
+before it takes effect, by email to team accounts or in an app update.</p>
+
+<h2>8. Contact</h2>
+<p>{{OPERATOR}}<br>{{CONTACT}}</p>
+
+</body>
+</html>

@@ -381,6 +381,45 @@ void main() {
     c.close(force: true);
     await s2.close(force: true);
   });
+
+  // ------------------------------------------------------- privacy, cleanup
+
+  Future<HttpServer> serve(Relay r) async {
+    final s = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    s.listen(r.handle);
+    return s;
+  }
+
+  test('the privacy policy is served as HTML at /privacy', () async {
+    final withPolicy = Relay(await RelayStore.open(null), telegram,
+        const RelayConfig(botUsername: 'B', privacyPolicyHtml: '<h1>Policy</h1>'));
+    final s1 = await serve(withPolicy);
+    final res = await (await client.get('127.0.0.1', s1.port, '/privacy')).close();
+    expect(res.statusCode, 200);
+    expect(res.headers.contentType?.mimeType, 'text/html');
+    expect(await res.transform(utf8.decoder).join(), '<h1>Policy</h1>');
+    await s1.close(force: true);
+
+    final (status, _) = await call('GET', 'privacy'); // none configured
+    expect(status, 404);
+  });
+
+  test('housekeeping deletes finished assignments after 400 days', () async {
+    var now = DateTime.utc(2026, 1, 1);
+    final store = await RelayStore.open(null);
+    final r = Relay(store, telegram, const RelayConfig(botUsername: 'B'),
+        mailer: mailer, clock: () => now);
+    store.assignments['old'] = <String, Object?>{
+      'teamId': 't', 'status': 'done', 'updatedAt': '2026-01-01T00:00:00.000Z'};
+    store.assignments['open'] = <String, Object?>{
+      'teamId': 't', 'status': 'assigned', 'updatedAt': '2026-01-01T00:00:00.000Z'};
+    now = DateTime.utc(2027, 1, 1); // 365 days: still kept
+    await r.housekeeping();
+    expect(store.assignments.keys, containsAll(['old', 'open']));
+    now = DateTime.utc(2027, 2, 10); // > 400 days
+    await r.housekeeping();
+    expect(store.assignments.keys, ['open']); // open tasks are never pruned
+  });
 }
 
 Future<String> _code(
