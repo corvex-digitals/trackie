@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../observances/domain/observances.dart';
 
 /// Profile settings stored on the local user row (FR-20).
 class SettingsRepository {
@@ -8,6 +9,7 @@ class SettingsRepository {
     this._db, {
     this.onLanguageChanged,
     this.onRemindersChanged,
+    this.onNotificationTextChanged,
   });
 
   final AppDatabase _db;
@@ -20,6 +22,10 @@ class SettingsRepository {
   /// decides which alerts exist (quiet hours) changes.
   final Future<void> Function()? onRemindersChanged;
 
+  /// Lets the notification layer re-render pending alerts after a setting
+  /// that appears in their text (the clock style) changes.
+  final Future<void> Function()? onNotificationTextChanged;
+
   Stream<User?> watchUser() =>
       (_db.select(_db.users)..limit(1)).watchSingleOrNull();
 
@@ -30,6 +36,20 @@ class SettingsRepository {
 
   Future<void> setCalendarType(String type) =>
       _write(UsersCompanion(calendarType: Value(type)));
+
+  /// `standard` or `ethiopian` (hours counted from 6:00 and 18:00).
+  Future<void> setClockStyle(String style) async {
+    await _write(UsersCompanion(clockStyle: Value(style)));
+    await onNotificationTextChanged?.call();
+  }
+
+  /// Calendar layers shown with tasks (holidays, fasts, prayer times).
+  Future<void> setCalendarLayers(Set<CalendarLayer> layers) =>
+      _write(UsersCompanion(calendarLayers: Value(CalendarLayer.format(layers))));
+
+  /// City id from `kPrayerCities`.
+  Future<void> setPrayerCity(String cityId) =>
+      _write(UsersCompanion(prayerCity: Value(cityId)));
 
   /// `system`, `light` or `dark`.
   Future<void> setTheme(String theme) =>

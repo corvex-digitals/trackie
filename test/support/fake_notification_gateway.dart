@@ -28,6 +28,19 @@ class FakeNotificationGateway implements NotificationGateway {
     active[id] = ScheduledAlert(id, fireAtUtc, title, body, payload);
   }
 
+  /// Notifications shown immediately (team updates).
+  final shown = <ScheduledAlert>[];
+
+  @override
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    String payload = '',
+  }) async {
+    shown.add(ScheduledAlert(id, DateTime.now().toUtc(), title, body, payload));
+  }
+
   @override
   Future<void> cancel(int id) async {
     cancelCalls++;

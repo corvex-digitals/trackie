@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
 
 import '../core/background/maintenance_job.dart';
 import '../core/database/app_database.dart';
+import '../core/platform/home_widget_sync.dart';
+import '../core/utils/date_display.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/tasks/presentation/occurrence_sheet.dart';
 import '../l10n/app_localizations.dart';
@@ -25,6 +28,7 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
     with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<String>? _taps;
+  StreamSubscription<Uri?>? _widgetTaps;
 
   @override
   void initState() {
@@ -32,6 +36,8 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
     WidgetsBinding.instance.addObserver(this);
     final services = ref.read(servicesProvider);
     _taps = services.notificationTaps.listen(_openOccurrence);
+    // A task tapped on the home-screen widget.
+    _widgetTaps = HomeWidget.widgetClicked.listen(_openFromWidget);
 
     // Heavy work waits for the first frame so cold start stays fast (NFR-03).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -40,12 +46,18 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
       final launched = services.launchPayload;
       services.launchPayload = null;
       if (launched != null) await _openOccurrence(launched);
+      try {
+        await _openFromWidget(await HomeWidget.initiallyLaunchedFromHomeWidget());
+      } on Exception {
+        // No widget support on this platform.
+      }
     });
   }
 
   @override
   void dispose() {
     _taps?.cancel();
+    _widgetTaps?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -59,6 +71,11 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
       ref.read(servicesProvider).maintain();
       ref.invalidate(reminderHealthProvider);
     }
+  }
+
+  Future<void> _openFromWidget(Uri? uri) async {
+    final id = HomeWidgetSync.occurrenceIdFrom(uri);
+    if (id != null) await _openOccurrence(id);
   }
 
   /// Opens the actions for a tapped notification's task.
@@ -107,7 +124,10 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
                 dark ? Brightness.light : Brightness.dark,
             systemNavigationBarDividerColor: Colors.transparent,
           ),
-          child: child!,
+          child: ClockStyleScope(
+            ethiopian: user?.clockStyle == 'ethiopian',
+            child: child!,
+          ),
         );
       },
       home: switch (user) {

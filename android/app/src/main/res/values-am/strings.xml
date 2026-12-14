@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_widget_description">የዛሬ እድገትና ቀጣይ ተግባራትዎ</string>
+    <string name="today_widget_header">ዛሬ</string>
+</resources>

@@ -11,6 +11,16 @@ abstract interface class NotificationGateway {
 
   Future<void> cancel(int id);
 
+  /// Shows a notification now, without the Done/Snooze buttons (e.g. "Abebe
+  /// completed …" for a team manager). [payload] is an occurrence id to open
+  /// on tap, or empty.
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    String payload = '',
+  });
+
   /// Cancels every pending and shown notification of the app.
   Future<void> cancelAll();
 }

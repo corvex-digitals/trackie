@@ -7,6 +7,7 @@ import '../../../app/ui/widgets.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../observances/presentation/observance_strip.dart';
 import '../../tasks/presentation/task_editor_screen.dart';
 import '../../today/presentation/day_timeline.dart';
 
@@ -64,6 +65,10 @@ class _DayScreenState extends ConsumerState<DayScreen> {
             eyebrow: formatShortDate(context, _date, ethiopian: ethiopian),
             title: DateFormat.EEEE(locale)
                 .format(DateTime(_date.year, _date.month, _date.day)),
+          ),
+          ObservanceStrip(
+            day: _date,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           ),
           Expanded(
             child: switch (occurrences) {

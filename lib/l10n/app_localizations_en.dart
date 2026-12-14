@@ -525,4 +525,715 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get insightsBestLabel => 'Best streak';
+
+  @override
+  String get ethiopianHour => 'Hour';
+
+  @override
+  String get ethiopianMinute => 'Minute';
+
+  @override
+  String get settingClock => 'Clock';
+
+  @override
+  String get clockStandard => 'Standard';
+
+  @override
+  String get clockEthiopian => 'Ethiopian';
+
+  @override
+  String repeatEveryNDays(int count) {
+    return 'Every $count days';
+  }
+
+  @override
+  String repeatEveryNWeeks(int count) {
+    return 'Every $count weeks';
+  }
+
+  @override
+  String repeatEveryNMonths(int count) {
+    return 'Every $count months';
+  }
+
+  @override
+  String repeatOnDays(String days) {
+    return 'Every $days';
+  }
+
+  @override
+  String get quickAddTitle => 'Quick add';
+
+  @override
+  String get quickAddHint => 'Gym tomorrow 7pm for 1h';
+
+  @override
+  String get quickAddHelp =>
+      'Write the task with when it happens, in English or Amharic: “call mom friday 6pm”, “ጸሎት በየቀኑ ጠዋት 12 ሰዓት”.';
+
+  @override
+  String get quickAddMoreOptions => 'More options';
+
+  @override
+  String get quickAddAdd => 'Add';
+
+  @override
+  String quickAddAdded(String title) {
+    return 'Added “$title”';
+  }
+
+  @override
+  String quickAddNoTime(String time) {
+    return 'No time given: $time';
+  }
+
+  @override
+  String get obsEnkutatash => 'Enkutatash (New Year)';
+
+  @override
+  String get obsMeskel => 'Meskel';
+
+  @override
+  String get obsGenna => 'Genna (Christmas)';
+
+  @override
+  String get obsTimket => 'Timket (Epiphany)';
+
+  @override
+  String get obsAdwa => 'Adwa Victory Day';
+
+  @override
+  String get obsLabour => 'Labour Day';
+
+  @override
+  String get obsPatriots => 'Patriots\' Victory Day';
+
+  @override
+  String get obsDerg => 'Downfall of the Derg';
+
+  @override
+  String get obsSiklet => 'Siklet (Good Friday)';
+
+  @override
+  String get obsFasika => 'Fasika (Easter)';
+
+  @override
+  String get obsEidFitr => 'Eid al-Fitr';
+
+  @override
+  String get obsEidAdha => 'Eid al-Adha (Arefa)';
+
+  @override
+  String get obsMawlid => 'Mawlid';
+
+  @override
+  String get obsHosanna => 'Hosanna';
+
+  @override
+  String get obsDebreZeit => 'Debre Zeit';
+
+  @override
+  String get obsErget => 'Erget (Ascension)';
+
+  @override
+  String get obsPeraklitos => 'Peraklitos (Pentecost)';
+
+  @override
+  String get obsBuhe => 'Buhe';
+
+  @override
+  String get obsFilsetaFeast => 'Filseta (Assumption)';
+
+  @override
+  String get obsNenewe => 'Fast of Nineveh';
+
+  @override
+  String get obsAbiyTsom => 'Abiy Tsom (Lent)';
+
+  @override
+  String get obsHawaryat => 'Fast of the Apostles';
+
+  @override
+  String get obsFilseta => 'Filseta fast';
+
+  @override
+  String get obsNebiyat => 'Advent fast (Tsome Nebiyat)';
+
+  @override
+  String get obsGahad => 'Gahad (Timket eve)';
+
+  @override
+  String get obsWedFri => 'Fasting day';
+
+  @override
+  String get obsRamadan => 'Ramadan';
+
+  @override
+  String get obsHijriNewYear => 'Islamic New Year';
+
+  @override
+  String get obsAshura => 'Ashura';
+
+  @override
+  String get obsArafah => 'Day of Arafah';
+
+  @override
+  String obsDayNumber(String name, int day) {
+    return '$name · day $day';
+  }
+
+  @override
+  String obsApproximate(String name) {
+    return '$name (approx.)';
+  }
+
+  @override
+  String get prayerFajr => 'Fajr';
+
+  @override
+  String get prayerSunrise => 'Sunrise';
+
+  @override
+  String get prayerDhuhr => 'Dhuhr';
+
+  @override
+  String get prayerAsr => 'Asr';
+
+  @override
+  String get prayerMaghrib => 'Maghrib';
+
+  @override
+  String get prayerIsha => 'Isha';
+
+  @override
+  String get sectionCalendarLayers => 'Calendar layers';
+
+  @override
+  String get layerHolidays => 'Public holidays';
+
+  @override
+  String get layerHolidaysBody =>
+      'Ethiopian national, Orthodox and Muslim holidays';
+
+  @override
+  String get layerOrthodox => 'Orthodox fasts and feasts';
+
+  @override
+  String get layerOrthodoxBody =>
+      'Wednesday and Friday fasts, Lent, Filseta and church feasts';
+
+  @override
+  String get layerIslamic => 'Islamic calendar';
+
+  @override
+  String get layerIslamicBody =>
+      'Ramadan, Eids and other days. Dates can differ by a day with the moon sighting.';
+
+  @override
+  String get layerPrayer => 'Prayer times';
+
+  @override
+  String layerPrayerBody(String city) {
+    return 'Calculated on the phone for $city';
+  }
+
+  @override
+  String get prayerCityTitle => 'City for prayer times';
+
+  @override
+  String get routinesTitle => 'Routines';
+
+  @override
+  String get routinesBody => 'Sets of tasks you add to your day in one go';
+
+  @override
+  String get routinesEmpty =>
+      'No routines yet. Start from a template below or create your own.';
+
+  @override
+  String get routineTemplates => 'Templates';
+
+  @override
+  String get routineUseTemplate => 'Use';
+
+  @override
+  String get routineNew => 'New routine';
+
+  @override
+  String get routineEdit => 'Edit routine';
+
+  @override
+  String get routineNameHint => 'Routine name';
+
+  @override
+  String get routineSteps => 'Steps';
+
+  @override
+  String get routineAddStep => 'Add step';
+
+  @override
+  String get routineStepHint => 'What to do';
+
+  @override
+  String routineStepsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineApply => 'Add to calendar';
+
+  @override
+  String get routineStartDate => 'Starting';
+
+  @override
+  String get routineOnce => 'Just once';
+
+  @override
+  String routineApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count tasks',
+      one: 'Added 1 task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineDeleteConfirm =>
+      'Delete this routine? Tasks already added stay on your calendar.';
+
+  @override
+  String get routineNeedsStep => 'Add at least one step';
+
+  @override
+  String get routineNameRequired => 'Enter a name';
+
+  @override
+  String get backupCreate => 'Back up to a file';
+
+  @override
+  String get backupCreateBody =>
+      'Password-protected. Keep it on Google Drive, Telegram or a memory card.';
+
+  @override
+  String get backupRestore => 'Restore from a backup';
+
+  @override
+  String get backupRestoreBody => 'Replaces everything on this phone';
+
+  @override
+  String get backupPassword => 'Password';
+
+  @override
+  String get backupPasswordRepeat => 'Repeat password';
+
+  @override
+  String get backupPasswordShort => 'Use at least 6 characters';
+
+  @override
+  String get backupPasswordMismatch => 'The passwords don\'t match';
+
+  @override
+  String get backupPasswordWarning =>
+      'Nobody can open the backup without this password, not even Trackie. Write it down.';
+
+  @override
+  String get backupContinue => 'Continue';
+
+  @override
+  String get backupWorking => 'Working…';
+
+  @override
+  String get backupShareSubject => 'Trackie backup';
+
+  @override
+  String backupRestoreConfirm(String date, int count) {
+    return 'Backup from $date with $count tasks. Replace everything on this phone with it?';
+  }
+
+  @override
+  String get backupReplace => 'Replace';
+
+  @override
+  String get backupRestored => 'Backup restored';
+
+  @override
+  String get backupErrorNotBackup => 'This file is not a Trackie backup';
+
+  @override
+  String get backupErrorPassword => 'Wrong password, or the file is damaged';
+
+  @override
+  String get backupErrorTooNew =>
+      'This backup was made by a newer Trackie. Update the app first.';
+
+  @override
+  String get caregiverTitle => 'Caregivers';
+
+  @override
+  String get caregiverBody =>
+      'Get family told on Telegram when you miss an important task';
+
+  @override
+  String get caregiverExplain =>
+      'Mark a task with “Tell my caregivers” and, if it is missed, the people you add here get a Telegram message. They only need Telegram, not Trackie.';
+
+  @override
+  String get caregiverUnavailable =>
+      'Caregiver alerts need the Trackie relay server, and this build has none configured.';
+
+  @override
+  String get caregiverYourName => 'Your name in messages';
+
+  @override
+  String get caregiverAdd => 'Add caregiver';
+
+  @override
+  String get caregiverNameHint => 'Their name, e.g. Abebe';
+
+  @override
+  String get caregiverWaiting => 'Waiting for them to open the link';
+
+  @override
+  String get caregiverConnected => 'Connected on Telegram';
+
+  @override
+  String get caregiverSendLink => 'Send link';
+
+  @override
+  String get caregiverRemove => 'Remove';
+
+  @override
+  String caregiverInvite(String name, String link) {
+    return 'Hi $name, I use Trackie for my daily tasks. Open this link in Telegram and you\'ll get a message if I miss an important one: $link';
+  }
+
+  @override
+  String get caregiverOffline =>
+      'Couldn\'t reach the relay. Check your internet connection.';
+
+  @override
+  String get caregiverTaskToggle => 'Tell my caregivers if I miss this';
+
+  @override
+  String caregiverTaskToggleBody(String names) {
+    return 'Telegram message to $names';
+  }
+
+  @override
+  String get tabTeam => 'Team';
+
+  @override
+  String get teamTitle => 'Team';
+
+  @override
+  String get teamBody => 'Assign tasks to staff and see when they finish';
+
+  @override
+  String get teamExplain =>
+      'A manager assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they mark one done, the manager is told.';
+
+  @override
+  String get teamUnavailable =>
+      'Team mode needs a Trackie server, and this build has none configured. See server/caregiver_relay/README.md.';
+
+  @override
+  String get teamCreate => 'Create a team';
+
+  @override
+  String get teamCreateBody =>
+      'You\'ll be the manager and invite staff with a code.';
+
+  @override
+  String get teamJoin => 'Join a team';
+
+  @override
+  String get teamJoinBody => 'Enter the invite code from your manager.';
+
+  @override
+  String get teamName => 'Team name';
+
+  @override
+  String get teamYourName => 'Your name (shown to the team)';
+
+  @override
+  String get teamCode => 'Invite code';
+
+  @override
+  String get teamOffline =>
+      'Couldn\'t reach the server. Check your connection and try again.';
+
+  @override
+  String get teamBadCode =>
+      'That code didn\'t work. Ask your manager for a new one.';
+
+  @override
+  String get teamShareInvite => 'Share';
+
+  @override
+  String get teamNewCode => 'New code';
+
+  @override
+  String teamInviteMessage(String team, String code) {
+    return 'Join $team on Trackie. In the app go to Settings → Team → Join a team and enter the code $code';
+  }
+
+  @override
+  String get teamMembers => 'Members';
+
+  @override
+  String get teamManager => 'Manager';
+
+  @override
+  String get teamMember => 'Member';
+
+  @override
+  String get teamRemove => 'Remove';
+
+  @override
+  String teamRemoveConfirm(String name) {
+    return 'Remove $name from the team? Their open tasks will be cancelled.';
+  }
+
+  @override
+  String get teamNoMembers =>
+      'Nobody has joined yet. Share the invite code with your staff.';
+
+  @override
+  String get teamAssign => 'Assign task';
+
+  @override
+  String get teamAssignTo => 'Assign to';
+
+  @override
+  String get teamSend => 'Send';
+
+  @override
+  String teamSent(String name) {
+    return 'Sent to $name';
+  }
+
+  @override
+  String get teamWhat => 'What needs doing?';
+
+  @override
+  String get teamAnyTime => 'Any time';
+
+  @override
+  String get teamOpen => 'Open';
+
+  @override
+  String get teamFinished => 'Finished';
+
+  @override
+  String get teamStatusAssigned => 'To do';
+
+  @override
+  String get teamStatusDone => 'Done';
+
+  @override
+  String get teamStatusDeclined => 'Declined';
+
+  @override
+  String get teamStatusCancelled => 'Cancelled';
+
+  @override
+  String get teamOverdue => 'Overdue';
+
+  @override
+  String get teamMyTasks => 'My tasks';
+
+  @override
+  String get teamMarkDone => 'Mark done';
+
+  @override
+  String get teamDecline => 'Decline';
+
+  @override
+  String get teamReopen => 'Reopen';
+
+  @override
+  String get teamCancelTask => 'Cancel task';
+
+  @override
+  String get teamNoteHint => 'Note for your manager (optional)';
+
+  @override
+  String get teamEmptyManager =>
+      'No tasks yet. Tap Assign task to give someone work.';
+
+  @override
+  String get teamEmptyMember => 'Nothing is assigned to you right now.';
+
+  @override
+  String get teamEmptyFinished => 'Nothing finished yet.';
+
+  @override
+  String get teamTelegram => 'Instant updates on Telegram';
+
+  @override
+  String get teamTelegramBody =>
+      'Get a Telegram message the moment a task is assigned or finished.';
+
+  @override
+  String get teamTelegramLinked => 'Telegram connected';
+
+  @override
+  String get teamLeave => 'Leave team';
+
+  @override
+  String get teamDelete => 'Delete team';
+
+  @override
+  String teamLeaveConfirm(String team) {
+    return 'Leave $team? Tasks already on your phone stay.';
+  }
+
+  @override
+  String teamDeleteConfirm(String team) {
+    return 'Delete $team for everyone? Members keep the tasks already on their phones.';
+  }
+
+  @override
+  String get teamTaskPill => 'Team task';
+
+  @override
+  String get teamWaitingToSend => 'Waiting to send';
+
+  @override
+  String teamTo(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String teamFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String teamProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get teamSignInTitle => 'Sign in with your email';
+
+  @override
+  String get teamSignInBody =>
+      'Teams are tied to your email, so your tasks and record follow you to a new phone. We\'ll email you a 6-digit code; no password needed.';
+
+  @override
+  String get teamEmail => 'Email';
+
+  @override
+  String get teamSendCode => 'Send code';
+
+  @override
+  String teamCodeSent(String email) {
+    return 'We sent a code to $email. It works for 10 minutes.';
+  }
+
+  @override
+  String get teamLoginCode => '6-digit code';
+
+  @override
+  String get teamVerify => 'Sign in';
+
+  @override
+  String get teamResend => 'Send a new code';
+
+  @override
+  String get teamChangeEmail => 'Use a different email';
+
+  @override
+  String get teamBadEmail => 'That doesn\'t look like an email address.';
+
+  @override
+  String get teamWrongCode =>
+      'That code is not right. Check the email and try again.';
+
+  @override
+  String get teamCodeExpired => 'That code has expired. Send a new one.';
+
+  @override
+  String get teamTooManyCodes => 'Too many codes sent. Try again in an hour.';
+
+  @override
+  String teamSignedInAs(String email) {
+    return 'Signed in as $email';
+  }
+
+  @override
+  String get teamSignOut => 'Sign out';
+
+  @override
+  String teamSignOutConfirm(String email) {
+    return 'Sign out of $email on this phone? Your tasks stay here; sign in again to get team updates.';
+  }
+
+  @override
+  String get teamDeleteAccount => 'Delete account';
+
+  @override
+  String teamDeleteAccountConfirm(String email) {
+    return 'Delete the account $email? You leave your team, teams you manage are closed for everyone, and your record is erased. This cannot be undone.';
+  }
+
+  @override
+  String get teamPerformance => 'Performance';
+
+  @override
+  String get teamMyRecord => 'My record';
+
+  @override
+  String get teamPeriodWeek => '7 days';
+
+  @override
+  String get teamPeriodMonth => '30 days';
+
+  @override
+  String get teamPeriodYear => '12 months';
+
+  @override
+  String get teamStatDone => 'Done';
+
+  @override
+  String get teamStatOnTime => 'On time';
+
+  @override
+  String get teamStatCompletion => 'Completion';
+
+  @override
+  String get teamStatOverdue => 'Overdue';
+
+  @override
+  String get teamStatDeclined => 'Declined';
+
+  @override
+  String get teamStatUpcoming => 'Upcoming';
+
+  @override
+  String get teamNoRecord => 'Nothing due in this period.';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyPolicyBody =>
+      'What leaves your phone, and how to delete it';
+
+  @override
+  String get teamPrivacyNotice =>
+      'Your email, team name and assigned tasks are stored on the Trackie server, and your manager can see your task record.';
+
+  @override
+  String get caregiverPrivacyNotice =>
+      'Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram.';
 }

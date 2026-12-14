@@ -29,12 +29,28 @@ class OccurrenceView {
 /// of truth; every mutation ends with a [ReminderScheduler.resync] so OS
 /// alarms always match the data.
 class TaskRepository {
-  TaskRepository(this._db, this._scheduler, {DateTime Function()? clock})
+  TaskRepository(this._db, this._scheduler,
+      {DateTime Function()? clock, this.onChanged})
       : _clock = clock ?? (() => DateTime.now().toUtc());
 
   final AppDatabase _db;
   final ReminderScheduler _scheduler;
   final DateTime Function() _clock;
+
+  /// Called after tasks or their tracking change, e.g. to redraw the
+  /// home-screen widget. Errors are its own business.
+  Future<void> Function()? onChanged;
+
+  /// Called after the user changes an occurrence's status, e.g. so a task
+  /// assigned by a team manager reports back. Errors are its own business.
+  Future<void> Function(String occurrenceId, OccurrenceStatus status)?
+      onStatusChanged;
+
+  /// Every mutation ends here: OS alarms follow the data, then listeners.
+  Future<void> _afterChange(DateTime now) async {
+    await _scheduler.resync(now);
+    await onChanged?.call();
+  }
 
   // ---------------------------------------------------------------- profile
 
@@ -67,6 +83,8 @@ class TaskRepository {
               durationMin: Value(draft.durationMin),
               priority: Value(draft.priority.name),
               isAllDay: Value(draft.isAllDay),
+              caregiverAlert: Value(draft.caregiverAlert),
+              assignmentId: Value(draft.assignmentId),
               timezone: draft.timezone,
             ),
           );
@@ -75,7 +93,7 @@ class TaskRepository {
       await _materialise(task.id, now);
       return task.id;
     });
-    await _scheduler.resync(now);
+    await _afterChange(now);
     return taskId;
   }
 
@@ -94,6 +112,7 @@ class TaskRepository {
           durationMin: Value(draft.durationMin),
           priority: Value(draft.priority.name),
           isAllDay: Value(draft.isAllDay),
+          caregiverAlert: Value(draft.caregiverAlert),
           timezone: Value(draft.timezone),
           updatedAt: Value(now),
         ),
@@ -102,7 +121,7 @@ class TaskRepository {
       await _writeReminders(taskId, draft.reminderOffsets);
       await _materialise(taskId, now);
     });
-    await _scheduler.resync(now);
+    await _afterChange(now);
   }
 
   /// Deletes the series (FR-05). Completed history stays for statistics;
@@ -125,7 +144,7 @@ class TaskRepository {
                 o.scheduledEnd.isBiggerOrEqualValue(now)))
           .write(OccurrencesCompanion(deletedAt: deleted, updatedAt: Value(now)));
     });
-    await _scheduler.resync(now);
+    await _afterChange(now);
   }
 
   // -------------------------------------------------------- single occurrence
@@ -140,7 +159,7 @@ class TaskRepository {
       isException: const Value(true),
       updatedAt: Value(now),
     ));
-    await _scheduler.resync(now);
+    await _afterChange(now);
   }
 
   /// Moves one occurrence (FR-05, and the basis of FR-15 rescheduling).
@@ -169,7 +188,7 @@ class TaskRepository {
       ));
       await _log(occurrenceId, 'rescheduled', now);
     });
-    await _scheduler.resync(now);
+    await _afterChange(now);
   }
 
   /// Marks an occurrence done / skipped, or back to pending (FR-14).
@@ -185,7 +204,12 @@ class TaskRepository {
       ));
       await _log(occurrenceId, status.name, now);
     });
-    await _scheduler.resync(now);
+    await _afterChange(now);
+    try {
+      await onStatusChanged?.call(occurrenceId, status);
+    } catch (_) {
+      // Reporting is best-effort; the status itself is saved.
+    }
   }
 
   /// Re-alerts in [delay] (FR-09, from the app; the notification has its own
@@ -211,7 +235,7 @@ class TaskRepository {
         await _materialise(task.id, now);
       }
     });
-    await _scheduler.resync(now);
+    await _afterChange(now);
   }
 
   /// Tasks are wall-clock plans ("gym at 18:00"), so after travelling or a
@@ -233,6 +257,12 @@ class TaskRepository {
     await _db.transaction(() async {
       // Children before parents, for the foreign keys.
       for (final table in <TableInfo>[
+        _db.assignments,
+        _db.teamMembers,
+        _db.teams,
+        _db.caregiverAlerts,
+        _db.caregiverContacts,
+        _db.localPrefs,
         _db.activityLogs,
         _db.scheduledNotifications,
         _db.occurrences,

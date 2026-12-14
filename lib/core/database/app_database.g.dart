@@ -151,6 +151,41 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     requiredDuringInsert: false,
     defaultValue: const Constant('system'),
   );
+  static const VerificationMeta _clockStyleMeta = const VerificationMeta(
+    'clockStyle',
+  );
+  @override
+  late final GeneratedColumn<String> clockStyle = GeneratedColumn<String>(
+    'clock_style',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('standard'),
+  );
+  static const VerificationMeta _calendarLayersMeta = const VerificationMeta(
+    'calendarLayers',
+  );
+  @override
+  late final GeneratedColumn<String> calendarLayers = GeneratedColumn<String>(
+    'calendar_layers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _prayerCityMeta = const VerificationMeta(
+    'prayerCity',
+  );
+  @override
+  late final GeneratedColumn<String> prayerCity = GeneratedColumn<String>(
+    'prayer_city',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _onboardingCompletedMeta =
       const VerificationMeta('onboardingCompleted');
   @override
@@ -180,6 +215,9 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     quietEnd,
     defaultReminderOffset,
     theme,
+    clockStyle,
+    calendarLayers,
+    prayerCity,
     onboardingCompleted,
   ];
   @override
@@ -280,6 +318,27 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         theme.isAcceptableOrUnknown(data['theme']!, _themeMeta),
       );
     }
+    if (data.containsKey('clock_style')) {
+      context.handle(
+        _clockStyleMeta,
+        clockStyle.isAcceptableOrUnknown(data['clock_style']!, _clockStyleMeta),
+      );
+    }
+    if (data.containsKey('calendar_layers')) {
+      context.handle(
+        _calendarLayersMeta,
+        calendarLayers.isAcceptableOrUnknown(
+          data['calendar_layers']!,
+          _calendarLayersMeta,
+        ),
+      );
+    }
+    if (data.containsKey('prayer_city')) {
+      context.handle(
+        _prayerCityMeta,
+        prayerCity.isAcceptableOrUnknown(data['prayer_city']!, _prayerCityMeta),
+      );
+    }
     if (data.containsKey('onboarding_completed')) {
       context.handle(
         _onboardingCompletedMeta,
@@ -350,6 +409,18 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         DriftSqlType.string,
         data['${effectivePrefix}theme'],
       )!,
+      clockStyle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clock_style'],
+      )!,
+      calendarLayers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_layers'],
+      )!,
+      prayerCity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prayer_city'],
+      ),
       onboardingCompleted: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}onboarding_completed'],
@@ -380,6 +451,17 @@ class User extends DataClass implements Insertable<User> {
   final int defaultReminderOffset;
   final String theme;
 
+  /// `standard` (device 12/24-hour) or `ethiopian` (hours counted from 6:00
+  /// and 18:00, e.g. 9:00 → "ጠዋት 3:00"). Added in schema v2.
+  final String clockStyle;
+
+  /// Calendar layers shown with the user's tasks, comma-separated:
+  /// `holidays`, `orthodox`, `islamic`, `prayer`. Added in schema v2.
+  final String calendarLayers;
+
+  /// City id from `kPrayerCities` used for prayer times. Added in schema v2.
+  final String? prayerCity;
+
   /// First-launch setup (language, calendar, permissions) finished.
   final bool onboardingCompleted;
   const User({
@@ -396,6 +478,9 @@ class User extends DataClass implements Insertable<User> {
     this.quietEnd,
     required this.defaultReminderOffset,
     required this.theme,
+    required this.clockStyle,
+    required this.calendarLayers,
+    this.prayerCity,
     required this.onboardingCompleted,
   });
   @override
@@ -424,6 +509,11 @@ class User extends DataClass implements Insertable<User> {
     }
     map['default_reminder_offset'] = Variable<int>(defaultReminderOffset);
     map['theme'] = Variable<String>(theme);
+    map['clock_style'] = Variable<String>(clockStyle);
+    map['calendar_layers'] = Variable<String>(calendarLayers);
+    if (!nullToAbsent || prayerCity != null) {
+      map['prayer_city'] = Variable<String>(prayerCity);
+    }
     map['onboarding_completed'] = Variable<bool>(onboardingCompleted);
     return map;
   }
@@ -453,6 +543,11 @@ class User extends DataClass implements Insertable<User> {
           : Value(quietEnd),
       defaultReminderOffset: Value(defaultReminderOffset),
       theme: Value(theme),
+      clockStyle: Value(clockStyle),
+      calendarLayers: Value(calendarLayers),
+      prayerCity: prayerCity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prayerCity),
       onboardingCompleted: Value(onboardingCompleted),
     );
   }
@@ -478,6 +573,9 @@ class User extends DataClass implements Insertable<User> {
         json['defaultReminderOffset'],
       ),
       theme: serializer.fromJson<String>(json['theme']),
+      clockStyle: serializer.fromJson<String>(json['clockStyle']),
+      calendarLayers: serializer.fromJson<String>(json['calendarLayers']),
+      prayerCity: serializer.fromJson<String?>(json['prayerCity']),
       onboardingCompleted: serializer.fromJson<bool>(
         json['onboardingCompleted'],
       ),
@@ -500,6 +598,9 @@ class User extends DataClass implements Insertable<User> {
       'quietEnd': serializer.toJson<int?>(quietEnd),
       'defaultReminderOffset': serializer.toJson<int>(defaultReminderOffset),
       'theme': serializer.toJson<String>(theme),
+      'clockStyle': serializer.toJson<String>(clockStyle),
+      'calendarLayers': serializer.toJson<String>(calendarLayers),
+      'prayerCity': serializer.toJson<String?>(prayerCity),
       'onboardingCompleted': serializer.toJson<bool>(onboardingCompleted),
     };
   }
@@ -518,6 +619,9 @@ class User extends DataClass implements Insertable<User> {
     Value<int?> quietEnd = const Value.absent(),
     int? defaultReminderOffset,
     String? theme,
+    String? clockStyle,
+    String? calendarLayers,
+    Value<String?> prayerCity = const Value.absent(),
     bool? onboardingCompleted,
   }) => User(
     id: id ?? this.id,
@@ -533,6 +637,9 @@ class User extends DataClass implements Insertable<User> {
     quietEnd: quietEnd.present ? quietEnd.value : this.quietEnd,
     defaultReminderOffset: defaultReminderOffset ?? this.defaultReminderOffset,
     theme: theme ?? this.theme,
+    clockStyle: clockStyle ?? this.clockStyle,
+    calendarLayers: calendarLayers ?? this.calendarLayers,
+    prayerCity: prayerCity.present ? prayerCity.value : this.prayerCity,
     onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
   );
   User copyWithCompanion(UsersCompanion data) {
@@ -558,6 +665,15 @@ class User extends DataClass implements Insertable<User> {
           ? data.defaultReminderOffset.value
           : this.defaultReminderOffset,
       theme: data.theme.present ? data.theme.value : this.theme,
+      clockStyle: data.clockStyle.present
+          ? data.clockStyle.value
+          : this.clockStyle,
+      calendarLayers: data.calendarLayers.present
+          ? data.calendarLayers.value
+          : this.calendarLayers,
+      prayerCity: data.prayerCity.present
+          ? data.prayerCity.value
+          : this.prayerCity,
       onboardingCompleted: data.onboardingCompleted.present
           ? data.onboardingCompleted.value
           : this.onboardingCompleted,
@@ -580,6 +696,9 @@ class User extends DataClass implements Insertable<User> {
           ..write('quietEnd: $quietEnd, ')
           ..write('defaultReminderOffset: $defaultReminderOffset, ')
           ..write('theme: $theme, ')
+          ..write('clockStyle: $clockStyle, ')
+          ..write('calendarLayers: $calendarLayers, ')
+          ..write('prayerCity: $prayerCity, ')
           ..write('onboardingCompleted: $onboardingCompleted')
           ..write(')'))
         .toString();
@@ -600,6 +719,9 @@ class User extends DataClass implements Insertable<User> {
     quietEnd,
     defaultReminderOffset,
     theme,
+    clockStyle,
+    calendarLayers,
+    prayerCity,
     onboardingCompleted,
   );
   @override
@@ -619,6 +741,9 @@ class User extends DataClass implements Insertable<User> {
           other.quietEnd == this.quietEnd &&
           other.defaultReminderOffset == this.defaultReminderOffset &&
           other.theme == this.theme &&
+          other.clockStyle == this.clockStyle &&
+          other.calendarLayers == this.calendarLayers &&
+          other.prayerCity == this.prayerCity &&
           other.onboardingCompleted == this.onboardingCompleted);
 }
 
@@ -636,6 +761,9 @@ class UsersCompanion extends UpdateCompanion<User> {
   final Value<int?> quietEnd;
   final Value<int> defaultReminderOffset;
   final Value<String> theme;
+  final Value<String> clockStyle;
+  final Value<String> calendarLayers;
+  final Value<String?> prayerCity;
   final Value<bool> onboardingCompleted;
   final Value<int> rowid;
   const UsersCompanion({
@@ -652,6 +780,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.quietEnd = const Value.absent(),
     this.defaultReminderOffset = const Value.absent(),
     this.theme = const Value.absent(),
+    this.clockStyle = const Value.absent(),
+    this.calendarLayers = const Value.absent(),
+    this.prayerCity = const Value.absent(),
     this.onboardingCompleted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -669,6 +800,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.quietEnd = const Value.absent(),
     this.defaultReminderOffset = const Value.absent(),
     this.theme = const Value.absent(),
+    this.clockStyle = const Value.absent(),
+    this.calendarLayers = const Value.absent(),
+    this.prayerCity = const Value.absent(),
     this.onboardingCompleted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : timezone = Value(timezone);
@@ -686,6 +820,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     Expression<int>? quietEnd,
     Expression<int>? defaultReminderOffset,
     Expression<String>? theme,
+    Expression<String>? clockStyle,
+    Expression<String>? calendarLayers,
+    Expression<String>? prayerCity,
     Expression<bool>? onboardingCompleted,
     Expression<int>? rowid,
   }) {
@@ -704,6 +841,9 @@ class UsersCompanion extends UpdateCompanion<User> {
       if (defaultReminderOffset != null)
         'default_reminder_offset': defaultReminderOffset,
       if (theme != null) 'theme': theme,
+      if (clockStyle != null) 'clock_style': clockStyle,
+      if (calendarLayers != null) 'calendar_layers': calendarLayers,
+      if (prayerCity != null) 'prayer_city': prayerCity,
       if (onboardingCompleted != null)
         'onboarding_completed': onboardingCompleted,
       if (rowid != null) 'rowid': rowid,
@@ -724,6 +864,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     Value<int?>? quietEnd,
     Value<int>? defaultReminderOffset,
     Value<String>? theme,
+    Value<String>? clockStyle,
+    Value<String>? calendarLayers,
+    Value<String?>? prayerCity,
     Value<bool>? onboardingCompleted,
     Value<int>? rowid,
   }) {
@@ -742,6 +885,9 @@ class UsersCompanion extends UpdateCompanion<User> {
       defaultReminderOffset:
           defaultReminderOffset ?? this.defaultReminderOffset,
       theme: theme ?? this.theme,
+      clockStyle: clockStyle ?? this.clockStyle,
+      calendarLayers: calendarLayers ?? this.calendarLayers,
+      prayerCity: prayerCity ?? this.prayerCity,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       rowid: rowid ?? this.rowid,
     );
@@ -791,6 +937,15 @@ class UsersCompanion extends UpdateCompanion<User> {
     if (theme.present) {
       map['theme'] = Variable<String>(theme.value);
     }
+    if (clockStyle.present) {
+      map['clock_style'] = Variable<String>(clockStyle.value);
+    }
+    if (calendarLayers.present) {
+      map['calendar_layers'] = Variable<String>(calendarLayers.value);
+    }
+    if (prayerCity.present) {
+      map['prayer_city'] = Variable<String>(prayerCity.value);
+    }
     if (onboardingCompleted.present) {
       map['onboarding_completed'] = Variable<bool>(onboardingCompleted.value);
     }
@@ -816,6 +971,9 @@ class UsersCompanion extends UpdateCompanion<User> {
           ..write('quietEnd: $quietEnd, ')
           ..write('defaultReminderOffset: $defaultReminderOffset, ')
           ..write('theme: $theme, ')
+          ..write('clockStyle: $clockStyle, ')
+          ..write('calendarLayers: $calendarLayers, ')
+          ..write('prayerCity: $prayerCity, ')
           ..write('onboardingCompleted: $onboardingCompleted, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1513,6 +1671,32 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _caregiverAlertMeta = const VerificationMeta(
+    'caregiverAlert',
+  );
+  @override
+  late final GeneratedColumn<bool> caregiverAlert = GeneratedColumn<bool>(
+    'caregiver_alert',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("caregiver_alert" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _assignmentIdMeta = const VerificationMeta(
+    'assignmentId',
+  );
+  @override
+  late final GeneratedColumn<String> assignmentId = GeneratedColumn<String>(
+    'assignment_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _timezoneMeta = const VerificationMeta(
     'timezone',
   );
@@ -1541,6 +1725,8 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     locationLat,
     locationLng,
     isAllDay,
+    caregiverAlert,
+    assignmentId,
     timezone,
   ];
   @override
@@ -1660,6 +1846,24 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         isAllDay.isAcceptableOrUnknown(data['is_all_day']!, _isAllDayMeta),
       );
     }
+    if (data.containsKey('caregiver_alert')) {
+      context.handle(
+        _caregiverAlertMeta,
+        caregiverAlert.isAcceptableOrUnknown(
+          data['caregiver_alert']!,
+          _caregiverAlertMeta,
+        ),
+      );
+    }
+    if (data.containsKey('assignment_id')) {
+      context.handle(
+        _assignmentIdMeta,
+        assignmentId.isAcceptableOrUnknown(
+          data['assignment_id']!,
+          _assignmentIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('timezone')) {
       context.handle(
         _timezoneMeta,
@@ -1737,6 +1941,14 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_all_day'],
       )!,
+      caregiverAlert: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}caregiver_alert'],
+      )!,
+      assignmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assignment_id'],
+      ),
       timezone: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}timezone'],
@@ -1771,6 +1983,13 @@ class Task extends DataClass implements Insertable<Task> {
   final double? locationLng;
   final bool isAllDay;
 
+  /// Tell linked caregivers when an occurrence is missed. Added in schema v2.
+  final bool caregiverAlert;
+
+  /// Server id of the team assignment this task was created from; marking
+  /// it done reports back to the manager. Added in schema v3.
+  final String? assignmentId;
+
   /// IANA zone the wall-clock time is expressed in, e.g. `Africa/Addis_Ababa`.
   final String timezone;
   const Task({
@@ -1789,6 +2008,8 @@ class Task extends DataClass implements Insertable<Task> {
     this.locationLat,
     this.locationLng,
     required this.isAllDay,
+    required this.caregiverAlert,
+    this.assignmentId,
     required this.timezone,
   });
   @override
@@ -1819,6 +2040,10 @@ class Task extends DataClass implements Insertable<Task> {
       map['location_lng'] = Variable<double>(locationLng);
     }
     map['is_all_day'] = Variable<bool>(isAllDay);
+    map['caregiver_alert'] = Variable<bool>(caregiverAlert);
+    if (!nullToAbsent || assignmentId != null) {
+      map['assignment_id'] = Variable<String>(assignmentId);
+    }
     map['timezone'] = Variable<String>(timezone);
     return map;
   }
@@ -1850,6 +2075,10 @@ class Task extends DataClass implements Insertable<Task> {
           ? const Value.absent()
           : Value(locationLng),
       isAllDay: Value(isAllDay),
+      caregiverAlert: Value(caregiverAlert),
+      assignmentId: assignmentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assignmentId),
       timezone: Value(timezone),
     );
   }
@@ -1875,6 +2104,8 @@ class Task extends DataClass implements Insertable<Task> {
       locationLat: serializer.fromJson<double?>(json['locationLat']),
       locationLng: serializer.fromJson<double?>(json['locationLng']),
       isAllDay: serializer.fromJson<bool>(json['isAllDay']),
+      caregiverAlert: serializer.fromJson<bool>(json['caregiverAlert']),
+      assignmentId: serializer.fromJson<String?>(json['assignmentId']),
       timezone: serializer.fromJson<String>(json['timezone']),
     );
   }
@@ -1897,6 +2128,8 @@ class Task extends DataClass implements Insertable<Task> {
       'locationLat': serializer.toJson<double?>(locationLat),
       'locationLng': serializer.toJson<double?>(locationLng),
       'isAllDay': serializer.toJson<bool>(isAllDay),
+      'caregiverAlert': serializer.toJson<bool>(caregiverAlert),
+      'assignmentId': serializer.toJson<String?>(assignmentId),
       'timezone': serializer.toJson<String>(timezone),
     };
   }
@@ -1917,6 +2150,8 @@ class Task extends DataClass implements Insertable<Task> {
     Value<double?> locationLat = const Value.absent(),
     Value<double?> locationLng = const Value.absent(),
     bool? isAllDay,
+    bool? caregiverAlert,
+    Value<String?> assignmentId = const Value.absent(),
     String? timezone,
   }) => Task(
     id: id ?? this.id,
@@ -1934,6 +2169,8 @@ class Task extends DataClass implements Insertable<Task> {
     locationLat: locationLat.present ? locationLat.value : this.locationLat,
     locationLng: locationLng.present ? locationLng.value : this.locationLng,
     isAllDay: isAllDay ?? this.isAllDay,
+    caregiverAlert: caregiverAlert ?? this.caregiverAlert,
+    assignmentId: assignmentId.present ? assignmentId.value : this.assignmentId,
     timezone: timezone ?? this.timezone,
   );
   Task copyWithCompanion(TasksCompanion data) {
@@ -1963,6 +2200,12 @@ class Task extends DataClass implements Insertable<Task> {
           ? data.locationLng.value
           : this.locationLng,
       isAllDay: data.isAllDay.present ? data.isAllDay.value : this.isAllDay,
+      caregiverAlert: data.caregiverAlert.present
+          ? data.caregiverAlert.value
+          : this.caregiverAlert,
+      assignmentId: data.assignmentId.present
+          ? data.assignmentId.value
+          : this.assignmentId,
       timezone: data.timezone.present ? data.timezone.value : this.timezone,
     );
   }
@@ -1985,6 +2228,8 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('locationLat: $locationLat, ')
           ..write('locationLng: $locationLng, ')
           ..write('isAllDay: $isAllDay, ')
+          ..write('caregiverAlert: $caregiverAlert, ')
+          ..write('assignmentId: $assignmentId, ')
           ..write('timezone: $timezone')
           ..write(')'))
         .toString();
@@ -2007,6 +2252,8 @@ class Task extends DataClass implements Insertable<Task> {
     locationLat,
     locationLng,
     isAllDay,
+    caregiverAlert,
+    assignmentId,
     timezone,
   );
   @override
@@ -2028,6 +2275,8 @@ class Task extends DataClass implements Insertable<Task> {
           other.locationLat == this.locationLat &&
           other.locationLng == this.locationLng &&
           other.isAllDay == this.isAllDay &&
+          other.caregiverAlert == this.caregiverAlert &&
+          other.assignmentId == this.assignmentId &&
           other.timezone == this.timezone);
 }
 
@@ -2047,6 +2296,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<double?> locationLat;
   final Value<double?> locationLng;
   final Value<bool> isAllDay;
+  final Value<bool> caregiverAlert;
+  final Value<String?> assignmentId;
   final Value<String> timezone;
   final Value<int> rowid;
   const TasksCompanion({
@@ -2065,6 +2316,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.locationLat = const Value.absent(),
     this.locationLng = const Value.absent(),
     this.isAllDay = const Value.absent(),
+    this.caregiverAlert = const Value.absent(),
+    this.assignmentId = const Value.absent(),
     this.timezone = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2084,6 +2337,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.locationLat = const Value.absent(),
     this.locationLng = const Value.absent(),
     this.isAllDay = const Value.absent(),
+    this.caregiverAlert = const Value.absent(),
+    this.assignmentId = const Value.absent(),
     required String timezone,
     this.rowid = const Value.absent(),
   }) : userId = Value(userId),
@@ -2106,6 +2361,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<double>? locationLat,
     Expression<double>? locationLng,
     Expression<bool>? isAllDay,
+    Expression<bool>? caregiverAlert,
+    Expression<String>? assignmentId,
     Expression<String>? timezone,
     Expression<int>? rowid,
   }) {
@@ -2125,6 +2382,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (locationLat != null) 'location_lat': locationLat,
       if (locationLng != null) 'location_lng': locationLng,
       if (isAllDay != null) 'is_all_day': isAllDay,
+      if (caregiverAlert != null) 'caregiver_alert': caregiverAlert,
+      if (assignmentId != null) 'assignment_id': assignmentId,
       if (timezone != null) 'timezone': timezone,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2146,6 +2405,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<double?>? locationLat,
     Value<double?>? locationLng,
     Value<bool>? isAllDay,
+    Value<bool>? caregiverAlert,
+    Value<String?>? assignmentId,
     Value<String>? timezone,
     Value<int>? rowid,
   }) {
@@ -2165,6 +2426,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       locationLat: locationLat ?? this.locationLat,
       locationLng: locationLng ?? this.locationLng,
       isAllDay: isAllDay ?? this.isAllDay,
+      caregiverAlert: caregiverAlert ?? this.caregiverAlert,
+      assignmentId: assignmentId ?? this.assignmentId,
       timezone: timezone ?? this.timezone,
       rowid: rowid ?? this.rowid,
     );
@@ -2218,6 +2481,12 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (isAllDay.present) {
       map['is_all_day'] = Variable<bool>(isAllDay.value);
     }
+    if (caregiverAlert.present) {
+      map['caregiver_alert'] = Variable<bool>(caregiverAlert.value);
+    }
+    if (assignmentId.present) {
+      map['assignment_id'] = Variable<String>(assignmentId.value);
+    }
     if (timezone.present) {
       map['timezone'] = Variable<String>(timezone.value);
     }
@@ -2245,6 +2514,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('locationLat: $locationLat, ')
           ..write('locationLng: $locationLng, ')
           ..write('isAllDay: $isAllDay, ')
+          ..write('caregiverAlert: $caregiverAlert, ')
+          ..write('assignmentId: $assignmentId, ')
           ..write('timezone: $timezone, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6287,6 +6558,3079 @@ class SyncStateCompanion extends UpdateCompanion<SyncStateData> {
   }
 }
 
+class $CaregiverContactsTable extends CaregiverContacts
+    with TableInfo<$CaregiverContactsTable, CaregiverContact> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CaregiverContactsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newId,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().toUtc(),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().toUtc(),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _relayContactIdMeta = const VerificationMeta(
+    'relayContactId',
+  );
+  @override
+  late final GeneratedColumn<String> relayContactId = GeneratedColumn<String>(
+    'relay_contact_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pairingLinkMeta = const VerificationMeta(
+    'pairingLink',
+  );
+  @override
+  late final GeneratedColumn<String> pairingLink = GeneratedColumn<String>(
+    'pairing_link',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkedMeta = const VerificationMeta('linked');
+  @override
+  late final GeneratedColumn<bool> linked = GeneratedColumn<bool>(
+    'linked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("linked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    relayContactId,
+    pairingLink,
+    linked,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'caregiver_contacts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CaregiverContact> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('relay_contact_id')) {
+      context.handle(
+        _relayContactIdMeta,
+        relayContactId.isAcceptableOrUnknown(
+          data['relay_contact_id']!,
+          _relayContactIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pairing_link')) {
+      context.handle(
+        _pairingLinkMeta,
+        pairingLink.isAcceptableOrUnknown(
+          data['pairing_link']!,
+          _pairingLinkMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked')) {
+      context.handle(
+        _linkedMeta,
+        linked.isAcceptableOrUnknown(data['linked']!, _linkedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CaregiverContact map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CaregiverContact(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      relayContactId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relay_contact_id'],
+      ),
+      pairingLink: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pairing_link'],
+      ),
+      linked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}linked'],
+      )!,
+    );
+  }
+
+  @override
+  $CaregiverContactsTable createAlias(String alias) {
+    return $CaregiverContactsTable(attachedDatabase, alias);
+  }
+}
+
+class CaregiverContact extends DataClass
+    implements Insertable<CaregiverContact> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String name;
+
+  /// Contact id issued by the relay; null until a pairing is created.
+  final String? relayContactId;
+
+  /// Link the caregiver opens to connect (a Telegram deep link).
+  final String? pairingLink;
+
+  /// True once the caregiver opened the link and the relay confirmed it.
+  final bool linked;
+  const CaregiverContact({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    this.relayContactId,
+    this.pairingLink,
+    required this.linked,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || relayContactId != null) {
+      map['relay_contact_id'] = Variable<String>(relayContactId);
+    }
+    if (!nullToAbsent || pairingLink != null) {
+      map['pairing_link'] = Variable<String>(pairingLink);
+    }
+    map['linked'] = Variable<bool>(linked);
+    return map;
+  }
+
+  CaregiverContactsCompanion toCompanion(bool nullToAbsent) {
+    return CaregiverContactsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      relayContactId: relayContactId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(relayContactId),
+      pairingLink: pairingLink == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pairingLink),
+      linked: Value(linked),
+    );
+  }
+
+  factory CaregiverContact.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CaregiverContact(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      relayContactId: serializer.fromJson<String?>(json['relayContactId']),
+      pairingLink: serializer.fromJson<String?>(json['pairingLink']),
+      linked: serializer.fromJson<bool>(json['linked']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'relayContactId': serializer.toJson<String?>(relayContactId),
+      'pairingLink': serializer.toJson<String?>(pairingLink),
+      'linked': serializer.toJson<bool>(linked),
+    };
+  }
+
+  CaregiverContact copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+    Value<String?> relayContactId = const Value.absent(),
+    Value<String?> pairingLink = const Value.absent(),
+    bool? linked,
+  }) => CaregiverContact(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    relayContactId: relayContactId.present
+        ? relayContactId.value
+        : this.relayContactId,
+    pairingLink: pairingLink.present ? pairingLink.value : this.pairingLink,
+    linked: linked ?? this.linked,
+  );
+  CaregiverContact copyWithCompanion(CaregiverContactsCompanion data) {
+    return CaregiverContact(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      relayContactId: data.relayContactId.present
+          ? data.relayContactId.value
+          : this.relayContactId,
+      pairingLink: data.pairingLink.present
+          ? data.pairingLink.value
+          : this.pairingLink,
+      linked: data.linked.present ? data.linked.value : this.linked,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaregiverContact(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('relayContactId: $relayContactId, ')
+          ..write('pairingLink: $pairingLink, ')
+          ..write('linked: $linked')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    relayContactId,
+    pairingLink,
+    linked,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaregiverContact &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.relayContactId == this.relayContactId &&
+          other.pairingLink == this.pairingLink &&
+          other.linked == this.linked);
+}
+
+class CaregiverContactsCompanion extends UpdateCompanion<CaregiverContact> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<String?> relayContactId;
+  final Value<String?> pairingLink;
+  final Value<bool> linked;
+  final Value<int> rowid;
+  const CaregiverContactsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.relayContactId = const Value.absent(),
+    this.pairingLink = const Value.absent(),
+    this.linked = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CaregiverContactsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String name,
+    this.relayContactId = const Value.absent(),
+    this.pairingLink = const Value.absent(),
+    this.linked = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<CaregiverContact> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? relayContactId,
+    Expression<String>? pairingLink,
+    Expression<bool>? linked,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (relayContactId != null) 'relay_contact_id': relayContactId,
+      if (pairingLink != null) 'pairing_link': pairingLink,
+      if (linked != null) 'linked': linked,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CaregiverContactsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<String?>? relayContactId,
+    Value<String?>? pairingLink,
+    Value<bool>? linked,
+    Value<int>? rowid,
+  }) {
+    return CaregiverContactsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      relayContactId: relayContactId ?? this.relayContactId,
+      pairingLink: pairingLink ?? this.pairingLink,
+      linked: linked ?? this.linked,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (relayContactId.present) {
+      map['relay_contact_id'] = Variable<String>(relayContactId.value);
+    }
+    if (pairingLink.present) {
+      map['pairing_link'] = Variable<String>(pairingLink.value);
+    }
+    if (linked.present) {
+      map['linked'] = Variable<bool>(linked.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaregiverContactsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('relayContactId: $relayContactId, ')
+          ..write('pairingLink: $pairingLink, ')
+          ..write('linked: $linked, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CaregiverAlertsTable extends CaregiverAlerts
+    with TableInfo<$CaregiverAlertsTable, CaregiverAlert> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CaregiverAlertsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _occurrenceIdMeta = const VerificationMeta(
+    'occurrenceId',
+  );
+  @override
+  late final GeneratedColumn<String> occurrenceId = GeneratedColumn<String>(
+    'occurrence_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES occurrences (id)',
+    ),
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sentAtMeta = const VerificationMeta('sentAt');
+  @override
+  late final GeneratedColumn<DateTime> sentAt = GeneratedColumn<DateTime>(
+    'sent_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    occurrenceId,
+    state,
+    attempts,
+    createdAt,
+    sentAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'caregiver_alerts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CaregiverAlert> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('occurrence_id')) {
+      context.handle(
+        _occurrenceIdMeta,
+        occurrenceId.isAcceptableOrUnknown(
+          data['occurrence_id']!,
+          _occurrenceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_occurrenceIdMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('sent_at')) {
+      context.handle(
+        _sentAtMeta,
+        sentAt.isAcceptableOrUnknown(data['sent_at']!, _sentAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {occurrenceId};
+  @override
+  CaregiverAlert map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CaregiverAlert(
+      occurrenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occurrence_id'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      sentAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}sent_at'],
+      ),
+    );
+  }
+
+  @override
+  $CaregiverAlertsTable createAlias(String alias) {
+    return $CaregiverAlertsTable(attachedDatabase, alias);
+  }
+}
+
+class CaregiverAlert extends DataClass implements Insertable<CaregiverAlert> {
+  final String occurrenceId;
+
+  /// pending / sent / dropped
+  final String state;
+  final int attempts;
+  final DateTime createdAt;
+  final DateTime? sentAt;
+  const CaregiverAlert({
+    required this.occurrenceId,
+    required this.state,
+    required this.attempts,
+    required this.createdAt,
+    this.sentAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['occurrence_id'] = Variable<String>(occurrenceId);
+    map['state'] = Variable<String>(state);
+    map['attempts'] = Variable<int>(attempts);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || sentAt != null) {
+      map['sent_at'] = Variable<DateTime>(sentAt);
+    }
+    return map;
+  }
+
+  CaregiverAlertsCompanion toCompanion(bool nullToAbsent) {
+    return CaregiverAlertsCompanion(
+      occurrenceId: Value(occurrenceId),
+      state: Value(state),
+      attempts: Value(attempts),
+      createdAt: Value(createdAt),
+      sentAt: sentAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sentAt),
+    );
+  }
+
+  factory CaregiverAlert.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CaregiverAlert(
+      occurrenceId: serializer.fromJson<String>(json['occurrenceId']),
+      state: serializer.fromJson<String>(json['state']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      sentAt: serializer.fromJson<DateTime?>(json['sentAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'occurrenceId': serializer.toJson<String>(occurrenceId),
+      'state': serializer.toJson<String>(state),
+      'attempts': serializer.toJson<int>(attempts),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'sentAt': serializer.toJson<DateTime?>(sentAt),
+    };
+  }
+
+  CaregiverAlert copyWith({
+    String? occurrenceId,
+    String? state,
+    int? attempts,
+    DateTime? createdAt,
+    Value<DateTime?> sentAt = const Value.absent(),
+  }) => CaregiverAlert(
+    occurrenceId: occurrenceId ?? this.occurrenceId,
+    state: state ?? this.state,
+    attempts: attempts ?? this.attempts,
+    createdAt: createdAt ?? this.createdAt,
+    sentAt: sentAt.present ? sentAt.value : this.sentAt,
+  );
+  CaregiverAlert copyWithCompanion(CaregiverAlertsCompanion data) {
+    return CaregiverAlert(
+      occurrenceId: data.occurrenceId.present
+          ? data.occurrenceId.value
+          : this.occurrenceId,
+      state: data.state.present ? data.state.value : this.state,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      sentAt: data.sentAt.present ? data.sentAt.value : this.sentAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaregiverAlert(')
+          ..write('occurrenceId: $occurrenceId, ')
+          ..write('state: $state, ')
+          ..write('attempts: $attempts, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('sentAt: $sentAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(occurrenceId, state, attempts, createdAt, sentAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaregiverAlert &&
+          other.occurrenceId == this.occurrenceId &&
+          other.state == this.state &&
+          other.attempts == this.attempts &&
+          other.createdAt == this.createdAt &&
+          other.sentAt == this.sentAt);
+}
+
+class CaregiverAlertsCompanion extends UpdateCompanion<CaregiverAlert> {
+  final Value<String> occurrenceId;
+  final Value<String> state;
+  final Value<int> attempts;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> sentAt;
+  final Value<int> rowid;
+  const CaregiverAlertsCompanion({
+    this.occurrenceId = const Value.absent(),
+    this.state = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.sentAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CaregiverAlertsCompanion.insert({
+    required String occurrenceId,
+    this.state = const Value.absent(),
+    this.attempts = const Value.absent(),
+    required DateTime createdAt,
+    this.sentAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : occurrenceId = Value(occurrenceId),
+       createdAt = Value(createdAt);
+  static Insertable<CaregiverAlert> custom({
+    Expression<String>? occurrenceId,
+    Expression<String>? state,
+    Expression<int>? attempts,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? sentAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (occurrenceId != null) 'occurrence_id': occurrenceId,
+      if (state != null) 'state': state,
+      if (attempts != null) 'attempts': attempts,
+      if (createdAt != null) 'created_at': createdAt,
+      if (sentAt != null) 'sent_at': sentAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CaregiverAlertsCompanion copyWith({
+    Value<String>? occurrenceId,
+    Value<String>? state,
+    Value<int>? attempts,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? sentAt,
+    Value<int>? rowid,
+  }) {
+    return CaregiverAlertsCompanion(
+      occurrenceId: occurrenceId ?? this.occurrenceId,
+      state: state ?? this.state,
+      attempts: attempts ?? this.attempts,
+      createdAt: createdAt ?? this.createdAt,
+      sentAt: sentAt ?? this.sentAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (occurrenceId.present) {
+      map['occurrence_id'] = Variable<String>(occurrenceId.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (sentAt.present) {
+      map['sent_at'] = Variable<DateTime>(sentAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaregiverAlertsCompanion(')
+          ..write('occurrenceId: $occurrenceId, ')
+          ..write('state: $state, ')
+          ..write('attempts: $attempts, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('sentAt: $sentAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalPrefsTable extends LocalPrefs
+    with TableInfo<$LocalPrefsTable, LocalPref> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalPrefsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_prefs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalPref> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  LocalPref map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalPref(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalPrefsTable createAlias(String alias) {
+    return $LocalPrefsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalPref extends DataClass implements Insertable<LocalPref> {
+  final String key;
+  final String value;
+  const LocalPref({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  LocalPrefsCompanion toCompanion(bool nullToAbsent) {
+    return LocalPrefsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory LocalPref.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalPref(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  LocalPref copyWith({String? key, String? value}) =>
+      LocalPref(key: key ?? this.key, value: value ?? this.value);
+  LocalPref copyWithCompanion(LocalPrefsCompanion data) {
+    return LocalPref(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalPref(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalPref &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class LocalPrefsCompanion extends UpdateCompanion<LocalPref> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const LocalPrefsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalPrefsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<LocalPref> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalPrefsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return LocalPrefsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalPrefsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TeamsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _memberIdMeta = const VerificationMeta(
+    'memberId',
+  );
+  @override
+  late final GeneratedColumn<String> memberId = GeneratedColumn<String>(
+    'member_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inviteCodeMeta = const VerificationMeta(
+    'inviteCode',
+  );
+  @override
+  late final GeneratedColumn<String> inviteCode = GeneratedColumn<String>(
+    'invite_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSeqMeta = const VerificationMeta(
+    'lastSeq',
+  );
+  @override
+  late final GeneratedColumn<int> lastSeq = GeneratedColumn<int>(
+    'last_seq',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _telegramLinkedMeta = const VerificationMeta(
+    'telegramLinked',
+  );
+  @override
+  late final GeneratedColumn<bool> telegramLinked = GeneratedColumn<bool>(
+    'telegram_linked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("telegram_linked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _joinedAtMeta = const VerificationMeta(
+    'joinedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> joinedAt = GeneratedColumn<DateTime>(
+    'joined_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    role,
+    memberId,
+    inviteCode,
+    lastSeq,
+    telegramLinked,
+    joinedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'teams';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TeamRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('member_id')) {
+      context.handle(
+        _memberIdMeta,
+        memberId.isAcceptableOrUnknown(data['member_id']!, _memberIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_memberIdMeta);
+    }
+    if (data.containsKey('invite_code')) {
+      context.handle(
+        _inviteCodeMeta,
+        inviteCode.isAcceptableOrUnknown(data['invite_code']!, _inviteCodeMeta),
+      );
+    }
+    if (data.containsKey('last_seq')) {
+      context.handle(
+        _lastSeqMeta,
+        lastSeq.isAcceptableOrUnknown(data['last_seq']!, _lastSeqMeta),
+      );
+    }
+    if (data.containsKey('telegram_linked')) {
+      context.handle(
+        _telegramLinkedMeta,
+        telegramLinked.isAcceptableOrUnknown(
+          data['telegram_linked']!,
+          _telegramLinkedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('joined_at')) {
+      context.handle(
+        _joinedAtMeta,
+        joinedAt.isAcceptableOrUnknown(data['joined_at']!, _joinedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_joinedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TeamRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TeamRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      memberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}member_id'],
+      )!,
+      inviteCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}invite_code'],
+      ),
+      lastSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_seq'],
+      )!,
+      telegramLinked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}telegram_linked'],
+      )!,
+      joinedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}joined_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TeamsTable createAlias(String alias) {
+    return $TeamsTable(attachedDatabase, alias);
+  }
+}
+
+class TeamRow extends DataClass implements Insertable<TeamRow> {
+  final String id;
+  final String name;
+
+  /// `manager` or `member`.
+  final String role;
+
+  /// This phone's member id in the team.
+  final String memberId;
+
+  /// Join code, known to the manager only.
+  final String? inviteCode;
+
+  /// Highest change number synced; the next sync asks for later ones.
+  final int lastSeq;
+  final bool telegramLinked;
+  final DateTime joinedAt;
+  const TeamRow({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.memberId,
+    this.inviteCode,
+    required this.lastSeq,
+    required this.telegramLinked,
+    required this.joinedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['role'] = Variable<String>(role);
+    map['member_id'] = Variable<String>(memberId);
+    if (!nullToAbsent || inviteCode != null) {
+      map['invite_code'] = Variable<String>(inviteCode);
+    }
+    map['last_seq'] = Variable<int>(lastSeq);
+    map['telegram_linked'] = Variable<bool>(telegramLinked);
+    map['joined_at'] = Variable<DateTime>(joinedAt);
+    return map;
+  }
+
+  TeamsCompanion toCompanion(bool nullToAbsent) {
+    return TeamsCompanion(
+      id: Value(id),
+      name: Value(name),
+      role: Value(role),
+      memberId: Value(memberId),
+      inviteCode: inviteCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inviteCode),
+      lastSeq: Value(lastSeq),
+      telegramLinked: Value(telegramLinked),
+      joinedAt: Value(joinedAt),
+    );
+  }
+
+  factory TeamRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TeamRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      role: serializer.fromJson<String>(json['role']),
+      memberId: serializer.fromJson<String>(json['memberId']),
+      inviteCode: serializer.fromJson<String?>(json['inviteCode']),
+      lastSeq: serializer.fromJson<int>(json['lastSeq']),
+      telegramLinked: serializer.fromJson<bool>(json['telegramLinked']),
+      joinedAt: serializer.fromJson<DateTime>(json['joinedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'role': serializer.toJson<String>(role),
+      'memberId': serializer.toJson<String>(memberId),
+      'inviteCode': serializer.toJson<String?>(inviteCode),
+      'lastSeq': serializer.toJson<int>(lastSeq),
+      'telegramLinked': serializer.toJson<bool>(telegramLinked),
+      'joinedAt': serializer.toJson<DateTime>(joinedAt),
+    };
+  }
+
+  TeamRow copyWith({
+    String? id,
+    String? name,
+    String? role,
+    String? memberId,
+    Value<String?> inviteCode = const Value.absent(),
+    int? lastSeq,
+    bool? telegramLinked,
+    DateTime? joinedAt,
+  }) => TeamRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    role: role ?? this.role,
+    memberId: memberId ?? this.memberId,
+    inviteCode: inviteCode.present ? inviteCode.value : this.inviteCode,
+    lastSeq: lastSeq ?? this.lastSeq,
+    telegramLinked: telegramLinked ?? this.telegramLinked,
+    joinedAt: joinedAt ?? this.joinedAt,
+  );
+  TeamRow copyWithCompanion(TeamsCompanion data) {
+    return TeamRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      role: data.role.present ? data.role.value : this.role,
+      memberId: data.memberId.present ? data.memberId.value : this.memberId,
+      inviteCode: data.inviteCode.present
+          ? data.inviteCode.value
+          : this.inviteCode,
+      lastSeq: data.lastSeq.present ? data.lastSeq.value : this.lastSeq,
+      telegramLinked: data.telegramLinked.present
+          ? data.telegramLinked.value
+          : this.telegramLinked,
+      joinedAt: data.joinedAt.present ? data.joinedAt.value : this.joinedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('memberId: $memberId, ')
+          ..write('inviteCode: $inviteCode, ')
+          ..write('lastSeq: $lastSeq, ')
+          ..write('telegramLinked: $telegramLinked, ')
+          ..write('joinedAt: $joinedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    role,
+    memberId,
+    inviteCode,
+    lastSeq,
+    telegramLinked,
+    joinedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TeamRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.role == this.role &&
+          other.memberId == this.memberId &&
+          other.inviteCode == this.inviteCode &&
+          other.lastSeq == this.lastSeq &&
+          other.telegramLinked == this.telegramLinked &&
+          other.joinedAt == this.joinedAt);
+}
+
+class TeamsCompanion extends UpdateCompanion<TeamRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> role;
+  final Value<String> memberId;
+  final Value<String?> inviteCode;
+  final Value<int> lastSeq;
+  final Value<bool> telegramLinked;
+  final Value<DateTime> joinedAt;
+  final Value<int> rowid;
+  const TeamsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.role = const Value.absent(),
+    this.memberId = const Value.absent(),
+    this.inviteCode = const Value.absent(),
+    this.lastSeq = const Value.absent(),
+    this.telegramLinked = const Value.absent(),
+    this.joinedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TeamsCompanion.insert({
+    required String id,
+    required String name,
+    required String role,
+    required String memberId,
+    this.inviteCode = const Value.absent(),
+    this.lastSeq = const Value.absent(),
+    this.telegramLinked = const Value.absent(),
+    required DateTime joinedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       role = Value(role),
+       memberId = Value(memberId),
+       joinedAt = Value(joinedAt);
+  static Insertable<TeamRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? role,
+    Expression<String>? memberId,
+    Expression<String>? inviteCode,
+    Expression<int>? lastSeq,
+    Expression<bool>? telegramLinked,
+    Expression<DateTime>? joinedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (role != null) 'role': role,
+      if (memberId != null) 'member_id': memberId,
+      if (inviteCode != null) 'invite_code': inviteCode,
+      if (lastSeq != null) 'last_seq': lastSeq,
+      if (telegramLinked != null) 'telegram_linked': telegramLinked,
+      if (joinedAt != null) 'joined_at': joinedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TeamsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? role,
+    Value<String>? memberId,
+    Value<String?>? inviteCode,
+    Value<int>? lastSeq,
+    Value<bool>? telegramLinked,
+    Value<DateTime>? joinedAt,
+    Value<int>? rowid,
+  }) {
+    return TeamsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      role: role ?? this.role,
+      memberId: memberId ?? this.memberId,
+      inviteCode: inviteCode ?? this.inviteCode,
+      lastSeq: lastSeq ?? this.lastSeq,
+      telegramLinked: telegramLinked ?? this.telegramLinked,
+      joinedAt: joinedAt ?? this.joinedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (memberId.present) {
+      map['member_id'] = Variable<String>(memberId.value);
+    }
+    if (inviteCode.present) {
+      map['invite_code'] = Variable<String>(inviteCode.value);
+    }
+    if (lastSeq.present) {
+      map['last_seq'] = Variable<int>(lastSeq.value);
+    }
+    if (telegramLinked.present) {
+      map['telegram_linked'] = Variable<bool>(telegramLinked.value);
+    }
+    if (joinedAt.present) {
+      map['joined_at'] = Variable<DateTime>(joinedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('memberId: $memberId, ')
+          ..write('inviteCode: $inviteCode, ')
+          ..write('lastSeq: $lastSeq, ')
+          ..write('telegramLinked: $telegramLinked, ')
+          ..write('joinedAt: $joinedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TeamMembersTable extends TeamMembers
+    with TableInfo<$TeamMembersTable, TeamMemberRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TeamMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _teamIdMeta = const VerificationMeta('teamId');
+  @override
+  late final GeneratedColumn<String> teamId = GeneratedColumn<String>(
+    'team_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _telegramLinkedMeta = const VerificationMeta(
+    'telegramLinked',
+  );
+  @override
+  late final GeneratedColumn<bool> telegramLinked = GeneratedColumn<bool>(
+    'telegram_linked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("telegram_linked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    teamId,
+    name,
+    role,
+    email,
+    telegramLinked,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'team_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TeamMemberRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('team_id')) {
+      context.handle(
+        _teamIdMeta,
+        teamId.isAcceptableOrUnknown(data['team_id']!, _teamIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_teamIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('telegram_linked')) {
+      context.handle(
+        _telegramLinkedMeta,
+        telegramLinked.isAcceptableOrUnknown(
+          data['telegram_linked']!,
+          _telegramLinkedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TeamMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TeamMemberRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      teamId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      telegramLinked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}telegram_linked'],
+      )!,
+    );
+  }
+
+  @override
+  $TeamMembersTable createAlias(String alias) {
+    return $TeamMembersTable(attachedDatabase, alias);
+  }
+}
+
+class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
+  final String id;
+  final String teamId;
+  final String name;
+  final String role;
+
+  /// The member's sign-in email, so a manager knows who is who.
+  final String? email;
+  final bool telegramLinked;
+  const TeamMemberRow({
+    required this.id,
+    required this.teamId,
+    required this.name,
+    required this.role,
+    this.email,
+    required this.telegramLinked,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['team_id'] = Variable<String>(teamId);
+    map['name'] = Variable<String>(name);
+    map['role'] = Variable<String>(role);
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    map['telegram_linked'] = Variable<bool>(telegramLinked);
+    return map;
+  }
+
+  TeamMembersCompanion toCompanion(bool nullToAbsent) {
+    return TeamMembersCompanion(
+      id: Value(id),
+      teamId: Value(teamId),
+      name: Value(name),
+      role: Value(role),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      telegramLinked: Value(telegramLinked),
+    );
+  }
+
+  factory TeamMemberRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TeamMemberRow(
+      id: serializer.fromJson<String>(json['id']),
+      teamId: serializer.fromJson<String>(json['teamId']),
+      name: serializer.fromJson<String>(json['name']),
+      role: serializer.fromJson<String>(json['role']),
+      email: serializer.fromJson<String?>(json['email']),
+      telegramLinked: serializer.fromJson<bool>(json['telegramLinked']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'teamId': serializer.toJson<String>(teamId),
+      'name': serializer.toJson<String>(name),
+      'role': serializer.toJson<String>(role),
+      'email': serializer.toJson<String?>(email),
+      'telegramLinked': serializer.toJson<bool>(telegramLinked),
+    };
+  }
+
+  TeamMemberRow copyWith({
+    String? id,
+    String? teamId,
+    String? name,
+    String? role,
+    Value<String?> email = const Value.absent(),
+    bool? telegramLinked,
+  }) => TeamMemberRow(
+    id: id ?? this.id,
+    teamId: teamId ?? this.teamId,
+    name: name ?? this.name,
+    role: role ?? this.role,
+    email: email.present ? email.value : this.email,
+    telegramLinked: telegramLinked ?? this.telegramLinked,
+  );
+  TeamMemberRow copyWithCompanion(TeamMembersCompanion data) {
+    return TeamMemberRow(
+      id: data.id.present ? data.id.value : this.id,
+      teamId: data.teamId.present ? data.teamId.value : this.teamId,
+      name: data.name.present ? data.name.value : this.name,
+      role: data.role.present ? data.role.value : this.role,
+      email: data.email.present ? data.email.value : this.email,
+      telegramLinked: data.telegramLinked.present
+          ? data.telegramLinked.value
+          : this.telegramLinked,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamMemberRow(')
+          ..write('id: $id, ')
+          ..write('teamId: $teamId, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('email: $email, ')
+          ..write('telegramLinked: $telegramLinked')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, teamId, name, role, email, telegramLinked);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TeamMemberRow &&
+          other.id == this.id &&
+          other.teamId == this.teamId &&
+          other.name == this.name &&
+          other.role == this.role &&
+          other.email == this.email &&
+          other.telegramLinked == this.telegramLinked);
+}
+
+class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
+  final Value<String> id;
+  final Value<String> teamId;
+  final Value<String> name;
+  final Value<String> role;
+  final Value<String?> email;
+  final Value<bool> telegramLinked;
+  final Value<int> rowid;
+  const TeamMembersCompanion({
+    this.id = const Value.absent(),
+    this.teamId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.role = const Value.absent(),
+    this.email = const Value.absent(),
+    this.telegramLinked = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TeamMembersCompanion.insert({
+    required String id,
+    required String teamId,
+    required String name,
+    required String role,
+    this.email = const Value.absent(),
+    this.telegramLinked = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       teamId = Value(teamId),
+       name = Value(name),
+       role = Value(role);
+  static Insertable<TeamMemberRow> custom({
+    Expression<String>? id,
+    Expression<String>? teamId,
+    Expression<String>? name,
+    Expression<String>? role,
+    Expression<String>? email,
+    Expression<bool>? telegramLinked,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (teamId != null) 'team_id': teamId,
+      if (name != null) 'name': name,
+      if (role != null) 'role': role,
+      if (email != null) 'email': email,
+      if (telegramLinked != null) 'telegram_linked': telegramLinked,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TeamMembersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? teamId,
+    Value<String>? name,
+    Value<String>? role,
+    Value<String?>? email,
+    Value<bool>? telegramLinked,
+    Value<int>? rowid,
+  }) {
+    return TeamMembersCompanion(
+      id: id ?? this.id,
+      teamId: teamId ?? this.teamId,
+      name: name ?? this.name,
+      role: role ?? this.role,
+      email: email ?? this.email,
+      telegramLinked: telegramLinked ?? this.telegramLinked,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (teamId.present) {
+      map['team_id'] = Variable<String>(teamId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (telegramLinked.present) {
+      map['telegram_linked'] = Variable<bool>(telegramLinked.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamMembersCompanion(')
+          ..write('id: $id, ')
+          ..write('teamId: $teamId, ')
+          ..write('name: $name, ')
+          ..write('role: $role, ')
+          ..write('email: $email, ')
+          ..write('telegramLinked: $telegramLinked, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AssignmentsTable extends Assignments
+    with TableInfo<$AssignmentsTable, AssignmentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AssignmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _teamIdMeta = const VerificationMeta('teamId');
+  @override
+  late final GeneratedColumn<String> teamId = GeneratedColumn<String>(
+    'team_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _assigneeIdMeta = const VerificationMeta(
+    'assigneeId',
+  );
+  @override
+  late final GeneratedColumn<String> assigneeId = GeneratedColumn<String>(
+    'assignee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _assigneeNameMeta = const VerificationMeta(
+    'assigneeName',
+  );
+  @override
+  late final GeneratedColumn<String> assigneeName = GeneratedColumn<String>(
+    'assignee_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _creatorNameMeta = const VerificationMeta(
+    'creatorName',
+  );
+  @override
+  late final GeneratedColumn<String> creatorName = GeneratedColumn<String>(
+    'creator_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<String> dueDate = GeneratedColumn<String>(
+    'due_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueMinuteMeta = const VerificationMeta(
+    'dueMinute',
+  );
+  @override
+  late final GeneratedColumn<int> dueMinute = GeneratedColumn<int>(
+    'due_minute',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMinMeta = const VerificationMeta(
+    'durationMin',
+  );
+  @override
+  late final GeneratedColumn<int> durationMin = GeneratedColumn<int>(
+    'duration_min',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(30),
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<String> priority = GeneratedColumn<String>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('normal'),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localTaskIdMeta = const VerificationMeta(
+    'localTaskId',
+  );
+  @override
+  late final GeneratedColumn<String> localTaskId = GeneratedColumn<String>(
+    'local_task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendingStatusMeta = const VerificationMeta(
+    'pendingStatus',
+  );
+  @override
+  late final GeneratedColumn<String> pendingStatus = GeneratedColumn<String>(
+    'pending_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendingNoteMeta = const VerificationMeta(
+    'pendingNote',
+  );
+  @override
+  late final GeneratedColumn<String> pendingNote = GeneratedColumn<String>(
+    'pending_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    teamId,
+    assigneeId,
+    assigneeName,
+    creatorName,
+    title,
+    notes,
+    dueDate,
+    dueMinute,
+    durationMin,
+    priority,
+    status,
+    note,
+    completedAt,
+    updatedAt,
+    localTaskId,
+    pendingStatus,
+    pendingNote,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'assignments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AssignmentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('team_id')) {
+      context.handle(
+        _teamIdMeta,
+        teamId.isAcceptableOrUnknown(data['team_id']!, _teamIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_teamIdMeta);
+    }
+    if (data.containsKey('assignee_id')) {
+      context.handle(
+        _assigneeIdMeta,
+        assigneeId.isAcceptableOrUnknown(data['assignee_id']!, _assigneeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_assigneeIdMeta);
+    }
+    if (data.containsKey('assignee_name')) {
+      context.handle(
+        _assigneeNameMeta,
+        assigneeName.isAcceptableOrUnknown(
+          data['assignee_name']!,
+          _assigneeNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_assigneeNameMeta);
+    }
+    if (data.containsKey('creator_name')) {
+      context.handle(
+        _creatorNameMeta,
+        creatorName.isAcceptableOrUnknown(
+          data['creator_name']!,
+          _creatorNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_creatorNameMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDateMeta);
+    }
+    if (data.containsKey('due_minute')) {
+      context.handle(
+        _dueMinuteMeta,
+        dueMinute.isAcceptableOrUnknown(data['due_minute']!, _dueMinuteMeta),
+      );
+    }
+    if (data.containsKey('duration_min')) {
+      context.handle(
+        _durationMinMeta,
+        durationMin.isAcceptableOrUnknown(
+          data['duration_min']!,
+          _durationMinMeta,
+        ),
+      );
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('local_task_id')) {
+      context.handle(
+        _localTaskIdMeta,
+        localTaskId.isAcceptableOrUnknown(
+          data['local_task_id']!,
+          _localTaskIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pending_status')) {
+      context.handle(
+        _pendingStatusMeta,
+        pendingStatus.isAcceptableOrUnknown(
+          data['pending_status']!,
+          _pendingStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pending_note')) {
+      context.handle(
+        _pendingNoteMeta,
+        pendingNote.isAcceptableOrUnknown(
+          data['pending_note']!,
+          _pendingNoteMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AssignmentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AssignmentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      teamId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_id'],
+      )!,
+      assigneeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assignee_id'],
+      )!,
+      assigneeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assignee_name'],
+      )!,
+      creatorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}creator_name'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_date'],
+      )!,
+      dueMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_minute'],
+      ),
+      durationMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_min'],
+      )!,
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}priority'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      localTaskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_task_id'],
+      ),
+      pendingStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pending_status'],
+      ),
+      pendingNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pending_note'],
+      ),
+    );
+  }
+
+  @override
+  $AssignmentsTable createAlias(String alias) {
+    return $AssignmentsTable(attachedDatabase, alias);
+  }
+}
+
+class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
+  final String id;
+  final String teamId;
+  final String assigneeId;
+  final String assigneeName;
+  final String creatorName;
+  final String title;
+  final String? notes;
+
+  /// `YYYY-MM-DD`, and minutes since midnight (null = any time that day).
+  final String dueDate;
+  final int? dueMinute;
+  final int durationMin;
+  final String priority;
+
+  /// assigned / done / declined / cancelled
+  final String status;
+
+  /// The member's note when completing or declining.
+  final String? note;
+  final DateTime? completedAt;
+  final DateTime updatedAt;
+
+  /// Member side: the local task created for it.
+  final String? localTaskId;
+
+  /// Member side: a status change not yet accepted by the server (offline).
+  final String? pendingStatus;
+  final String? pendingNote;
+  const AssignmentRow({
+    required this.id,
+    required this.teamId,
+    required this.assigneeId,
+    required this.assigneeName,
+    required this.creatorName,
+    required this.title,
+    this.notes,
+    required this.dueDate,
+    this.dueMinute,
+    required this.durationMin,
+    required this.priority,
+    required this.status,
+    this.note,
+    this.completedAt,
+    required this.updatedAt,
+    this.localTaskId,
+    this.pendingStatus,
+    this.pendingNote,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['team_id'] = Variable<String>(teamId);
+    map['assignee_id'] = Variable<String>(assigneeId);
+    map['assignee_name'] = Variable<String>(assigneeName);
+    map['creator_name'] = Variable<String>(creatorName);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['due_date'] = Variable<String>(dueDate);
+    if (!nullToAbsent || dueMinute != null) {
+      map['due_minute'] = Variable<int>(dueMinute);
+    }
+    map['duration_min'] = Variable<int>(durationMin);
+    map['priority'] = Variable<String>(priority);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || localTaskId != null) {
+      map['local_task_id'] = Variable<String>(localTaskId);
+    }
+    if (!nullToAbsent || pendingStatus != null) {
+      map['pending_status'] = Variable<String>(pendingStatus);
+    }
+    if (!nullToAbsent || pendingNote != null) {
+      map['pending_note'] = Variable<String>(pendingNote);
+    }
+    return map;
+  }
+
+  AssignmentsCompanion toCompanion(bool nullToAbsent) {
+    return AssignmentsCompanion(
+      id: Value(id),
+      teamId: Value(teamId),
+      assigneeId: Value(assigneeId),
+      assigneeName: Value(assigneeName),
+      creatorName: Value(creatorName),
+      title: Value(title),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      dueDate: Value(dueDate),
+      dueMinute: dueMinute == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueMinute),
+      durationMin: Value(durationMin),
+      priority: Value(priority),
+      status: Value(status),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+      updatedAt: Value(updatedAt),
+      localTaskId: localTaskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localTaskId),
+      pendingStatus: pendingStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pendingStatus),
+      pendingNote: pendingNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pendingNote),
+    );
+  }
+
+  factory AssignmentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AssignmentRow(
+      id: serializer.fromJson<String>(json['id']),
+      teamId: serializer.fromJson<String>(json['teamId']),
+      assigneeId: serializer.fromJson<String>(json['assigneeId']),
+      assigneeName: serializer.fromJson<String>(json['assigneeName']),
+      creatorName: serializer.fromJson<String>(json['creatorName']),
+      title: serializer.fromJson<String>(json['title']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      dueDate: serializer.fromJson<String>(json['dueDate']),
+      dueMinute: serializer.fromJson<int?>(json['dueMinute']),
+      durationMin: serializer.fromJson<int>(json['durationMin']),
+      priority: serializer.fromJson<String>(json['priority']),
+      status: serializer.fromJson<String>(json['status']),
+      note: serializer.fromJson<String?>(json['note']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      localTaskId: serializer.fromJson<String?>(json['localTaskId']),
+      pendingStatus: serializer.fromJson<String?>(json['pendingStatus']),
+      pendingNote: serializer.fromJson<String?>(json['pendingNote']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'teamId': serializer.toJson<String>(teamId),
+      'assigneeId': serializer.toJson<String>(assigneeId),
+      'assigneeName': serializer.toJson<String>(assigneeName),
+      'creatorName': serializer.toJson<String>(creatorName),
+      'title': serializer.toJson<String>(title),
+      'notes': serializer.toJson<String?>(notes),
+      'dueDate': serializer.toJson<String>(dueDate),
+      'dueMinute': serializer.toJson<int?>(dueMinute),
+      'durationMin': serializer.toJson<int>(durationMin),
+      'priority': serializer.toJson<String>(priority),
+      'status': serializer.toJson<String>(status),
+      'note': serializer.toJson<String?>(note),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'localTaskId': serializer.toJson<String?>(localTaskId),
+      'pendingStatus': serializer.toJson<String?>(pendingStatus),
+      'pendingNote': serializer.toJson<String?>(pendingNote),
+    };
+  }
+
+  AssignmentRow copyWith({
+    String? id,
+    String? teamId,
+    String? assigneeId,
+    String? assigneeName,
+    String? creatorName,
+    String? title,
+    Value<String?> notes = const Value.absent(),
+    String? dueDate,
+    Value<int?> dueMinute = const Value.absent(),
+    int? durationMin,
+    String? priority,
+    String? status,
+    Value<String?> note = const Value.absent(),
+    Value<DateTime?> completedAt = const Value.absent(),
+    DateTime? updatedAt,
+    Value<String?> localTaskId = const Value.absent(),
+    Value<String?> pendingStatus = const Value.absent(),
+    Value<String?> pendingNote = const Value.absent(),
+  }) => AssignmentRow(
+    id: id ?? this.id,
+    teamId: teamId ?? this.teamId,
+    assigneeId: assigneeId ?? this.assigneeId,
+    assigneeName: assigneeName ?? this.assigneeName,
+    creatorName: creatorName ?? this.creatorName,
+    title: title ?? this.title,
+    notes: notes.present ? notes.value : this.notes,
+    dueDate: dueDate ?? this.dueDate,
+    dueMinute: dueMinute.present ? dueMinute.value : this.dueMinute,
+    durationMin: durationMin ?? this.durationMin,
+    priority: priority ?? this.priority,
+    status: status ?? this.status,
+    note: note.present ? note.value : this.note,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    localTaskId: localTaskId.present ? localTaskId.value : this.localTaskId,
+    pendingStatus: pendingStatus.present
+        ? pendingStatus.value
+        : this.pendingStatus,
+    pendingNote: pendingNote.present ? pendingNote.value : this.pendingNote,
+  );
+  AssignmentRow copyWithCompanion(AssignmentsCompanion data) {
+    return AssignmentRow(
+      id: data.id.present ? data.id.value : this.id,
+      teamId: data.teamId.present ? data.teamId.value : this.teamId,
+      assigneeId: data.assigneeId.present
+          ? data.assigneeId.value
+          : this.assigneeId,
+      assigneeName: data.assigneeName.present
+          ? data.assigneeName.value
+          : this.assigneeName,
+      creatorName: data.creatorName.present
+          ? data.creatorName.value
+          : this.creatorName,
+      title: data.title.present ? data.title.value : this.title,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      dueMinute: data.dueMinute.present ? data.dueMinute.value : this.dueMinute,
+      durationMin: data.durationMin.present
+          ? data.durationMin.value
+          : this.durationMin,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      status: data.status.present ? data.status.value : this.status,
+      note: data.note.present ? data.note.value : this.note,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      localTaskId: data.localTaskId.present
+          ? data.localTaskId.value
+          : this.localTaskId,
+      pendingStatus: data.pendingStatus.present
+          ? data.pendingStatus.value
+          : this.pendingStatus,
+      pendingNote: data.pendingNote.present
+          ? data.pendingNote.value
+          : this.pendingNote,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AssignmentRow(')
+          ..write('id: $id, ')
+          ..write('teamId: $teamId, ')
+          ..write('assigneeId: $assigneeId, ')
+          ..write('assigneeName: $assigneeName, ')
+          ..write('creatorName: $creatorName, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('dueMinute: $dueMinute, ')
+          ..write('durationMin: $durationMin, ')
+          ..write('priority: $priority, ')
+          ..write('status: $status, ')
+          ..write('note: $note, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('localTaskId: $localTaskId, ')
+          ..write('pendingStatus: $pendingStatus, ')
+          ..write('pendingNote: $pendingNote')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    teamId,
+    assigneeId,
+    assigneeName,
+    creatorName,
+    title,
+    notes,
+    dueDate,
+    dueMinute,
+    durationMin,
+    priority,
+    status,
+    note,
+    completedAt,
+    updatedAt,
+    localTaskId,
+    pendingStatus,
+    pendingNote,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AssignmentRow &&
+          other.id == this.id &&
+          other.teamId == this.teamId &&
+          other.assigneeId == this.assigneeId &&
+          other.assigneeName == this.assigneeName &&
+          other.creatorName == this.creatorName &&
+          other.title == this.title &&
+          other.notes == this.notes &&
+          other.dueDate == this.dueDate &&
+          other.dueMinute == this.dueMinute &&
+          other.durationMin == this.durationMin &&
+          other.priority == this.priority &&
+          other.status == this.status &&
+          other.note == this.note &&
+          other.completedAt == this.completedAt &&
+          other.updatedAt == this.updatedAt &&
+          other.localTaskId == this.localTaskId &&
+          other.pendingStatus == this.pendingStatus &&
+          other.pendingNote == this.pendingNote);
+}
+
+class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
+  final Value<String> id;
+  final Value<String> teamId;
+  final Value<String> assigneeId;
+  final Value<String> assigneeName;
+  final Value<String> creatorName;
+  final Value<String> title;
+  final Value<String?> notes;
+  final Value<String> dueDate;
+  final Value<int?> dueMinute;
+  final Value<int> durationMin;
+  final Value<String> priority;
+  final Value<String> status;
+  final Value<String?> note;
+  final Value<DateTime?> completedAt;
+  final Value<DateTime> updatedAt;
+  final Value<String?> localTaskId;
+  final Value<String?> pendingStatus;
+  final Value<String?> pendingNote;
+  final Value<int> rowid;
+  const AssignmentsCompanion({
+    this.id = const Value.absent(),
+    this.teamId = const Value.absent(),
+    this.assigneeId = const Value.absent(),
+    this.assigneeName = const Value.absent(),
+    this.creatorName = const Value.absent(),
+    this.title = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.dueMinute = const Value.absent(),
+    this.durationMin = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.status = const Value.absent(),
+    this.note = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.localTaskId = const Value.absent(),
+    this.pendingStatus = const Value.absent(),
+    this.pendingNote = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AssignmentsCompanion.insert({
+    required String id,
+    required String teamId,
+    required String assigneeId,
+    required String assigneeName,
+    required String creatorName,
+    required String title,
+    this.notes = const Value.absent(),
+    required String dueDate,
+    this.dueMinute = const Value.absent(),
+    this.durationMin = const Value.absent(),
+    this.priority = const Value.absent(),
+    required String status,
+    this.note = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    required DateTime updatedAt,
+    this.localTaskId = const Value.absent(),
+    this.pendingStatus = const Value.absent(),
+    this.pendingNote = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       teamId = Value(teamId),
+       assigneeId = Value(assigneeId),
+       assigneeName = Value(assigneeName),
+       creatorName = Value(creatorName),
+       title = Value(title),
+       dueDate = Value(dueDate),
+       status = Value(status),
+       updatedAt = Value(updatedAt);
+  static Insertable<AssignmentRow> custom({
+    Expression<String>? id,
+    Expression<String>? teamId,
+    Expression<String>? assigneeId,
+    Expression<String>? assigneeName,
+    Expression<String>? creatorName,
+    Expression<String>? title,
+    Expression<String>? notes,
+    Expression<String>? dueDate,
+    Expression<int>? dueMinute,
+    Expression<int>? durationMin,
+    Expression<String>? priority,
+    Expression<String>? status,
+    Expression<String>? note,
+    Expression<DateTime>? completedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? localTaskId,
+    Expression<String>? pendingStatus,
+    Expression<String>? pendingNote,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (teamId != null) 'team_id': teamId,
+      if (assigneeId != null) 'assignee_id': assigneeId,
+      if (assigneeName != null) 'assignee_name': assigneeName,
+      if (creatorName != null) 'creator_name': creatorName,
+      if (title != null) 'title': title,
+      if (notes != null) 'notes': notes,
+      if (dueDate != null) 'due_date': dueDate,
+      if (dueMinute != null) 'due_minute': dueMinute,
+      if (durationMin != null) 'duration_min': durationMin,
+      if (priority != null) 'priority': priority,
+      if (status != null) 'status': status,
+      if (note != null) 'note': note,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (localTaskId != null) 'local_task_id': localTaskId,
+      if (pendingStatus != null) 'pending_status': pendingStatus,
+      if (pendingNote != null) 'pending_note': pendingNote,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AssignmentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? teamId,
+    Value<String>? assigneeId,
+    Value<String>? assigneeName,
+    Value<String>? creatorName,
+    Value<String>? title,
+    Value<String?>? notes,
+    Value<String>? dueDate,
+    Value<int?>? dueMinute,
+    Value<int>? durationMin,
+    Value<String>? priority,
+    Value<String>? status,
+    Value<String?>? note,
+    Value<DateTime?>? completedAt,
+    Value<DateTime>? updatedAt,
+    Value<String?>? localTaskId,
+    Value<String?>? pendingStatus,
+    Value<String?>? pendingNote,
+    Value<int>? rowid,
+  }) {
+    return AssignmentsCompanion(
+      id: id ?? this.id,
+      teamId: teamId ?? this.teamId,
+      assigneeId: assigneeId ?? this.assigneeId,
+      assigneeName: assigneeName ?? this.assigneeName,
+      creatorName: creatorName ?? this.creatorName,
+      title: title ?? this.title,
+      notes: notes ?? this.notes,
+      dueDate: dueDate ?? this.dueDate,
+      dueMinute: dueMinute ?? this.dueMinute,
+      durationMin: durationMin ?? this.durationMin,
+      priority: priority ?? this.priority,
+      status: status ?? this.status,
+      note: note ?? this.note,
+      completedAt: completedAt ?? this.completedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      localTaskId: localTaskId ?? this.localTaskId,
+      pendingStatus: pendingStatus ?? this.pendingStatus,
+      pendingNote: pendingNote ?? this.pendingNote,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (teamId.present) {
+      map['team_id'] = Variable<String>(teamId.value);
+    }
+    if (assigneeId.present) {
+      map['assignee_id'] = Variable<String>(assigneeId.value);
+    }
+    if (assigneeName.present) {
+      map['assignee_name'] = Variable<String>(assigneeName.value);
+    }
+    if (creatorName.present) {
+      map['creator_name'] = Variable<String>(creatorName.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<String>(dueDate.value);
+    }
+    if (dueMinute.present) {
+      map['due_minute'] = Variable<int>(dueMinute.value);
+    }
+    if (durationMin.present) {
+      map['duration_min'] = Variable<int>(durationMin.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<String>(priority.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (localTaskId.present) {
+      map['local_task_id'] = Variable<String>(localTaskId.value);
+    }
+    if (pendingStatus.present) {
+      map['pending_status'] = Variable<String>(pendingStatus.value);
+    }
+    if (pendingNote.present) {
+      map['pending_note'] = Variable<String>(pendingNote.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AssignmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('teamId: $teamId, ')
+          ..write('assigneeId: $assigneeId, ')
+          ..write('assigneeName: $assigneeName, ')
+          ..write('creatorName: $creatorName, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('dueMinute: $dueMinute, ')
+          ..write('durationMin: $durationMin, ')
+          ..write('priority: $priority, ')
+          ..write('status: $status, ')
+          ..write('note: $note, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('localTaskId: $localTaskId, ')
+          ..write('pendingStatus: $pendingStatus, ')
+          ..write('pendingNote: $pendingNote, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6304,6 +9648,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RoutinesTable routines = $RoutinesTable(this);
   late final $RoutineItemsTable routineItems = $RoutineItemsTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
+  late final $CaregiverContactsTable caregiverContacts =
+      $CaregiverContactsTable(this);
+  late final $CaregiverAlertsTable caregiverAlerts = $CaregiverAlertsTable(
+    this,
+  );
+  late final $LocalPrefsTable localPrefs = $LocalPrefsTable(this);
+  late final $TeamsTable teams = $TeamsTable(this);
+  late final $TeamMembersTable teamMembers = $TeamMembersTable(this);
+  late final $AssignmentsTable assignments = $AssignmentsTable(this);
   late final Index idxOccurrencesStart = Index(
     'idx_occurrences_start',
     'CREATE INDEX idx_occurrences_start ON occurrences (scheduled_start)',
@@ -6328,6 +9681,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     routines,
     routineItems,
     syncState,
+    caregiverContacts,
+    caregiverAlerts,
+    localPrefs,
+    teams,
+    teamMembers,
+    assignments,
     idxOccurrencesStart,
     idxScheduledFireAt,
   ];
@@ -6351,6 +9710,9 @@ typedef $$UsersTableCreateCompanionBuilder =
       Value<int?> quietEnd,
       Value<int> defaultReminderOffset,
       Value<String> theme,
+      Value<String> clockStyle,
+      Value<String> calendarLayers,
+      Value<String?> prayerCity,
       Value<bool> onboardingCompleted,
       Value<int> rowid,
     });
@@ -6369,6 +9731,9 @@ typedef $$UsersTableUpdateCompanionBuilder =
       Value<int?> quietEnd,
       Value<int> defaultReminderOffset,
       Value<String> theme,
+      Value<String> clockStyle,
+      Value<String> calendarLayers,
+      Value<String?> prayerCity,
       Value<bool> onboardingCompleted,
       Value<int> rowid,
     });
@@ -6504,6 +9869,21 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
 
   ColumnFilters<String> get theme => $composableBuilder(
     column: $table.theme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clockStyle => $composableBuilder(
+    column: $table.clockStyle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarLayers => $composableBuilder(
+    column: $table.calendarLayers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prayerCity => $composableBuilder(
+    column: $table.prayerCity,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6662,6 +10042,21 @@ class $$UsersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get clockStyle => $composableBuilder(
+    column: $table.clockStyle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get calendarLayers => $composableBuilder(
+    column: $table.calendarLayers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prayerCity => $composableBuilder(
+    column: $table.prayerCity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get onboardingCompleted => $composableBuilder(
     column: $table.onboardingCompleted,
     builder: (column) => ColumnOrderings(column),
@@ -6723,6 +10118,21 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<String> get theme =>
       $composableBuilder(column: $table.theme, builder: (column) => column);
+
+  GeneratedColumn<String> get clockStyle => $composableBuilder(
+    column: $table.clockStyle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get calendarLayers => $composableBuilder(
+    column: $table.calendarLayers,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get prayerCity => $composableBuilder(
+    column: $table.prayerCity,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get onboardingCompleted => $composableBuilder(
     column: $table.onboardingCompleted,
@@ -6850,6 +10260,9 @@ class $$UsersTableTableManager
                 Value<int?> quietEnd = const Value.absent(),
                 Value<int> defaultReminderOffset = const Value.absent(),
                 Value<String> theme = const Value.absent(),
+                Value<String> clockStyle = const Value.absent(),
+                Value<String> calendarLayers = const Value.absent(),
+                Value<String?> prayerCity = const Value.absent(),
                 Value<bool> onboardingCompleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UsersCompanion(
@@ -6866,6 +10279,9 @@ class $$UsersTableTableManager
                 quietEnd: quietEnd,
                 defaultReminderOffset: defaultReminderOffset,
                 theme: theme,
+                clockStyle: clockStyle,
+                calendarLayers: calendarLayers,
+                prayerCity: prayerCity,
                 onboardingCompleted: onboardingCompleted,
                 rowid: rowid,
               ),
@@ -6884,6 +10300,9 @@ class $$UsersTableTableManager
                 Value<int?> quietEnd = const Value.absent(),
                 Value<int> defaultReminderOffset = const Value.absent(),
                 Value<String> theme = const Value.absent(),
+                Value<String> clockStyle = const Value.absent(),
+                Value<String> calendarLayers = const Value.absent(),
+                Value<String?> prayerCity = const Value.absent(),
                 Value<bool> onboardingCompleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UsersCompanion.insert(
@@ -6900,6 +10319,9 @@ class $$UsersTableTableManager
                 quietEnd: quietEnd,
                 defaultReminderOffset: defaultReminderOffset,
                 theme: theme,
+                clockStyle: clockStyle,
+                calendarLayers: calendarLayers,
+                prayerCity: prayerCity,
                 onboardingCompleted: onboardingCompleted,
                 rowid: rowid,
               ),
@@ -7582,6 +11004,8 @@ typedef $$TasksTableCreateCompanionBuilder =
       Value<double?> locationLat,
       Value<double?> locationLng,
       Value<bool> isAllDay,
+      Value<bool> caregiverAlert,
+      Value<String?> assignmentId,
       required String timezone,
       Value<int> rowid,
     });
@@ -7602,6 +11026,8 @@ typedef $$TasksTableUpdateCompanionBuilder =
       Value<double?> locationLat,
       Value<double?> locationLng,
       Value<bool> isAllDay,
+      Value<bool> caregiverAlert,
+      Value<String?> assignmentId,
       Value<String> timezone,
       Value<int> rowid,
     });
@@ -7771,6 +11197,16 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<bool> get isAllDay => $composableBuilder(
     column: $table.isAllDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get caregiverAlert => $composableBuilder(
+    column: $table.caregiverAlert,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assignmentId => $composableBuilder(
+    column: $table.assignmentId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7975,6 +11411,16 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get caregiverAlert => $composableBuilder(
+    column: $table.caregiverAlert,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assignmentId => $composableBuilder(
+    column: $table.assignmentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get timezone => $composableBuilder(
     column: $table.timezone,
     builder: (column) => ColumnOrderings(column),
@@ -8082,6 +11528,16 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<bool> get isAllDay =>
       $composableBuilder(column: $table.isAllDay, builder: (column) => column);
+
+  GeneratedColumn<bool> get caregiverAlert => $composableBuilder(
+    column: $table.caregiverAlert,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get assignmentId => $composableBuilder(
+    column: $table.assignmentId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get timezone =>
       $composableBuilder(column: $table.timezone, builder: (column) => column);
@@ -8257,6 +11713,8 @@ class $$TasksTableTableManager
                 Value<double?> locationLat = const Value.absent(),
                 Value<double?> locationLng = const Value.absent(),
                 Value<bool> isAllDay = const Value.absent(),
+                Value<bool> caregiverAlert = const Value.absent(),
+                Value<String?> assignmentId = const Value.absent(),
                 Value<String> timezone = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
@@ -8275,6 +11733,8 @@ class $$TasksTableTableManager
                 locationLat: locationLat,
                 locationLng: locationLng,
                 isAllDay: isAllDay,
+                caregiverAlert: caregiverAlert,
+                assignmentId: assignmentId,
                 timezone: timezone,
                 rowid: rowid,
               ),
@@ -8295,6 +11755,8 @@ class $$TasksTableTableManager
                 Value<double?> locationLat = const Value.absent(),
                 Value<double?> locationLng = const Value.absent(),
                 Value<bool> isAllDay = const Value.absent(),
+                Value<bool> caregiverAlert = const Value.absent(),
+                Value<String?> assignmentId = const Value.absent(),
                 required String timezone,
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
@@ -8313,6 +11775,8 @@ class $$TasksTableTableManager
                 locationLat: locationLat,
                 locationLng: locationLng,
                 isAllDay: isAllDay,
+                caregiverAlert: caregiverAlert,
+                assignmentId: assignmentId,
                 timezone: timezone,
                 rowid: rowid,
               ),
@@ -8992,6 +12456,26 @@ final class $$OccurrencesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$CaregiverAlertsTable, List<CaregiverAlert>>
+  _caregiverAlertsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.caregiverAlerts,
+    aliasName: 'occurrences__id__caregiver_alerts__occurrence_id',
+  );
+
+  $$CaregiverAlertsTableProcessedTableManager get caregiverAlertsRefs {
+    final manager = $$CaregiverAlertsTableTableManager(
+      $_db,
+      $_db.caregiverAlerts,
+    ).filter((f) => f.occurrenceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _caregiverAlertsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$OccurrencesTableFilterComposer
@@ -9118,6 +12602,31 @@ class $$OccurrencesTableFilterComposer
           }) => $$ActivityLogsTableFilterComposer(
             $db: $db,
             $table: $db.activityLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> caregiverAlertsRefs(
+    Expression<bool> Function($$CaregiverAlertsTableFilterComposer f) f,
+  ) {
+    final $$CaregiverAlertsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caregiverAlerts,
+      getReferencedColumn: (t) => t.occurrenceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaregiverAlertsTableFilterComposer(
+            $db: $db,
+            $table: $db.caregiverAlerts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9333,6 +12842,31 @@ class $$OccurrencesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> caregiverAlertsRefs<T extends Object>(
+    Expression<T> Function($$CaregiverAlertsTableAnnotationComposer a) f,
+  ) {
+    final $$CaregiverAlertsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caregiverAlerts,
+      getReferencedColumn: (t) => t.occurrenceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaregiverAlertsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.caregiverAlerts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$OccurrencesTableTableManager
@@ -9352,6 +12886,7 @@ class $$OccurrencesTableTableManager
             bool taskId,
             bool scheduledNotificationsRefs,
             bool activityLogsRefs,
+            bool caregiverAlertsRefs,
           })
         > {
   $$OccurrencesTableTableManager(_$AppDatabase db, $OccurrencesTable table)
@@ -9434,12 +12969,14 @@ class $$OccurrencesTableTableManager
                 taskId = false,
                 scheduledNotificationsRefs = false,
                 activityLogsRefs = false,
+                caregiverAlertsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (scheduledNotificationsRefs) db.scheduledNotifications,
                     if (activityLogsRefs) db.activityLogs,
+                    if (caregiverAlertsRefs) db.caregiverAlerts,
                   ],
                   addJoins:
                       <
@@ -9519,6 +13056,27 @@ class $$OccurrencesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (caregiverAlertsRefs)
+                        await $_getPrefetchedData<
+                          Occurrence,
+                          $OccurrencesTable,
+                          CaregiverAlert
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OccurrencesTableReferences
+                              ._caregiverAlertsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OccurrencesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).caregiverAlertsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.occurrenceId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9543,6 +13101,7 @@ typedef $$OccurrencesTableProcessedTableManager =
         bool taskId,
         bool scheduledNotificationsRefs,
         bool activityLogsRefs,
+        bool caregiverAlertsRefs,
       })
     >;
 typedef $$RemindersTableCreateCompanionBuilder =
@@ -11932,6 +15491,1681 @@ typedef $$SyncStateTableProcessedTableManager =
       SyncStateData,
       PrefetchHooks Function()
     >;
+typedef $$CaregiverContactsTableCreateCompanionBuilder =
+    CaregiverContactsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String name,
+      Value<String?> relayContactId,
+      Value<String?> pairingLink,
+      Value<bool> linked,
+      Value<int> rowid,
+    });
+typedef $$CaregiverContactsTableUpdateCompanionBuilder =
+    CaregiverContactsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> name,
+      Value<String?> relayContactId,
+      Value<String?> pairingLink,
+      Value<bool> linked,
+      Value<int> rowid,
+    });
+
+class $$CaregiverContactsTableFilterComposer
+    extends Composer<_$AppDatabase, $CaregiverContactsTable> {
+  $$CaregiverContactsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relayContactId => $composableBuilder(
+    column: $table.relayContactId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pairingLink => $composableBuilder(
+    column: $table.pairingLink,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get linked => $composableBuilder(
+    column: $table.linked,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CaregiverContactsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CaregiverContactsTable> {
+  $$CaregiverContactsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relayContactId => $composableBuilder(
+    column: $table.relayContactId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pairingLink => $composableBuilder(
+    column: $table.pairingLink,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get linked => $composableBuilder(
+    column: $table.linked,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CaregiverContactsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CaregiverContactsTable> {
+  $$CaregiverContactsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get relayContactId => $composableBuilder(
+    column: $table.relayContactId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pairingLink => $composableBuilder(
+    column: $table.pairingLink,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get linked =>
+      $composableBuilder(column: $table.linked, builder: (column) => column);
+}
+
+class $$CaregiverContactsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CaregiverContactsTable,
+          CaregiverContact,
+          $$CaregiverContactsTableFilterComposer,
+          $$CaregiverContactsTableOrderingComposer,
+          $$CaregiverContactsTableAnnotationComposer,
+          $$CaregiverContactsTableCreateCompanionBuilder,
+          $$CaregiverContactsTableUpdateCompanionBuilder,
+          (
+            CaregiverContact,
+            BaseReferences<
+              _$AppDatabase,
+              $CaregiverContactsTable,
+              CaregiverContact
+            >,
+          ),
+          CaregiverContact,
+          PrefetchHooks Function()
+        > {
+  $$CaregiverContactsTableTableManager(
+    _$AppDatabase db,
+    $CaregiverContactsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CaregiverContactsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CaregiverContactsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CaregiverContactsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> relayContactId = const Value.absent(),
+                Value<String?> pairingLink = const Value.absent(),
+                Value<bool> linked = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CaregiverContactsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                relayContactId: relayContactId,
+                pairingLink: pairingLink,
+                linked: linked,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String name,
+                Value<String?> relayContactId = const Value.absent(),
+                Value<String?> pairingLink = const Value.absent(),
+                Value<bool> linked = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CaregiverContactsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                relayContactId: relayContactId,
+                pairingLink: pairingLink,
+                linked: linked,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CaregiverContactsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CaregiverContactsTable,
+      CaregiverContact,
+      $$CaregiverContactsTableFilterComposer,
+      $$CaregiverContactsTableOrderingComposer,
+      $$CaregiverContactsTableAnnotationComposer,
+      $$CaregiverContactsTableCreateCompanionBuilder,
+      $$CaregiverContactsTableUpdateCompanionBuilder,
+      (
+        CaregiverContact,
+        BaseReferences<
+          _$AppDatabase,
+          $CaregiverContactsTable,
+          CaregiverContact
+        >,
+      ),
+      CaregiverContact,
+      PrefetchHooks Function()
+    >;
+typedef $$CaregiverAlertsTableCreateCompanionBuilder =
+    CaregiverAlertsCompanion Function({
+      required String occurrenceId,
+      Value<String> state,
+      Value<int> attempts,
+      required DateTime createdAt,
+      Value<DateTime?> sentAt,
+      Value<int> rowid,
+    });
+typedef $$CaregiverAlertsTableUpdateCompanionBuilder =
+    CaregiverAlertsCompanion Function({
+      Value<String> occurrenceId,
+      Value<String> state,
+      Value<int> attempts,
+      Value<DateTime> createdAt,
+      Value<DateTime?> sentAt,
+      Value<int> rowid,
+    });
+
+final class $$CaregiverAlertsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $CaregiverAlertsTable, CaregiverAlert> {
+  $$CaregiverAlertsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $OccurrencesTable _occurrenceIdTable(_$AppDatabase db) => db
+      .occurrences
+      .createAlias('caregiver_alerts__occurrence_id__occurrences__id');
+
+  $$OccurrencesTableProcessedTableManager get occurrenceId {
+    final $_column = $_itemColumn<String>('occurrence_id')!;
+
+    final manager = $$OccurrencesTableTableManager(
+      $_db,
+      $_db.occurrences,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_occurrenceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CaregiverAlertsTableFilterComposer
+    extends Composer<_$AppDatabase, $CaregiverAlertsTable> {
+  $$CaregiverAlertsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get sentAt => $composableBuilder(
+    column: $table.sentAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OccurrencesTableFilterComposer get occurrenceId {
+    final $$OccurrencesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.occurrenceId,
+      referencedTable: $db.occurrences,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OccurrencesTableFilterComposer(
+            $db: $db,
+            $table: $db.occurrences,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaregiverAlertsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CaregiverAlertsTable> {
+  $$CaregiverAlertsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get sentAt => $composableBuilder(
+    column: $table.sentAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OccurrencesTableOrderingComposer get occurrenceId {
+    final $$OccurrencesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.occurrenceId,
+      referencedTable: $db.occurrences,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OccurrencesTableOrderingComposer(
+            $db: $db,
+            $table: $db.occurrences,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaregiverAlertsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CaregiverAlertsTable> {
+  $$CaregiverAlertsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get sentAt =>
+      $composableBuilder(column: $table.sentAt, builder: (column) => column);
+
+  $$OccurrencesTableAnnotationComposer get occurrenceId {
+    final $$OccurrencesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.occurrenceId,
+      referencedTable: $db.occurrences,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OccurrencesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.occurrences,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaregiverAlertsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CaregiverAlertsTable,
+          CaregiverAlert,
+          $$CaregiverAlertsTableFilterComposer,
+          $$CaregiverAlertsTableOrderingComposer,
+          $$CaregiverAlertsTableAnnotationComposer,
+          $$CaregiverAlertsTableCreateCompanionBuilder,
+          $$CaregiverAlertsTableUpdateCompanionBuilder,
+          (CaregiverAlert, $$CaregiverAlertsTableReferences),
+          CaregiverAlert,
+          PrefetchHooks Function({bool occurrenceId})
+        > {
+  $$CaregiverAlertsTableTableManager(
+    _$AppDatabase db,
+    $CaregiverAlertsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CaregiverAlertsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CaregiverAlertsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CaregiverAlertsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> occurrenceId = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> sentAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CaregiverAlertsCompanion(
+                occurrenceId: occurrenceId,
+                state: state,
+                attempts: attempts,
+                createdAt: createdAt,
+                sentAt: sentAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String occurrenceId,
+                Value<String> state = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime?> sentAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CaregiverAlertsCompanion.insert(
+                occurrenceId: occurrenceId,
+                state: state,
+                attempts: attempts,
+                createdAt: createdAt,
+                sentAt: sentAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$CaregiverAlertsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({occurrenceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (occurrenceId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.occurrenceId,
+                                referencedTable:
+                                    $$CaregiverAlertsTableReferences
+                                        ._occurrenceIdTable(db),
+                                referencedColumn:
+                                    $$CaregiverAlertsTableReferences
+                                        ._occurrenceIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CaregiverAlertsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CaregiverAlertsTable,
+      CaregiverAlert,
+      $$CaregiverAlertsTableFilterComposer,
+      $$CaregiverAlertsTableOrderingComposer,
+      $$CaregiverAlertsTableAnnotationComposer,
+      $$CaregiverAlertsTableCreateCompanionBuilder,
+      $$CaregiverAlertsTableUpdateCompanionBuilder,
+      (CaregiverAlert, $$CaregiverAlertsTableReferences),
+      CaregiverAlert,
+      PrefetchHooks Function({bool occurrenceId})
+    >;
+typedef $$LocalPrefsTableCreateCompanionBuilder =
+    LocalPrefsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$LocalPrefsTableUpdateCompanionBuilder =
+    LocalPrefsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$LocalPrefsTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalPrefsTable> {
+  $$LocalPrefsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalPrefsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalPrefsTable> {
+  $$LocalPrefsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalPrefsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalPrefsTable> {
+  $$LocalPrefsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$LocalPrefsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalPrefsTable,
+          LocalPref,
+          $$LocalPrefsTableFilterComposer,
+          $$LocalPrefsTableOrderingComposer,
+          $$LocalPrefsTableAnnotationComposer,
+          $$LocalPrefsTableCreateCompanionBuilder,
+          $$LocalPrefsTableUpdateCompanionBuilder,
+          (
+            LocalPref,
+            BaseReferences<_$AppDatabase, $LocalPrefsTable, LocalPref>,
+          ),
+          LocalPref,
+          PrefetchHooks Function()
+        > {
+  $$LocalPrefsTableTableManager(_$AppDatabase db, $LocalPrefsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalPrefsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalPrefsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalPrefsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalPrefsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => LocalPrefsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalPrefsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalPrefsTable,
+      LocalPref,
+      $$LocalPrefsTableFilterComposer,
+      $$LocalPrefsTableOrderingComposer,
+      $$LocalPrefsTableAnnotationComposer,
+      $$LocalPrefsTableCreateCompanionBuilder,
+      $$LocalPrefsTableUpdateCompanionBuilder,
+      (LocalPref, BaseReferences<_$AppDatabase, $LocalPrefsTable, LocalPref>),
+      LocalPref,
+      PrefetchHooks Function()
+    >;
+typedef $$TeamsTableCreateCompanionBuilder =
+    TeamsCompanion Function({
+      required String id,
+      required String name,
+      required String role,
+      required String memberId,
+      Value<String?> inviteCode,
+      Value<int> lastSeq,
+      Value<bool> telegramLinked,
+      required DateTime joinedAt,
+      Value<int> rowid,
+    });
+typedef $$TeamsTableUpdateCompanionBuilder =
+    TeamsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> role,
+      Value<String> memberId,
+      Value<String?> inviteCode,
+      Value<int> lastSeq,
+      Value<bool> telegramLinked,
+      Value<DateTime> joinedAt,
+      Value<int> rowid,
+    });
+
+class $$TeamsTableFilterComposer extends Composer<_$AppDatabase, $TeamsTable> {
+  $$TeamsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memberId => $composableBuilder(
+    column: $table.memberId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inviteCode => $composableBuilder(
+    column: $table.inviteCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSeq => $composableBuilder(
+    column: $table.lastSeq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get telegramLinked => $composableBuilder(
+    column: $table.telegramLinked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TeamsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TeamsTable> {
+  $$TeamsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memberId => $composableBuilder(
+    column: $table.memberId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inviteCode => $composableBuilder(
+    column: $table.inviteCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSeq => $composableBuilder(
+    column: $table.lastSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get telegramLinked => $composableBuilder(
+    column: $table.telegramLinked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TeamsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TeamsTable> {
+  $$TeamsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get memberId =>
+      $composableBuilder(column: $table.memberId, builder: (column) => column);
+
+  GeneratedColumn<String> get inviteCode => $composableBuilder(
+    column: $table.inviteCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastSeq =>
+      $composableBuilder(column: $table.lastSeq, builder: (column) => column);
+
+  GeneratedColumn<bool> get telegramLinked => $composableBuilder(
+    column: $table.telegramLinked,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get joinedAt =>
+      $composableBuilder(column: $table.joinedAt, builder: (column) => column);
+}
+
+class $$TeamsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TeamsTable,
+          TeamRow,
+          $$TeamsTableFilterComposer,
+          $$TeamsTableOrderingComposer,
+          $$TeamsTableAnnotationComposer,
+          $$TeamsTableCreateCompanionBuilder,
+          $$TeamsTableUpdateCompanionBuilder,
+          (TeamRow, BaseReferences<_$AppDatabase, $TeamsTable, TeamRow>),
+          TeamRow,
+          PrefetchHooks Function()
+        > {
+  $$TeamsTableTableManager(_$AppDatabase db, $TeamsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TeamsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TeamsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TeamsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> memberId = const Value.absent(),
+                Value<String?> inviteCode = const Value.absent(),
+                Value<int> lastSeq = const Value.absent(),
+                Value<bool> telegramLinked = const Value.absent(),
+                Value<DateTime> joinedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TeamsCompanion(
+                id: id,
+                name: name,
+                role: role,
+                memberId: memberId,
+                inviteCode: inviteCode,
+                lastSeq: lastSeq,
+                telegramLinked: telegramLinked,
+                joinedAt: joinedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String role,
+                required String memberId,
+                Value<String?> inviteCode = const Value.absent(),
+                Value<int> lastSeq = const Value.absent(),
+                Value<bool> telegramLinked = const Value.absent(),
+                required DateTime joinedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TeamsCompanion.insert(
+                id: id,
+                name: name,
+                role: role,
+                memberId: memberId,
+                inviteCode: inviteCode,
+                lastSeq: lastSeq,
+                telegramLinked: telegramLinked,
+                joinedAt: joinedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TeamsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TeamsTable,
+      TeamRow,
+      $$TeamsTableFilterComposer,
+      $$TeamsTableOrderingComposer,
+      $$TeamsTableAnnotationComposer,
+      $$TeamsTableCreateCompanionBuilder,
+      $$TeamsTableUpdateCompanionBuilder,
+      (TeamRow, BaseReferences<_$AppDatabase, $TeamsTable, TeamRow>),
+      TeamRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TeamMembersTableCreateCompanionBuilder =
+    TeamMembersCompanion Function({
+      required String id,
+      required String teamId,
+      required String name,
+      required String role,
+      Value<String?> email,
+      Value<bool> telegramLinked,
+      Value<int> rowid,
+    });
+typedef $$TeamMembersTableUpdateCompanionBuilder =
+    TeamMembersCompanion Function({
+      Value<String> id,
+      Value<String> teamId,
+      Value<String> name,
+      Value<String> role,
+      Value<String?> email,
+      Value<bool> telegramLinked,
+      Value<int> rowid,
+    });
+
+class $$TeamMembersTableFilterComposer
+    extends Composer<_$AppDatabase, $TeamMembersTable> {
+  $$TeamMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get telegramLinked => $composableBuilder(
+    column: $table.telegramLinked,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TeamMembersTableOrderingComposer
+    extends Composer<_$AppDatabase, $TeamMembersTable> {
+  $$TeamMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get telegramLinked => $composableBuilder(
+    column: $table.telegramLinked,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TeamMembersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TeamMembersTable> {
+  $$TeamMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get teamId =>
+      $composableBuilder(column: $table.teamId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<bool> get telegramLinked => $composableBuilder(
+    column: $table.telegramLinked,
+    builder: (column) => column,
+  );
+}
+
+class $$TeamMembersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TeamMembersTable,
+          TeamMemberRow,
+          $$TeamMembersTableFilterComposer,
+          $$TeamMembersTableOrderingComposer,
+          $$TeamMembersTableAnnotationComposer,
+          $$TeamMembersTableCreateCompanionBuilder,
+          $$TeamMembersTableUpdateCompanionBuilder,
+          (
+            TeamMemberRow,
+            BaseReferences<_$AppDatabase, $TeamMembersTable, TeamMemberRow>,
+          ),
+          TeamMemberRow,
+          PrefetchHooks Function()
+        > {
+  $$TeamMembersTableTableManager(_$AppDatabase db, $TeamMembersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TeamMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TeamMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TeamMembersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> teamId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<bool> telegramLinked = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TeamMembersCompanion(
+                id: id,
+                teamId: teamId,
+                name: name,
+                role: role,
+                email: email,
+                telegramLinked: telegramLinked,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String teamId,
+                required String name,
+                required String role,
+                Value<String?> email = const Value.absent(),
+                Value<bool> telegramLinked = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TeamMembersCompanion.insert(
+                id: id,
+                teamId: teamId,
+                name: name,
+                role: role,
+                email: email,
+                telegramLinked: telegramLinked,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TeamMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TeamMembersTable,
+      TeamMemberRow,
+      $$TeamMembersTableFilterComposer,
+      $$TeamMembersTableOrderingComposer,
+      $$TeamMembersTableAnnotationComposer,
+      $$TeamMembersTableCreateCompanionBuilder,
+      $$TeamMembersTableUpdateCompanionBuilder,
+      (
+        TeamMemberRow,
+        BaseReferences<_$AppDatabase, $TeamMembersTable, TeamMemberRow>,
+      ),
+      TeamMemberRow,
+      PrefetchHooks Function()
+    >;
+typedef $$AssignmentsTableCreateCompanionBuilder =
+    AssignmentsCompanion Function({
+      required String id,
+      required String teamId,
+      required String assigneeId,
+      required String assigneeName,
+      required String creatorName,
+      required String title,
+      Value<String?> notes,
+      required String dueDate,
+      Value<int?> dueMinute,
+      Value<int> durationMin,
+      Value<String> priority,
+      required String status,
+      Value<String?> note,
+      Value<DateTime?> completedAt,
+      required DateTime updatedAt,
+      Value<String?> localTaskId,
+      Value<String?> pendingStatus,
+      Value<String?> pendingNote,
+      Value<int> rowid,
+    });
+typedef $$AssignmentsTableUpdateCompanionBuilder =
+    AssignmentsCompanion Function({
+      Value<String> id,
+      Value<String> teamId,
+      Value<String> assigneeId,
+      Value<String> assigneeName,
+      Value<String> creatorName,
+      Value<String> title,
+      Value<String?> notes,
+      Value<String> dueDate,
+      Value<int?> dueMinute,
+      Value<int> durationMin,
+      Value<String> priority,
+      Value<String> status,
+      Value<String?> note,
+      Value<DateTime?> completedAt,
+      Value<DateTime> updatedAt,
+      Value<String?> localTaskId,
+      Value<String?> pendingStatus,
+      Value<String?> pendingNote,
+      Value<int> rowid,
+    });
+
+class $$AssignmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $AssignmentsTable> {
+  $$AssignmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assigneeId => $composableBuilder(
+    column: $table.assigneeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assigneeName => $composableBuilder(
+    column: $table.assigneeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get creatorName => $composableBuilder(
+    column: $table.creatorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueMinute => $composableBuilder(
+    column: $table.dueMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMin => $composableBuilder(
+    column: $table.durationMin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localTaskId => $composableBuilder(
+    column: $table.localTaskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pendingStatus => $composableBuilder(
+    column: $table.pendingStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pendingNote => $composableBuilder(
+    column: $table.pendingNote,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AssignmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AssignmentsTable> {
+  $$AssignmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assigneeId => $composableBuilder(
+    column: $table.assigneeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assigneeName => $composableBuilder(
+    column: $table.assigneeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get creatorName => $composableBuilder(
+    column: $table.creatorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueMinute => $composableBuilder(
+    column: $table.dueMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMin => $composableBuilder(
+    column: $table.durationMin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localTaskId => $composableBuilder(
+    column: $table.localTaskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pendingStatus => $composableBuilder(
+    column: $table.pendingStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pendingNote => $composableBuilder(
+    column: $table.pendingNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AssignmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AssignmentsTable> {
+  $$AssignmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get teamId =>
+      $composableBuilder(column: $table.teamId, builder: (column) => column);
+
+  GeneratedColumn<String> get assigneeId => $composableBuilder(
+    column: $table.assigneeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get assigneeName => $composableBuilder(
+    column: $table.assigneeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get creatorName => $composableBuilder(
+    column: $table.creatorName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<int> get dueMinute =>
+      $composableBuilder(column: $table.dueMinute, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMin => $composableBuilder(
+    column: $table.durationMin,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get localTaskId => $composableBuilder(
+    column: $table.localTaskId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pendingStatus => $composableBuilder(
+    column: $table.pendingStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pendingNote => $composableBuilder(
+    column: $table.pendingNote,
+    builder: (column) => column,
+  );
+}
+
+class $$AssignmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AssignmentsTable,
+          AssignmentRow,
+          $$AssignmentsTableFilterComposer,
+          $$AssignmentsTableOrderingComposer,
+          $$AssignmentsTableAnnotationComposer,
+          $$AssignmentsTableCreateCompanionBuilder,
+          $$AssignmentsTableUpdateCompanionBuilder,
+          (
+            AssignmentRow,
+            BaseReferences<_$AppDatabase, $AssignmentsTable, AssignmentRow>,
+          ),
+          AssignmentRow,
+          PrefetchHooks Function()
+        > {
+  $$AssignmentsTableTableManager(_$AppDatabase db, $AssignmentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AssignmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AssignmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AssignmentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> teamId = const Value.absent(),
+                Value<String> assigneeId = const Value.absent(),
+                Value<String> assigneeName = const Value.absent(),
+                Value<String> creatorName = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> dueDate = const Value.absent(),
+                Value<int?> dueMinute = const Value.absent(),
+                Value<int> durationMin = const Value.absent(),
+                Value<String> priority = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> localTaskId = const Value.absent(),
+                Value<String?> pendingStatus = const Value.absent(),
+                Value<String?> pendingNote = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AssignmentsCompanion(
+                id: id,
+                teamId: teamId,
+                assigneeId: assigneeId,
+                assigneeName: assigneeName,
+                creatorName: creatorName,
+                title: title,
+                notes: notes,
+                dueDate: dueDate,
+                dueMinute: dueMinute,
+                durationMin: durationMin,
+                priority: priority,
+                status: status,
+                note: note,
+                completedAt: completedAt,
+                updatedAt: updatedAt,
+                localTaskId: localTaskId,
+                pendingStatus: pendingStatus,
+                pendingNote: pendingNote,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String teamId,
+                required String assigneeId,
+                required String assigneeName,
+                required String creatorName,
+                required String title,
+                Value<String?> notes = const Value.absent(),
+                required String dueDate,
+                Value<int?> dueMinute = const Value.absent(),
+                Value<int> durationMin = const Value.absent(),
+                Value<String> priority = const Value.absent(),
+                required String status,
+                Value<String?> note = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
+                required DateTime updatedAt,
+                Value<String?> localTaskId = const Value.absent(),
+                Value<String?> pendingStatus = const Value.absent(),
+                Value<String?> pendingNote = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AssignmentsCompanion.insert(
+                id: id,
+                teamId: teamId,
+                assigneeId: assigneeId,
+                assigneeName: assigneeName,
+                creatorName: creatorName,
+                title: title,
+                notes: notes,
+                dueDate: dueDate,
+                dueMinute: dueMinute,
+                durationMin: durationMin,
+                priority: priority,
+                status: status,
+                note: note,
+                completedAt: completedAt,
+                updatedAt: updatedAt,
+                localTaskId: localTaskId,
+                pendingStatus: pendingStatus,
+                pendingNote: pendingNote,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AssignmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AssignmentsTable,
+      AssignmentRow,
+      $$AssignmentsTableFilterComposer,
+      $$AssignmentsTableOrderingComposer,
+      $$AssignmentsTableAnnotationComposer,
+      $$AssignmentsTableCreateCompanionBuilder,
+      $$AssignmentsTableUpdateCompanionBuilder,
+      (
+        AssignmentRow,
+        BaseReferences<_$AppDatabase, $AssignmentsTable, AssignmentRow>,
+      ),
+      AssignmentRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11961,4 +17195,16 @@ class $AppDatabaseManager {
       $$RoutineItemsTableTableManager(_db, _db.routineItems);
   $$SyncStateTableTableManager get syncState =>
       $$SyncStateTableTableManager(_db, _db.syncState);
+  $$CaregiverContactsTableTableManager get caregiverContacts =>
+      $$CaregiverContactsTableTableManager(_db, _db.caregiverContacts);
+  $$CaregiverAlertsTableTableManager get caregiverAlerts =>
+      $$CaregiverAlertsTableTableManager(_db, _db.caregiverAlerts);
+  $$LocalPrefsTableTableManager get localPrefs =>
+      $$LocalPrefsTableTableManager(_db, _db.localPrefs);
+  $$TeamsTableTableManager get teams =>
+      $$TeamsTableTableManager(_db, _db.teams);
+  $$TeamMembersTableTableManager get teamMembers =>
+      $$TeamMembersTableTableManager(_db, _db.teamMembers);
+  $$AssignmentsTableTableManager get assignments =>
+      $$AssignmentsTableTableManager(_db, _db.assignments);
 }

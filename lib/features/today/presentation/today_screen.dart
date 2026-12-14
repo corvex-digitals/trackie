@@ -12,9 +12,11 @@ import '../../../core/utils/date_display.dart';
 import '../../../core/utils/ethiopian_calendar.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../observances/presentation/observance_strip.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/scheduling.dart';
 import '../../tasks/presentation/occurrence_sheet.dart';
+import '../../tasks/presentation/quick_add_sheet.dart';
 import '../../tasks/presentation/task_editor_screen.dart';
 import 'day_timeline.dart';
 
@@ -78,11 +80,24 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final done = tracked.where((i) => i.status == OccurrenceStatus.done).length;
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'today-fab',
-        tooltip: l.newTask,
-        onPressed: () => TaskEditorScreen.open(context, initialDate: day),
-        child: const Icon(Icons.add_rounded, size: 28),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'today-quick-add',
+            tooltip: l.quickAddTitle,
+            onPressed: () => QuickAddSheet.show(context, day: day),
+            child: const Icon(Icons.bolt_rounded),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton(
+            heroTag: 'today-fab',
+            tooltip: l.newTask,
+            onPressed: () => TaskEditorScreen.open(context, initialDate: day),
+            child: const Icon(Icons.add_rounded, size: 28),
+          ),
+        ],
       ),
       body: SafeArea(
         bottom: false,
@@ -118,6 +133,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               },
               onSelect: (d) => _select(d, today),
             ),
+            ObservanceStrip(day: day),
             const SizedBox(height: 8),
             Expanded(
               child: switch (occurrences) {

@@ -159,10 +159,11 @@ void main() {
     await tester.pumpWidget(host(const TodayScreen()));
     await settle(tester);
 
-    // Look inside the timeline only: before 9:00 the "next up" card also
-    // shows Standup, which would make this test depend on the time of day.
+    // Look at task cards only: before 9:00 the "next up" card (shown at the
+    // top of the timeline's list) also shows Standup, which would make this
+    // test depend on the time of day.
     Finder inTimeline(String text) => find.descendant(
-        of: find.byType(DayTimeline),
+        of: find.byType(OccurrenceCard),
         matching: find.textContaining(text, findRichText: true));
     expect(inTimeline('Standup'), findsOneWidget);
     expect(find.textContaining('Tomorrow only', findRichText: true), findsNothing);

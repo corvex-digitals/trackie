@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/providers.dart';
+import '../../../app/ui/time_picker.dart';
 import '../../../app/ui/widgets.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../core/utils/local_date.dart';
@@ -11,6 +12,7 @@ import '../data/task_repository.dart';
 import '../domain/recurrence.dart';
 import '../domain/scheduling.dart';
 import '../domain/task_draft.dart';
+import 'rule_label.dart';
 
 enum _Repeat { none, daily, weekdays, weekly, monthly, custom }
 
@@ -19,19 +21,25 @@ enum _Scope { single, series }
 /// Full-screen task editor (FR-03, FR-04, FR-05, FR-07, FR-19). Opened
 /// from the + button (new task) or from an occurrence (edit).
 class TaskEditorScreen extends ConsumerStatefulWidget {
-  const TaskEditorScreen({super.key, this.existing, this.initialDate});
+  const TaskEditorScreen(
+      {super.key, this.existing, this.initialDate, this.prefill});
 
   final OccurrenceView? existing;
+
+  /// Values for a new task, e.g. from quick add.
+  final TaskDraft? prefill;
 
   /// Date for a new task (e.g. the day open in the calendar); default today.
   final LocalDate? initialDate;
 
   static Future<void> open(BuildContext context,
-          {OccurrenceView? existing, LocalDate? initialDate}) =>
+          {OccurrenceView? existing,
+          LocalDate? initialDate,
+          TaskDraft? prefill}) =>
       Navigator.of(context).push(MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) =>
-            TaskEditorScreen(existing: existing, initialDate: initialDate),
+        builder: (_) => TaskEditorScreen(
+            existing: existing, initialDate: initialDate, prefill: prefill),
       ));
 
   @override
@@ -53,12 +61,13 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   _Repeat _repeat = _Repeat.none;
   RecurrenceRule? _originalRule;
   Set<int> _reminders = {10};
+  bool _caregiverAlert = false;
   bool _loading = false;
   bool _saving = false;
 
   tz.Location get _location => ref.read(locationProvider);
   bool get _isEdit => widget.existing != null;
-  bool get _wasRecurring => _originalRule != null;
+  bool get _wasRecurring => _isEdit && _originalRule != null;
 
   /// A projected (future, not yet stored) occurrence can only be changed
   /// through its series.
@@ -75,6 +84,21 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       _startMinute = ((now.hour + 1) % 24) * 60;
       final defaultOffset = ref.read(userProvider).value?.defaultReminderOffset;
       if (defaultOffset != null) _reminders = {defaultOffset};
+      final prefill = widget.prefill;
+      if (prefill != null) {
+        _title.text = prefill.title;
+        _notes.text = prefill.notes ?? '';
+        _date = prefill.startDate;
+        _startMinute = prefill.startMinute;
+        _duration = prefill.durationMin;
+        _priority = prefill.priority;
+        _categoryId = prefill.categoryId;
+        // Rules the presets cannot express are kept as "custom".
+        _originalRule = prefill.rule;
+        _repeat = _presetOf(prefill.rule);
+        _reminders = prefill.reminderOffsets.toSet();
+        _caregiverAlert = prefill.caregiverAlert;
+      }
       return;
     }
 
@@ -89,6 +113,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         .inMinutes;
     _priority = Priority.values.byName(task.priority);
     _categoryId = task.categoryId;
+    _caregiverAlert = task.caregiverAlert;
     _loading = true;
     _loadSeries(task.id);
   }
@@ -197,6 +222,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           rule: _ruleFromPreset(),
           reminderOffsets: _reminders.toList()..sort(),
           categoryId: _categoryId,
+          caregiverAlert: _caregiverAlert,
         );
         if (existing == null) {
           await repo.createTask(draft);
@@ -234,13 +260,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: _startMinute ~/ 60, minute: _startMinute % 60),
-    );
-    if (picked != null) {
-      setState(() => _startMinute = picked.hour * 60 + picked.minute);
-    }
+    final picked = await pickMinuteOfDay(context, _startMinute);
+    if (picked != null) setState(() => _startMinute = picked);
   }
 
   @override
@@ -252,6 +273,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     final durations = {..._durations, _duration}.toList()..sort();
     final reminderOptions =
         {...SchedulingPolicy.reminderChoices, ..._reminders}.toList()..sort();
+    final caregivers = ref.watch(caregiverContactsProvider).value ?? const [];
 
     Widget chips(List<Widget> children) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -393,7 +415,12 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                               : Icon(Icons.repeat_rounded,
                                   size: 18,
                                   color: r == _repeat ? scheme.surface : scheme.onSurfaceVariant),
-                          label: _repeatLabel(l, r),
+                          label: r == _Repeat.custom
+                              ? describeRule(
+                                  l,
+                                  Localizations.localeOf(context).languageCode,
+                                  _originalRule)
+                              : _repeatLabel(l, r),
                           selected: r == _repeat,
                           onTap: () => setState(() => _repeat = r),
                         ),
@@ -450,6 +477,19 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                       ],
                     ),
                   ),
+                  if (caregivers.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                      secondary: Icon(Icons.family_restroom_rounded,
+                          color: scheme.primary),
+                      title: Text(l.caregiverTaskToggle),
+                      subtitle: Text(l.caregiverTaskToggleBody(
+                          caregivers.map((c) => c.name).join(', '))),
+                      value: _caregiverAlert,
+                      onChanged: (v) => setState(() => _caregiverAlert = v),
+                    ),
+                  ],
                 ],
               ),
             ),
