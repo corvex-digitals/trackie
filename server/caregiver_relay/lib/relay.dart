@@ -14,6 +14,7 @@ export 'photos.dart';
 
 part 'src/accounts.dart';
 part 'src/orgs.dart';
+part 'src/tasks.dart';
 
 // ---------------------------------------------------------------- Telegram
 
@@ -94,7 +95,8 @@ class RelayStore {
   Map<String, dynamic> sentAlerts = {}; // alertId → sentAt
   Map<String, dynamic> orgs = {}; // id → {name, profile…, logo?, plan, inviteCode, seq, createdAt}
   Map<String, dynamic> members = {}; // id → {orgId, deviceId, name, role, chatId, linkCode, …}
-  Map<String, dynamic> assignments = {}; // id → {orgId, assigneeId, title, status, seq, …}
+  Map<String, dynamic> tasks = {}; // id → {orgId, title, needed, cancelled, seq, …}: the pool
+  Map<String, dynamic> assignments = {}; // id → {orgId, taskId, assigneeId, title, status, seq, …}
   List<dynamic> audit = []; // [{n, orgId, at, actorId, actorName, action, target, summary}]
   int auditSeq = 0;
   int telegramOffset = 0;
@@ -113,6 +115,7 @@ class RelayStore {
       store.audit = (json['audit'] as List?) ?? [];
       store.auditSeq = json['auditSeq'] as int? ?? 0;
       store.members = (json['members'] as Map?)?.cast<String, dynamic>() ?? {};
+      store.tasks = (json['tasks'] as Map?)?.cast<String, dynamic>() ?? {};
       store.assignments = (json['assignments'] as Map?)?.cast<String, dynamic>() ?? {};
       store.telegramOffset = json['telegramOffset'] as int? ?? 0;
       store._migrate();
@@ -125,7 +128,8 @@ class RelayStore {
   /// * teams became organizations (`teamId` → `orgId`);
   /// * a team's managers: the first to join became the owner, the others
   ///   admins;
-  /// * a member's "done" was final; it is now an approved task.
+  /// * a member's "done" was final; it is now an approved task;
+  /// * every assignment belongs to a task in the pool.
   void _migrate() {
     for (final m in [...members.values, ...assignments.values].cast<Map>()) {
       if (m.containsKey('teamId')) m['orgId'] = m.remove('teamId');
@@ -152,6 +156,26 @@ class RelayStore {
         a['approvedAt'] ??= a['completedAt'];
       }
     }
+    for (final e in assignments.entries) {
+      final a = e.value as Map;
+      if (a['taskId'] != null) continue;
+      final taskId = 'a-${e.key}';
+      a['taskId'] = taskId;
+      tasks[taskId] = <String, Object?>{
+        'orgId': a['orgId'],
+        for (final k in const ['title', 'notes', 'dueDate', 'dueMinute', 'durationMin',
+            'priority', 'creatorId', 'creatorName', 'createdAt', 'updatedAt', 'seq'])
+          k: a[k],
+        'checklist': [
+          for (final step in (a['checklist'] as List? ?? const []).cast<Map>())
+            {'id': step['id'], 'text': step['text']},
+        ],
+        'department': null,
+        'needed': 1,
+        'cancelled': false,
+        'everAssigned': true,
+      };
+    }
   }
 
   Future<void>? _pending;
@@ -172,6 +196,7 @@ class RelayStore {
         'audit': audit,
         'auditSeq': auditSeq,
         'members': members,
+        'tasks': tasks,
         'assignments': assignments,
         'telegramOffset': telegramOffset,
       }), flush: true);
@@ -657,6 +682,7 @@ class Relay {
     _expirePairings();
     _pruneAlerts();
     _pruneAssignments();
+    _pruneTasks();
     _pruneAudit();
     _pruneSessions();
     await _store.save();

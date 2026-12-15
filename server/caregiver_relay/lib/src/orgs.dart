@@ -51,9 +51,11 @@ part of '../relay.dart';
 /// * `GET /v1/orgs/O/audit?before=N&limit=50` (admin) → `{entries, next}`,
 ///   newest first
 /// * `POST /v1/orgs/O/telegram` → `{link}` for updates on Telegram
+/// * `…/tasks`: the task pool, see `tasks.dart` (admin)
 /// * `POST /v1/orgs/O/assignments {assigneeId | assigneeIds, title, notes,
 ///   dueDate, dueMinute, durationMin, priority, checklist: [text]}` (admin)
-///   → the assignment, or `{assignments}` when `assigneeIds` was given
+///   → the assignment, or `{assignments}` when `assigneeIds` was given; it
+///   is added to the task pool too
 /// * `PATCH /v1/orgs/O/assignments/A {title?, notes?, dueDate?, dueMinute?,
 ///   durationMin?, priority?, checklist?: [{id?, text}]}` (admin); steps
 ///   that keep their id keep their tick
@@ -167,6 +169,12 @@ extension OrgsApi on Relay {
         if (memberId != meId) _requireAdmin(isAdmin);
         await _removeMember(orgId, org, memberId, meId, me);
         return null;
+      case ['tasks', ...final path]:
+        if (!isAdmin) {
+          await Relay._drain(request);
+          _requireAdmin(isAdmin);
+        }
+        return _routeTasks(request, orgId, org, meId, me, path);
       case ['audit'] when method == 'GET':
         _requireAdmin(isAdmin);
         await Relay._drain(request);
@@ -517,6 +525,7 @@ extension OrgsApi on Relay {
         if (a['orgId'] == orgId) a,
     ];
     _store.assignments.removeWhere((_, a) => (a as Map)['orgId'] == orgId);
+    _store.tasks.removeWhere((_, t) => (t as Map)['orgId'] == orgId);
     _store.audit.removeWhere((e) => (e as Map)['orgId'] == orgId);
     await _store.save();
     final logo = org['logo'] as Map?;
@@ -562,6 +571,8 @@ extension OrgsApi on Relay {
 
   // ------------------------------------------------------------ assignments
 
+  /// Gives new work straight to people. It is added to the task pool as
+  /// well (see `tasks.dart`), so the pool lists all the organization's work.
   Future<Map<String, Object?>> _createAssignments(String orgId, Map org,
       String meId, Map me, Map<String, Object?> body) async {
     final single = body['assigneeIds'] == null;
@@ -573,17 +584,10 @@ extension OrgsApi on Relay {
       if (ids is! List || ids.isEmpty || ids.any((i) => i is! String)) {
         throw const _HttpError(400, 'assigneeIds must be a list of member ids');
       }
-      assigneeIds = ids.cast<String>().toSet().toList();
+      assigneeIds = ids.cast<String>();
     }
-    final assignees = <(String, Map)>[];
-    for (final id in assigneeIds) {
-      final m = _store.members[id] as Map?;
-      if (m == null || m['orgId'] != orgId) {
-        throw const _HttpError(400, 'Unknown assignee');
-      }
-      assignees.add((id, m));
-    }
-
+    final assignees = _members(orgId, assigneeIds);
+    final fields = _taskFields(body, pool: false)..['needed'] = assignees.length;
     final now = _clock();
     final recent = (_assignCounts[orgId] ?? [])
       ..removeWhere((t) => now.difference(t) > const Duration(days: 1));
@@ -591,68 +595,14 @@ extension OrgsApi on Relay {
       throw const _HttpError(429, 'Too many assignments today');
     }
 
-    final title = Relay._string(body, 'title', 200);
-    final dueDate = _dueDate(body['dueDate']);
-    final dueMinute = _dueMinute(body['dueMinute']);
-    final duration = _duration(body['durationMin'] ?? 30);
-    final priority = _priority(body['priority'] ?? 'normal');
-    final notes = _optionalText(body['notes'], 1000);
-    final steps = _checklistTexts(body['checklist']);
-
-    _assignCounts[orgId] = recent..addAll([for (final _ in assignees) now]);
-    final at = now.toUtc().toIso8601String();
-    final created = <(String, Map<String, Object?>, Map)>[];
-    for (final (assigneeId, assignee) in assignees) {
-      final assignment = <String, Object?>{
-        'orgId': orgId,
-        'assigneeId': assigneeId,
-        'assigneeName': assignee['name'],
-        'department': assignee['department'],
-        'creatorId': meId,
-        'creatorName': me['name'],
-        'title': title,
-        'notes': notes,
-        'dueDate': dueDate,
-        'dueMinute': dueMinute,
-        'durationMin': duration,
-        'priority': priority,
-        'checklist': [
-          for (final text in steps)
-            <String, Object?>{'id': _token(6), 'text': text, 'done': false},
-        ],
-        'status': 'assigned',
-        'note': null,
-        'report': null,
-        'photos': <Object?>[],
-        'reviewNote': null,
-        'reviewerName': null,
-        'createdAt': at,
-        'updatedAt': at,
-        'startedAt': null,
-        'submittedAt': null,
-        'reviewedAt': null,
-        'approvedAt': null,
-        'seq': _bump(org),
-      };
-      final id = _token(12);
-      _store.assignments[id] = assignment;
-      created.add((id, assignment, assignee));
-    }
-    _audit(orgId, meId, me, 'task.created',
-        target: created.length == 1 ? created.single.$1 : null,
-        summary: '“$title” → ${[for (final (_, _, m) in created) m['name']].join(', ')}');
-    _pruneAssignments();
+    final (taskId, task) = _newTask(orgId, org, fields, meId, me);
+    final created = _giveTask(orgId, org, taskId, task, assignees, meId, me,
+        dueDate: fields['dueDate'] as String, dueMinute: fields['dueMinute'] as int?);
+    _audit(orgId, meId, me, 'task.assigned', target: taskId,
+        summary: '“${task['title']}” → '
+            '${[for (final (_, _, m) in created) m['name']].join(', ')}');
     await _store.save();
-
-    for (final (_, assignment, assignee) in created) {
-      final chat = assignee['chatId'] as int?;
-      if (chat != null) {
-        await _safeSend(
-            chat,
-            Messages.teamAssigned(
-                _lang(assignee), me['name'] as String, title, _due(assignment)));
-      }
-    }
+    await _tellAssigned(created, me);
     if (single) return _assignmentJson(created.single.$1, created.single.$2);
     return {
       'assignments': [for (final (id, a, _) in created) _assignmentJson(id, a)],
@@ -697,7 +647,7 @@ extension OrgsApi on Relay {
     a.addAll(changes);
     a['updatedAt'] = _clock().toUtc().toIso8601String();
     a['seq'] = _bump(org);
-    _audit(orgId, meId, me, 'task.edited', target: assignmentId,
+    _audit(orgId, meId, me, 'assignment.edited', target: assignmentId,
         summary: '“${a['title']}” (${changes.keys.join(', ')})');
     await _store.save();
     return _assignmentJson(assignmentId, a);
@@ -748,6 +698,17 @@ extension OrgsApi on Relay {
           400, status == 'submitted' ? 'Write a short report' : 'Say what to fix',
           code: 'note_required');
     }
+    if (status == 'assigned' && previous != 'assigned' && a['taskId'] is String) {
+      final taskId = a['taskId'] as String;
+      if ((_store.tasks[taskId] as Map?)?['cancelled'] == true) {
+        throw const _HttpError(409, 'This task was cancelled', code: 'task_cancelled');
+      }
+      // Reopening must not give someone a second copy of the same task.
+      if (_linked(taskId).any((o) =>
+          !identical(o, a) && o['assigneeId'] == a['assigneeId'] && TasksApi._active(o))) {
+        throw const _HttpError(409, 'They already have this task', code: 'already_assigned');
+      }
+    }
     final noteField = switch (status) {
       'submitted' => 'report',
       'approved' || 'returned' => 'reviewNote',
@@ -778,7 +739,7 @@ extension OrgsApi on Relay {
     a['updatedAt'] = now;
     a['seq'] = _bump(org);
     if (previous != status) {
-      _audit(orgId, meId, me, 'task.$status', target: assignmentId,
+      _audit(orgId, meId, me, 'assignment.$status', target: assignmentId,
           summary: '“${a['title']}” (${a['assigneeName']})');
     }
     await _store.save();
@@ -1184,7 +1145,7 @@ extension OrgsApi on Relay {
   static Map<String, Object?> _assignmentJson(String id, Map a) => {
         'id': id,
         for (final key in const [
-          'orgId', 'assigneeId', 'assigneeName', 'department', 'creatorName', //
+          'orgId', 'taskId', 'assigneeId', 'assigneeName', 'department', 'creatorName', //
           'title', 'notes', 'dueDate', 'dueMinute', 'durationMin', 'priority',
           'status', 'note', 'report', 'reviewNote', 'reviewerName',
           'createdAt', 'updatedAt', 'startedAt', 'submittedAt', 'reviewedAt',

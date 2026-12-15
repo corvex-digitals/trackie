@@ -16,6 +16,10 @@ A small self-hosted server with two jobs:
   else) and members. A member works on a task (checklist steps, up to 4
   proof photos), then submits it with a short report; an admin approves it
   or sends it back with a reason. Only approved tasks count as complete.
+  Admins keep a **task pool** (`lib/src/tasks.dart`): they list the work
+  first (a task may need several people and have no date yet), then assign
+  people; each person gets their own copy, and the task is done when
+  everyone's work is approved.
   Members can have a department, and admins can add people by email before
   they install the app (they join on first sign-in). Admin actions go to
   an audit log. Phones pull changes and push theirs; people who link

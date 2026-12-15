@@ -595,14 +595,14 @@ void main() {
     final entries = (page['entries'] as List).cast<Map>();
     expect(entries.map((e) => (e['action'], e['actorName'])), [
       ('org.updated', 'Almaz'),
-      ('task.approved', 'Almaz'),
-      ('task.submitted', 'Abebe'),
+      ('assignment.approved', 'Almaz'),
+      ('assignment.submitted', 'Abebe'),
     ]);
     expect(entries[1]['summary'], '“Prepare the report” (Abebe)');
     final (_, rest) = await call('GET', 'v1/orgs/$orgId/audit?before=${page['next']}',
         auth: boss);
     expect((rest['entries'] as List).map((e) => e['action']),
-        ['task.created', 'member.joined', 'org.created']);
+        ['task.assigned', 'member.joined', 'org.created']);
     expect(rest['next'], isNull);
   });
 
@@ -692,6 +692,172 @@ void main() {
     await r.housekeeping();
     expect(store.devices.values.where((d) => (d as Map)['web'] == true), isEmpty);
     await s.close(force: true);
+  });
+
+  // -------------------------------------------------------------- task pool
+
+  test('task pool: list the work, then assign people; state follows their work',
+      () async {
+    final (orgId, boss, worker, memberId) = await org();
+    final sara = await device();
+    final (_, joined) = await call('POST', 'v1/orgs/join',
+        body: {'code': await _code(call, orgId, boss), 'displayName': 'Sara'}, auth: sara);
+    final saraId = joined['me']['id'] as String;
+
+    // Members cannot see or change the pool.
+    expect((await call('GET', 'v1/orgs/$orgId/tasks', auth: worker)).$1, 403);
+    expect((await call('POST', 'v1/orgs/$orgId/tasks', body: {'title': 'x'}, auth: worker)).$1,
+        403);
+
+    final (s, task) = await call('POST', 'v1/orgs/$orgId/tasks',
+        body: {
+          'title': 'Decorate the hall',
+          'department': 'Decor',
+          'needed': 2,
+          'checklist': ['Flowers', 'Banners'],
+        },
+        auth: boss);
+    expect(s, 200, reason: '$task');
+    expect((task['state'], task['dueDate'], task['assignedCount']), ('unassigned', null, 0));
+    final taskId = task['id'] as String;
+    final (_, before) = await call('GET', 'v1/orgs/$orgId/assignments', auth: worker);
+    expect(before['assignments'], isEmpty); // nobody has it yet
+
+    // No date yet, so assigning needs one.
+    final (s1, j1) = await call('POST', 'v1/orgs/$orgId/tasks/$taskId/assign',
+        body: {'memberIds': [memberId]}, auth: boss);
+    expect((s1, j1['code']), (400, 'due_date_required'));
+    final (s2, r) = await call('POST', 'v1/orgs/$orgId/tasks/$taskId/assign',
+        body: {'memberIds': [memberId], 'dueDate': '2027-03-07', 'dueMinute': 9 * 60},
+        auth: boss);
+    expect(s2, 200);
+    expect((r['task']['state'], r['task']['assignedCount']), ('assigned', 1));
+    final abebeCopy = (r['assignments'] as List).single as Map;
+    expect((abebeCopy['taskId'], abebeCopy['title'], abebeCopy['dueDate']),
+        (taskId, 'Decorate the hall', '2027-03-07'));
+    expect((abebeCopy['checklist'] as List).map((i) => i['text']), ['Flowers', 'Banners']);
+
+    // Assigning the same person again is skipped.
+    final (_, again) = await call('POST', 'v1/orgs/$orgId/tasks/$taskId/assign',
+        body: {'memberIds': [memberId, saraId], 'dueDate': '2027-03-07'}, auth: boss);
+    expect((again['skipped'] as List).single['reason'], 'already_assigned');
+    final saraCopy = (again['assignments'] as List).single as Map;
+    expect(saraCopy['assigneeName'], 'Sara');
+
+    // Editing the task reaches both copies and keeps their ticks.
+    final steps = (abebeCopy['checklist'] as List).cast<Map>();
+    await call('POST',
+        'v1/orgs/$orgId/assignments/${abebeCopy['id']}/checklist/${steps[0]['id']}',
+        body: {'done': true}, auth: worker);
+    final (s3, edited) = await call('PATCH', 'v1/orgs/$orgId/tasks/$taskId',
+        body: {
+          'title': 'Decorate the main hall',
+          'dueDate': '2027-03-06',
+          'checklist': [
+            {'id': steps[0]['id'], 'text': 'Flowers'},
+            {'text': 'Balloons'},
+          ],
+        },
+        auth: boss);
+    expect(s3, 200);
+    expect(edited['title'], 'Decorate the main hall');
+    final (_, mine) = await call('GET', 'v1/orgs/$orgId/assignments', auth: worker);
+    final copy = (mine['assignments'] as List).single as Map;
+    expect((copy['title'], copy['dueDate'], copy['dueMinute']),
+        ('Decorate the main hall', '2027-03-06', 9 * 60));
+    expect((copy['checklist'] as List).map((i) => (i['text'], i['done'])),
+        [('Flowers', true), ('Balloons', false)]);
+
+    // Both submit; the task is done once both are approved.
+    for (final (auth, id) in [(worker, abebeCopy['id']), (sara, saraCopy['id'])]) {
+      await setStatus(orgId, id, auth, 'submitted', 'Done');
+    }
+    await setStatus(orgId, abebeCopy['id'], boss, 'approved');
+    final (_, list1) = await call('GET', 'v1/orgs/$orgId/tasks', auth: boss);
+    Map pooled(Map list) =>
+        (list['tasks'] as List).cast<Map>().singleWhere((t) => t['id'] == taskId);
+    expect((pooled(list1)['state'], pooled(list1)['approvedCount']), ('assigned', 1));
+    final seq = list1['seq'] as int;
+    await setStatus(orgId, saraCopy['id'], boss, 'approved');
+
+    // A change to someone's work brings the task back in the next sync.
+    final (_, list2) = await call('GET', 'v1/orgs/$orgId/tasks?since=$seq', auth: boss);
+    expect(pooled(list2)['state'], 'done');
+    expect((pooled(list2)['people'] as List).map((p) => (p['name'], p['status'])),
+        [('Abebe', 'approved'), ('Sara', 'approved')]);
+  });
+
+  test('task pool: people who decline or leave free their place', () async {
+    final (orgId, boss, worker, memberId) = await org();
+    final (_, task) = await call('POST', 'v1/orgs/$orgId/tasks',
+        body: {'title': 'Sound check', 'dueDate': '2027-03-08'}, auth: boss);
+    final (_, r) = await call('POST', 'v1/orgs/$orgId/tasks/${task['id']}/assign',
+        body: {'memberIds': [memberId]}, auth: boss);
+    final copy = (r['assignments'] as List).single as Map;
+    expect(copy['dueDate'], '2027-03-08'); // the task's own date
+    await setStatus(orgId, copy['id'], worker, 'declined', 'I am away');
+    final (_, list) = await call('GET', 'v1/orgs/$orgId/tasks', auth: boss);
+    final t = (list['tasks'] as List).single as Map;
+    expect((t['state'], t['assignedCount']), ('unassigned', 0));
+    expect((t['people'] as List).single['status'], 'declined');
+    // They can be given it again.
+    final (_, again) = await call('POST', 'v1/orgs/$orgId/tasks/${task['id']}/assign',
+        body: {'memberIds': [memberId]}, auth: boss);
+    expect((again['assignments'] as List), hasLength(1));
+    // Undoing the old decline now would give them the task twice.
+    final (s2, j2) = await setStatus(orgId, copy['id'], worker, 'assigned');
+    expect((s2, j2['code']), (409, 'already_assigned'));
+  });
+
+  test('task pool: cancelling a task cancels the unfinished copies only', () async {
+    final (orgId, boss, worker, memberId) = await org();
+    await linkTelegram(orgId, worker, 200);
+    final (_, made) = await call('POST', 'v1/orgs/$orgId/assignments',
+        body: {'assigneeId': memberId, 'title': 'Print invitations', 'dueDate': '2027-03-01'},
+        auth: boss);
+    // Direct assignment created a task in the pool.
+    final taskId = made['taskId'] as String;
+    final (_, list) = await call('GET', 'v1/orgs/$orgId/tasks', auth: boss);
+    expect((list['tasks'] as List).single['title'], 'Print invitations');
+
+    expect((await call('DELETE', 'v1/orgs/$orgId/tasks/$taskId', auth: boss)).$1, 204);
+    expect(telegram.sent.last.$2, contains('Print invitations'));
+    final (_, mine) = await call('GET', 'v1/orgs/$orgId/assignments', auth: worker);
+    expect((mine['assignments'] as List).single['status'], 'cancelled');
+    final (_, after) = await call('GET', 'v1/orgs/$orgId/tasks', auth: boss);
+    expect((after['tasks'] as List).single['state'], 'cancelled');
+    final (s, j) = await call('POST', 'v1/orgs/$orgId/tasks/$taskId/assign',
+        body: {'memberIds': [memberId]}, auth: boss);
+    expect((s, j['code']), (409, 'task_cancelled'));
+    final (s2, j2) = await setStatus(orgId, made['id'], boss, 'assigned');
+    expect((s2, j2['code']), (409, 'task_cancelled'));
+  });
+
+  test('task pool: many tasks at once, all or nothing', () async {
+    final (orgId, boss, _, _) = await org();
+    final (bad, j) = await call('POST', 'v1/orgs/$orgId/tasks',
+        body: {
+          'tasks': [
+            {'title': 'Venue'},
+            {'title': 'Catering', 'dueDate': '8 March'},
+          ],
+        },
+        auth: boss);
+    expect((bad, j['error']), (400, 'Task 2: dueDate must be YYYY-MM-DD'));
+    final (_, none) = await call('GET', 'v1/orgs/$orgId/tasks', auth: boss);
+    expect(none['tasks'], isEmpty);
+
+    final (s, r) = await call('POST', 'v1/orgs/$orgId/tasks',
+        body: {
+          'tasks': [
+            {'title': 'Venue', 'department': 'Logistics'},
+            {'title': 'Catering', 'dueDate': '2027-03-08', 'needed': 3},
+          ],
+        },
+        auth: boss);
+    expect(s, 200);
+    expect((r['tasks'] as List).map((t) => (t['title'], t['needed'])),
+        [('Venue', 1), ('Catering', 3)]);
   });
 
   test('status rules', () {
@@ -977,6 +1143,8 @@ void main() {
     expect((store.members['m1'] as Map)['orgId'], 't');
     final a = store.assignments['a'] as Map;
     expect((a['orgId'], a.containsKey('teamId')), ('t', false));
+    expect(a['taskId'], 'a-a');
+    expect((store.tasks['a-a'] as Map)['orgId'], 't');
     expect((a['status'], a['report'], a['note']), ('approved', 'Sent', null));
     expect(a['approvedAt'], '2026-12-01T10:00:00.000Z');
 
