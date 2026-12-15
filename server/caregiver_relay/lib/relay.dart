@@ -13,7 +13,7 @@ export 'mail.dart';
 export 'photos.dart';
 
 part 'src/accounts.dart';
-part 'src/teams.dart';
+part 'src/orgs.dart';
 
 // ---------------------------------------------------------------- Telegram
 
@@ -86,13 +86,17 @@ class RelayStore {
   RelayStore(this._file);
 
   final File? _file;
-  Map<String, dynamic> devices = {}; // id → {secretHash, createdAt, accountId?}
+  /// Phones (`id → {secretHash, createdAt, accountId?}`) and web console
+  /// sessions (the same plus `web: true, expiresAt`).
+  Map<String, dynamic> devices = {};
   Map<String, dynamic> accounts = {}; // id → {email, createdAt}
   Map<String, dynamic> contacts = {}; // id → {deviceId, name, code, chatId, createdAt}
   Map<String, dynamic> sentAlerts = {}; // alertId → sentAt
-  Map<String, dynamic> teams = {}; // id → {name, inviteCode, seq, createdAt}
-  Map<String, dynamic> members = {}; // id → {teamId, deviceId, name, role, chatId, linkCode, …}
-  Map<String, dynamic> assignments = {}; // id → {teamId, assigneeId, title, status, seq, …}
+  Map<String, dynamic> orgs = {}; // id → {name, profile…, logo?, plan, inviteCode, seq, createdAt}
+  Map<String, dynamic> members = {}; // id → {orgId, deviceId, name, role, chatId, linkCode, …}
+  Map<String, dynamic> assignments = {}; // id → {orgId, assigneeId, title, status, seq, …}
+  List<dynamic> audit = []; // [{n, orgId, at, actorId, actorName, action, target, summary}]
+  int auditSeq = 0;
   int telegramOffset = 0;
 
   static Future<RelayStore> open(File? file) async {
@@ -103,7 +107,11 @@ class RelayStore {
       store.accounts = (json['accounts'] as Map?)?.cast<String, dynamic>() ?? {};
       store.contacts = (json['contacts'] as Map?)?.cast<String, dynamic>() ?? {};
       store.sentAlerts = (json['sentAlerts'] as Map?)?.cast<String, dynamic>() ?? {};
-      store.teams = (json['teams'] as Map?)?.cast<String, dynamic>() ?? {};
+      store.orgs = (json['orgs'] as Map? ?? json['teams'] as Map?)
+              ?.cast<String, dynamic>() ??
+          {};
+      store.audit = (json['audit'] as List?) ?? [];
+      store.auditSeq = json['auditSeq'] as int? ?? 0;
       store.members = (json['members'] as Map?)?.cast<String, dynamic>() ?? {};
       store.assignments = (json['assignments'] as Map?)?.cast<String, dynamic>() ?? {};
       store.telegramOffset = json['telegramOffset'] as int? ?? 0;
@@ -112,9 +120,29 @@ class RelayStore {
     return store;
   }
 
-  /// Before Trackie Pro a member's "done" was final; it is now an approved
-  /// task. Runs on every load and does nothing once the data is converted.
+  /// Converts data from before Trackie Pro. Runs on every load and does
+  /// nothing once the data is converted:
+  /// * teams became organizations (`teamId` → `orgId`);
+  /// * a team's managers: the first to join became the owner, the others
+  ///   admins;
+  /// * a member's "done" was final; it is now an approved task.
   void _migrate() {
+    for (final m in [...members.values, ...assignments.values].cast<Map>()) {
+      if (m.containsKey('teamId')) m['orgId'] = m.remove('teamId');
+    }
+    final firstManager = <Object?, Map>{};
+    for (final m in members.values.cast<Map>()) {
+      if (m['role'] != 'manager') continue;
+      m['role'] = 'admin';
+      final first = firstManager[m['orgId']];
+      if (first == null ||
+          '${m['joinedAt']}'.compareTo('${first['joinedAt']}') < 0) {
+        firstManager[m['orgId']] = m;
+      }
+    }
+    for (final m in firstManager.values) {
+      m['role'] = 'owner';
+    }
     for (final a in assignments.values.cast<Map>()) {
       if (a['status'] == 'done') {
         a['status'] = 'approved';
@@ -140,7 +168,9 @@ class RelayStore {
         'accounts': accounts,
         'contacts': contacts,
         'sentAlerts': sentAlerts,
-        'teams': teams,
+        'orgs': orgs,
+        'audit': audit,
+        'auditSeq': auditSeq,
         'members': members,
         'assignments': assignments,
         'telegramOffset': telegramOffset,
@@ -161,11 +191,13 @@ class RelayConfig {
     this.maxAlertsPerDevicePerDay = 100,
     this.maxRegistrationsPerIpPerHour = 10,
     this.pairingLifetime = const Duration(days: 7),
-    this.maxMembersPerTeam = 200,
-    this.maxAssignmentsPerTeamPerDay = 1000,
+    this.maxMembersPerOrg = 200,
+    this.maxAssignmentsPerOrgPerDay = 1000,
     this.maxChecklistItems = 20,
     this.maxPhotosPerAssignment = 4,
     this.maxPhotoBytes = 3 * 1024 * 1024,
+    this.webSessionLifetime = const Duration(days: 7),
+    this.secureCookies = true,
     this.maxJoinAttemptsPerIpPerHour = 20,
     this.loginCodeLifetime = const Duration(minutes: 10),
     this.maxLoginAttemptsPerCode = 5,
@@ -180,8 +212,8 @@ class RelayConfig {
   final int maxAlertsPerDevicePerDay;
   final int maxRegistrationsPerIpPerHour;
   final Duration pairingLifetime;
-  final int maxMembersPerTeam;
-  final int maxAssignmentsPerTeamPerDay;
+  final int maxMembersPerOrg;
+  final int maxAssignmentsPerOrgPerDay;
 
   /// Steps a task's checklist may have.
   final int maxChecklistItems;
@@ -190,6 +222,12 @@ class RelayConfig {
   /// shrinks photos well below this before sending them).
   final int maxPhotosPerAssignment;
   final int maxPhotoBytes;
+
+  /// How long a web console sign-in lasts.
+  final Duration webSessionLifetime;
+
+  /// Marks the session cookie `Secure` (HTTPS only). Off only for tests.
+  final bool secureCookies;
 
   /// Wrong invite codes allowed per address per hour (stops guessing).
   final int maxJoinAttemptsPerIpPerHour;
@@ -238,7 +276,7 @@ class _HttpError implements Exception {
 /// * `POST /v1/alerts {alertId, userName, taskTitle, time, language}`
 /// * `GET /healthz`
 ///
-/// Email accounts: see `src/accounts.dart`; teams: `src/teams.dart`.
+/// Email accounts: see `src/accounts.dart`; orgs: `src/orgs.dart`.
 class Relay {
   Relay(this._store, this._telegram, this._config,
       {Mailer? mailer, PhotoStore? photos, DateTime Function()? clock})
@@ -248,7 +286,7 @@ class Relay {
 
   final RelayStore _store;
 
-  /// Null when email sign-in is not configured (teams are then unavailable).
+  /// Null when email sign-in is not configured (orgs are then unavailable).
   final Mailer? _mailer;
 
   /// Null when photo storage is not configured (proof photos are then off).
@@ -316,11 +354,15 @@ class Relay {
           request.connectionInfo?.remoteAddress.address ?? '?');
     }
 
+    if (path[1] == 'web' && path.length == 4 && path[2] == 'auth' && method == 'POST') {
+      return _routeWebAuth(request, path[3]);
+    }
+
     final deviceId = _authenticate(request);
     if (path[1] == 'auth') return _routeAuth(request, deviceId, path.sublist(2));
     if (path[1] == 'me' && path.length == 2) return _routeMe(request, deviceId);
-    if (path[1] == 'teams') {
-      return _routeTeams(request, _accountOf(deviceId), path.sublist(2));
+    if (path[1] == 'orgs') {
+      return _routeOrgs(request, _accountOf(deviceId), path.sublist(2));
     }
     if (path[1] == 'contacts') {
       if (method == 'POST' && path.length == 2) {
@@ -443,15 +485,106 @@ class Relay {
     return {'delivered': delivered};
   }
 
+  static const sessionCookie = 'trackie_session';
+
+  /// The header the console sends with every request. Browsers cannot add
+  /// it to requests from other sites, so a cookie alone cannot act (CSRF).
+  static const consoleHeader = 'x-trackie-console';
+
+  /// The device (phone, or web console session) a request comes from.
   String _authenticate(HttpRequest request) {
-    final header = request.headers.value(HttpHeaders.authorizationHeader) ?? '';
-    final match = RegExp(r'^Bearer ([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$').firstMatch(header);
+    final header = request.headers.value(HttpHeaders.authorizationHeader);
+    if (header == null) {
+      final session = _session(request);
+      if (session != null) {
+        if (!{'GET', 'HEAD'}.contains(request.method) &&
+            request.headers.value(consoleHeader) != '1') {
+          throw const _HttpError(403, 'Missing console header', code: 'csrf');
+        }
+        return session;
+      }
+    }
+    final match =
+        RegExp(r'^Bearer ([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$').firstMatch(header ?? '');
     if (match == null) throw const _HttpError(401, 'Missing credentials');
     final device = _store.devices[match[1]] as Map?;
-    if (device == null || !_constantTimeEquals(device['secretHash'] as String, _hash(match[2]!))) {
+    if (device == null ||
+        device['web'] == true ||
+        !_constantTimeEquals(device['secretHash'] as String, _hash(match[2]!))) {
       throw const _HttpError(401, 'Bad credentials');
     }
     return match[1]!;
+  }
+
+  /// The web session in the request's cookie, if it is valid.
+  String? _session(HttpRequest request) {
+    final value = request.cookies
+        .where((c) => c.name == sessionCookie)
+        .map((c) => c.value)
+        .firstOrNull;
+    final match = RegExp(r'^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$').firstMatch(value ?? '');
+    if (match == null) return null;
+    final device = _store.devices[match[1]] as Map?;
+    if (device == null ||
+        device['web'] != true ||
+        !_constantTimeEquals(device['secretHash'] as String, _hash(match[2]!))) {
+      return null;
+    }
+    if (_clock().isAfter(DateTime.parse(device['expiresAt'] as String))) return null;
+    return match[1]!;
+  }
+
+  Future<Map<String, Object?>?> _routeWebAuth(HttpRequest request, String step) async {
+    final ip = request.connectionInfo?.remoteAddress.address ?? '?';
+    switch (step) {
+      case 'email':
+        final body = await _body(request);
+        await _sendLoginCode(AccountsApi.normalizeEmail(_string(body, 'email', 254)),
+            body['language'] == 'am' ? 'am' : 'en', ip);
+        return null;
+      case 'verify':
+        final body = await _body(request);
+        final accountId = _accountForCode(
+            AccountsApi.normalizeEmail(_string(body, 'email', 254)),
+            _string(body, 'code', 12));
+        final id = _token(12);
+        final secret = _token(32);
+        final now = _clock();
+        _store.devices[id] = <String, Object?>{
+          'secretHash': _hash(secret),
+          'web': true,
+          'accountId': accountId,
+          'createdAt': now.toUtc().toIso8601String(),
+          'expiresAt': now.add(_config.webSessionLifetime).toUtc().toIso8601String(),
+        };
+        await _store.save();
+        request.response.cookies.add(_cookie('$id.$secret', _config.webSessionLifetime));
+        return {'account': _accountJson(accountId)};
+      case 'logout':
+        await _drain(request);
+        final session = _session(request);
+        if (session != null) {
+          _store.devices.remove(session);
+          await _store.save();
+        }
+        request.response.cookies.add(_cookie('', Duration.zero));
+        return null;
+    }
+    throw const _HttpError(404, 'Not found');
+  }
+
+  Cookie _cookie(String value, Duration maxAge) => Cookie(sessionCookie, value)
+    ..httpOnly = true
+    ..secure = _config.secureCookies
+    ..sameSite = SameSite.strict
+    ..path = '/'
+    ..maxAge = maxAge.inSeconds;
+
+  void _pruneSessions() {
+    final now = _clock();
+    _store.devices.removeWhere((_, d) =>
+        (d as Map)['web'] == true &&
+        now.isAfter(DateTime.parse(d['expiresAt'] as String)));
   }
 
   // ---------------------------------------------------------- Telegram bot
@@ -519,11 +652,13 @@ class Relay {
 
   /// Deletes what has outlived its retention period (expired invite links,
   /// alert delivery records, old finished assignments). Run daily, so the
-  /// periods hold even for teams with no activity.
+  /// periods hold even for orgs with no activity.
   Future<void> housekeeping() async {
     _expirePairings();
     _pruneAlerts();
     _pruneAssignments();
+    _pruneAudit();
+    _pruneSessions();
     await _store.save();
   }
 
@@ -651,7 +786,7 @@ abstract final class Messages {
       : 'Enter this code to sign in to Trackie:\n\n    $code\n\n'
           'It works for $minutes minutes. If you did not ask for it, ignore this email.';
 
-  // ------------------------------------------------------------------ teams
+  // ------------------------------------------------------------------ orgs
 
   static String teamAssigned(String lang, String from, String title, String due) =>
       lang == 'am'
@@ -686,15 +821,15 @@ abstract final class Messages {
       ? '🚫 “$title” ተሰርዟል።'
       : '🚫 “$title” was cancelled.';
 
-  static String teamJoined(String lang, String who, String team) => lang == 'am'
-      ? '👋 $who $team ቡድንን ተቀላቅለዋል።'
-      : '👋 $who joined $team.';
+  static String teamJoined(String lang, String who, String org) => lang == 'am'
+      ? '👋 $who $org ን ተቀላቅለዋል።'
+      : '👋 $who joined $org.';
 
-  static String teamDeleted(String lang, String team) => lang == 'am'
-      ? '$team ቡድን ተዘግቷል።'
-      : 'The team $team was closed.';
+  static String teamDeleted(String lang, String org) => lang == 'am'
+      ? '$org ከTrackie Pro ተዘግቷል።'
+      : '$org was closed on Trackie Pro.';
 
-  static String teamLinked(String lang, String name, String team) => lang == 'am'
-      ? 'ሰላም $name! ✅ የ$team ቡድን ዝማኔዎች እዚህ ይደርስዎታል። ለማቆም /stop ይላኩ።'
-      : 'Hi $name! ✅ You will get $team updates here. Send /stop to stop.';
+  static String teamLinked(String lang, String name, String org) => lang == 'am'
+      ? 'ሰላም $name! ✅ የ$org ዝማኔዎች እዚህ ይደርስዎታል። ለማቆም /stop ይላኩ።'
+      : 'Hi $name! ✅ You will get $org updates here. Send /stop to stop.';
 }

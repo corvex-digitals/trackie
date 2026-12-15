@@ -27,6 +27,21 @@ jobs:
 
       - run: flutter test
 
+  server-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server/caregiver_relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart analyze
+      - run: dart test
+
   android-build:
     runs-on: ubuntu-latest
     needs: test

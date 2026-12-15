@@ -1,10 +1,10 @@
 part of '../relay.dart';
 
-/// Email accounts for team mode. A phone signs in by proving it can read
+/// Email accounts for Trackie Pro. A phone signs in by proving it can read
 /// the mailbox: the server emails a 6-digit code, and the phone sends it
 /// back. Its device token is then bound to the account, so every request
 /// from that phone acts for that person. One account can be signed in on
-/// several phones; team membership and history belong to the account, so
+/// several phones; org membership and history belong to the account, so
 /// a new phone picks up where the old one left off.
 ///
 /// API (device bearer token required):
@@ -13,9 +13,17 @@ part of '../relay.dart';
 /// * `POST /v1/auth/verify {email, code}` → `{account}`; creates the
 ///   account on first sign-in
 /// * `POST /v1/auth/logout`: this phone only (204)
-/// * `GET /v1/me` → `{account, teams: [{team, me}]}`
-/// * `DELETE /v1/me`: deletes the account; teams where it is the only
-///   admin are closed, and it leaves the others
+/// * `GET /v1/me` → `{account, orgs: [{org, me}]}`
+/// * `DELETE /v1/me`: deletes the account and leaves every organization.
+///   Where it is the owner, the longest-serving admin takes over, or the
+///   organization is closed if there is none.
+///
+/// The web console signs in the same way but holds a session cookie
+/// instead of a device token (see `Relay`):
+///
+/// * `POST /v1/web/auth/email {email, language}` (204)
+/// * `POST /v1/web/auth/verify {email, code}` → `{account}` + cookie
+/// * `POST /v1/web/auth/logout` (204), ends the session
 extension AccountsApi on Relay {
   static final _emailPattern =
       RegExp(r'^[^\s@<>(),;:"\[\]\\]+@[^\s@<>(),;:"\[\]\\]+\.[^\s@<>(),;:"\[\]\\]+$');
@@ -53,15 +61,15 @@ extension AccountsApi on Relay {
       case 'GET':
         return {
           'account': _accountJson(accountId),
-          'teams': [
+          'orgs': [
             for (final e in _store.members.entries)
               if ((e.value as Map)['accountId'] == accountId &&
-                  _store.teams[(e.value as Map)['teamId']] != null)
+                  _store.orgs[(e.value as Map)['orgId']] != null)
                 {
-                  'team': TeamsApi._teamJson(
-                      (e.value as Map)['teamId'] as String,
-                      _store.teams[(e.value as Map)['teamId']] as Map,
-                      isManager: (e.value as Map)['role'] == 'manager'),
+                  'org': OrgsApi._orgJson(
+                      (e.value as Map)['orgId'] as String,
+                      _store.orgs[(e.value as Map)['orgId']] as Map,
+                      isAdmin: OrgsApi._isAdmin(e.value as Map)),
                   'me': _memberJson(e.key, e.value as Map),
                 },
           ],
@@ -125,6 +133,15 @@ extension AccountsApi on Relay {
 
   Future<Map<String, Object?>> _verifyLoginCode(
       String deviceId, String email, String code) async {
+    final accountId = _accountForCode(email, code);
+    (_store.devices[deviceId] as Map)['accountId'] = accountId;
+    await _store.save();
+    return {'account': _accountJson(accountId)};
+  }
+
+  /// Checks an emailed code and returns the account for [email], creating
+  /// it on first sign-in. Does not save.
+  String _accountForCode(String email, String code) {
     final pending = _loginCodes[email];
     final now = _clock();
     if (pending == null || now.isAfter(pending.expiresAt)) {
@@ -155,11 +172,9 @@ extension AccountsApi on Relay {
         'createdAt': now.toUtc().toIso8601String(),
       };
     }
-    (_store.devices[deviceId] as Map)['accountId'] = accountId;
-    // Teams an admin added this email to are joined on first sign-in.
+    // Organizations that added this email are joined on first sign-in.
     _claimInvitations(accountId, email);
-    await _store.save();
-    return {'account': _accountJson(accountId)};
+    return accountId;
   }
 
   Future<void> _deleteAccount(String accountId) async {
@@ -169,14 +184,31 @@ extension AccountsApi on Relay {
     ];
     for (final e in memberships) {
       final member = e.value as Map;
-      final teamId = member['teamId'] as String;
-      final team = _store.teams[teamId] as Map?;
-      if (team == null) continue;
-      if (member['role'] == 'manager' && _managers(teamId).length == 1) {
-        await _deleteTeam(teamId);
-      } else {
-        await _removeMember(teamId, team, e.key);
+      final orgId = member['orgId'] as String;
+      final org = _store.orgs[orgId] as Map?;
+      if (org == null) continue;
+      if (member['role'] == 'owner') {
+        // The longest-serving admin who has signed in takes over; with
+        // nobody to take over, the organization is closed.
+        final heir = _orgMembers(orgId)
+            .where((m) => m.value['role'] == 'admin' && m.value['accountId'] != null)
+            .fold<MapEntry<String, Map>?>(null, (best, m) =>
+                best == null ||
+                        (m.value['joinedAt'] as String)
+                                .compareTo(best.value['joinedAt'] as String) <
+                            0
+                    ? m
+                    : best);
+        if (heir == null) {
+          await _deleteOrg(orgId);
+          continue;
+        }
+        heir.value['role'] = 'owner';
+        member['role'] = 'admin';
+        _audit(orgId, e.key, member, 'org.owner_changed', target: heir.key,
+            summary: '${heir.value['name']} (the owner deleted their account)');
       }
+      await _removeMember(orgId, org, e.key, e.key, member);
     }
     _store.accounts.remove(accountId);
     for (final device in _store.devices.values.cast<Map>()) {

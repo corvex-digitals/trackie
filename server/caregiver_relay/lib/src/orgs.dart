@@ -1,16 +1,18 @@
 part of '../relay.dart';
 
-/// Teams (Trackie Pro): admins ("managers" in the API) give tasks to
-/// members, members do them and submit each one with a short report, and an
-/// admin approves it or sends it back. Phones sync with
-/// `GET …/assignments?since=SEQ`; each team has a change counter (`seq`)
-/// that every change advances.
+/// Organizations (Trackie Pro): a company's profile, its people and the
+/// tasks its admins give them. Members do a task and submit it with a
+/// short report; an admin approves it or sends it back. Phones sync with
+/// `GET …/assignments?since=SEQ`; each organization has a change counter
+/// (`seq`) that every change advances.
 ///
-/// Members are email accounts (see `accounts.dart`), not phones, so a
-/// person keeps their team and record when they change phones. An admin can
-/// add people by email before they install the app: such a member is
-/// `pending` until someone signs in with that email, and can already be
-/// given tasks.
+/// Roles: one `owner` (billing, deleting the organization, choosing
+/// admins), any number of `admin`s (everything else) and `member`s (their
+/// own tasks). Members are email accounts (see `accounts.dart`), not
+/// phones, so a person keeps their organization and record when they change
+/// phones. Admins can add people by email before they install the app: such
+/// a member is `pending` until someone signs in with that email, and can
+/// already be given tasks. Admin actions are kept in an audit log.
 ///
 /// A task's life:
 ///
@@ -24,39 +26,48 @@ part of '../relay.dart';
 /// Only `approved` tasks count as complete. Ticking a checklist step or
 /// adding a photo to a task not yet started moves it to `in_progress`.
 ///
-/// API (all need the device's bearer token, signed in to an account):
+/// API (signed in to an account: a phone's bearer token or a console
+/// session, see `relay.dart`):
 ///
-/// * `POST /v1/teams {name, displayName, language}` → `{team, me}` (creator
-///   becomes an admin)
-/// * `POST /v1/teams/join {code, displayName, language}` → `{team, me}`
-/// * `GET /v1/teams/T` → `{team, me, members}`
-/// * `DELETE /v1/teams/T` (admin) deletes the team
-/// * `POST /v1/teams/T/invite` (admin) → new `{inviteCode}`
-/// * `POST /v1/teams/T/people {people: [{email, name, department?, role?}]}`
-///   (admin) adds people by email → `{added: [member], skipped: [{email,
-///   reason}]}`
-/// * `PATCH /v1/teams/T/members/M {name?, department?, role?}` (admin);
-///   the last admin cannot be made a member
-/// * `DELETE /v1/teams/T/members/M` (admin removes M, or M leaves; the last
-///   admin deletes the team instead)
-/// * `POST /v1/teams/T/telegram` → `{link}` for updates on Telegram
-/// * `POST /v1/teams/T/assignments {assigneeId | assigneeIds, title, notes,
+/// * `POST /v1/orgs {name, displayName, language, industry?, size?,
+///   location?, website?}` → `{org, me}` (the creator is the owner)
+/// * `POST /v1/orgs/join {code, displayName, language}` → `{org, me}`
+/// * `GET /v1/orgs/O` → `{org, me, members, departments}`
+/// * `PATCH /v1/orgs/O {name?, industry?, size?, location?, website?}`
+///   (admin) → `{org}`
+/// * `POST|GET|DELETE /v1/orgs/O/logo` (admin; any member may GET): the
+///   organization's logo, a JPEG, PNG or WebP image
+/// * `DELETE /v1/orgs/O` (owner) deletes the organization
+/// * `POST /v1/orgs/O/owner {memberId}` (owner) hands ownership over; the
+///   old owner stays as an admin
+/// * `POST /v1/orgs/O/invite` (admin) → new `{inviteCode}`
+/// * `POST /v1/orgs/O/people {people: [{email, name, department?, role?}]}`
+///   (admin; only the owner may add admins) adds people by email →
+///   `{added: [member], skipped: [{email, reason}]}`
+/// * `PATCH /v1/orgs/O/members/M {name?, department?, role?}` (admin; only
+///   the owner changes roles, between `admin` and `member`)
+/// * `DELETE /v1/orgs/O/members/M` (admin removes a member, the owner an
+///   admin, or M leaves; the owner hands ownership over first)
+/// * `GET /v1/orgs/O/audit?before=N&limit=50` (admin) → `{entries, next}`,
+///   newest first
+/// * `POST /v1/orgs/O/telegram` → `{link}` for updates on Telegram
+/// * `POST /v1/orgs/O/assignments {assigneeId | assigneeIds, title, notes,
 ///   dueDate, dueMinute, durationMin, priority, checklist: [text]}` (admin)
 ///   → the assignment, or `{assignments}` when `assigneeIds` was given
-/// * `PATCH /v1/teams/T/assignments/A {title?, notes?, dueDate?, dueMinute?,
+/// * `PATCH /v1/orgs/O/assignments/A {title?, notes?, dueDate?, dueMinute?,
 ///   durationMin?, priority?, checklist?: [{id?, text}]}` (admin); steps
 ///   that keep their id keep their tick
-/// * `GET /v1/teams/T/assignments?since=N` → `{assignments, seq}`; admins
-///   get the team's, members their own
-/// * `POST /v1/teams/T/assignments/A/status {status, note}`; see the
+/// * `GET /v1/orgs/O/assignments?since=N` → `{assignments, seq}`; admins
+///   get the organization's, members their own
+/// * `POST /v1/orgs/O/assignments/A/status {status, note}`; see the
 ///   diagram. `note` is the report for `submitted` (required), the reason
 ///   for `returned` (required), an optional comment for `approved` and
 ///   `declined`.
-/// * `POST /v1/teams/T/assignments/A/checklist/I {done}` (assignee)
-/// * `POST /v1/teams/T/assignments/A/photos` (assignee, body: a JPEG, PNG
+/// * `POST /v1/orgs/O/assignments/A/checklist/I {done}` (assignee)
+/// * `POST /v1/orgs/O/assignments/A/photos` (assignee, body: a JPEG, PNG
 ///   or WebP image) → `{photo, assignment}`; `GET …/photos/P` (assignee or
 ///   admin) → the image; `DELETE …/photos/P` (assignee, while open)
-extension TeamsApi on Relay {
+extension OrgsApi on Relay {
   static const _codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   static const _statuses = {
     'assigned', 'in_progress', 'submitted', 'approved', 'returned', //
@@ -70,57 +81,96 @@ extension TeamsApi on Relay {
   static const closedStatuses = {'approved', 'declined', 'cancelled'};
   static const _priorities = {'low', 'normal', 'high'};
 
-  Future<Map<String, Object?>?> _routeTeams(
+  Future<Map<String, Object?>?> _routeOrgs(
       HttpRequest request, String accountId, List<String> rest) async {
     final method = request.method;
     if (rest.isEmpty && method == 'POST') {
       final body = await Relay._body(request);
-      return _createTeam(accountId, body);
+      return _createOrg(accountId, body);
     }
     if (rest.length == 1 && rest[0] == 'join' && method == 'POST') {
       final body = await Relay._body(request);
-      return _joinTeam(
+      return _joinOrg(
           accountId, body, request.connectionInfo?.remoteAddress.address ?? '?');
     }
     if (rest.isEmpty) throw const _HttpError(404, 'Not found');
 
-    final teamId = rest[0];
-    final team = _store.teams[teamId] as Map?;
-    if (team == null) throw const _HttpError(404, 'No such team');
-    final (meId, me) = _memberOf(teamId, accountId);
-    final isManager = me['role'] == 'manager';
+    final orgId = rest[0];
+    final org = _store.orgs[orgId] as Map?;
+    if (org == null) throw const _HttpError(404, 'No such organization');
+    final (meId, me) = _memberOf(orgId, accountId);
+    final isAdmin = _isAdmin(me);
+    final isOwner = me['role'] == 'owner';
 
     switch (rest.sublist(1)) {
       case [] when method == 'GET':
+        final members = [
+          for (final e in _orgMembers(orgId)) _memberJson(e.key, e.value),
+        ];
         return {
-          'team': _teamJson(teamId, team, isManager: isManager),
+          'org': _orgJson(orgId, org, isAdmin: isAdmin),
           'me': _memberJson(meId, me),
-          'members': [
-            for (final e in _teamMembers(teamId)) _memberJson(e.key, e.value),
-          ],
+          'members': members,
+          'departments': ({
+            for (final m in members)
+              if (m['department'] != null) m['department'] as String,
+          }.toList()
+            ..sort()),
         };
-      case [] when method == 'DELETE':
-        _requireManager(isManager);
-        await _deleteTeam(teamId);
-        return null;
-      case ['invite'] when method == 'POST':
-        _requireManager(isManager);
-        await Relay._drain(request);
-        team['inviteCode'] = _inviteCode();
-        await _store.save();
-        return {'inviteCode': team['inviteCode']};
-      case ['people'] when method == 'POST':
-        _requireManager(isManager);
-        final body = await Relay._body(request, maxBytes: 128 * 1024);
-        return _addPeople(teamId, team, body);
-      case ['members', final memberId] when method == 'PATCH':
-        _requireManager(isManager);
+      case [] when method == 'PATCH':
+        _requireAdmin(isAdmin);
         final body = await Relay._body(request);
-        return _updateMember(teamId, team, memberId, body);
-      case ['members', final memberId] when method == 'DELETE':
-        if (memberId != meId) _requireManager(isManager);
-        await _removeMember(teamId, team, memberId);
+        return _updateOrg(orgId, org, meId, me, body);
+      case [] when method == 'DELETE':
+        _requireOwner(isOwner);
+        await _deleteOrg(orgId);
         return null;
+      case ['logo'] when method == 'POST':
+        return _setLogo(request, orgId, org, meId, me, isAdmin: isAdmin);
+      case ['logo'] when method == 'GET':
+        await Relay._drain(request);
+        final logo = org['logo'] as Map?;
+        final bytes = logo == null ? null : await _photoStore().get(logo['id'] as String);
+        if (bytes == null) throw const _HttpError(404, 'No logo');
+        throw _Bytes(logo!['type'] as String, bytes);
+      case ['logo'] when method == 'DELETE':
+        _requireAdmin(isAdmin);
+        await Relay._drain(request);
+        final logo = org.remove('logo') as Map?;
+        if (logo != null) {
+          _bump(org);
+          _audit(orgId, meId, me, 'org.logo_removed');
+          await _store.save();
+          await _photoStore().delete(logo['id'] as String);
+        }
+        return null;
+      case ['owner'] when method == 'POST':
+        _requireOwner(isOwner);
+        final body = await Relay._body(request);
+        return _transferOwnership(orgId, org, meId, me, Relay._string(body, 'memberId', 40));
+      case ['invite'] when method == 'POST':
+        _requireAdmin(isAdmin);
+        await Relay._drain(request);
+        org['inviteCode'] = _inviteCode();
+        _audit(orgId, meId, me, 'org.invite_code_changed');
+        await _store.save();
+        return {'inviteCode': org['inviteCode']};
+      case ['people'] when method == 'POST':
+        _requireAdmin(isAdmin);
+        final body = await Relay._body(request, maxBytes: 128 * 1024);
+        return _addPeople(orgId, org, meId, me, body);
+      case ['members', final memberId] when method == 'PATCH':
+        _requireAdmin(isAdmin);
+        final body = await Relay._body(request);
+        return _updateMember(orgId, org, meId, me, memberId, body);
+      case ['members', final memberId] when method == 'DELETE':
+        if (memberId != meId) _requireAdmin(isAdmin);
+        await _removeMember(orgId, org, memberId, meId, me);
+        return null;
+      case ['audit'] when method == 'GET':
+        _requireAdmin(isAdmin);
+        await Relay._drain(request);
+        return _auditPage(orgId, request.uri.queryParameters);
       case ['telegram'] when method == 'POST':
         await Relay._drain(request);
         me['linkCode'] = _token(18);
@@ -128,40 +178,40 @@ extension TeamsApi on Relay {
         await _store.save();
         return {'link': 'https://t.me/${_config.botUsername}?start=${me['linkCode']}'};
       case ['assignments'] when method == 'POST':
-        _requireManager(isManager);
+        _requireAdmin(isAdmin);
         final body = await Relay._body(request, maxBytes: 64 * 1024);
-        return _createAssignments(teamId, team, meId, me, body);
+        return _createAssignments(orgId, org, meId, me, body);
       case ['assignments'] when method == 'GET':
         final since = int.tryParse(request.uri.queryParameters['since'] ?? '') ?? 0;
         await Relay._drain(request);
         return {
           'assignments': [
             for (final e in _store.assignments.entries)
-              if ((e.value as Map)['teamId'] == teamId &&
+              if ((e.value as Map)['orgId'] == orgId &&
                   ((e.value as Map)['seq'] as int) > since &&
-                  (isManager || (e.value as Map)['assigneeId'] == meId))
+                  (isAdmin || (e.value as Map)['assigneeId'] == meId))
                 _assignmentJson(e.key, e.value as Map),
           ],
-          'seq': team['seq'] as int,
+          'seq': org['seq'] as int,
         };
       case ['assignments', final assignmentId] when method == 'PATCH':
-        _requireManager(isManager);
+        _requireAdmin(isAdmin);
         final body = await Relay._body(request, maxBytes: 64 * 1024);
-        return _editAssignment(teamId, team, assignmentId, body);
+        return _editAssignment(orgId, org, meId, me, assignmentId, body);
       case ['assignments', final assignmentId, 'status'] when method == 'POST':
         final body = await Relay._body(request);
-        return _setStatus(teamId, team, meId, me, assignmentId, body);
+        return _setStatus(orgId, org, meId, me, assignmentId, body);
       case ['assignments', final assignmentId, 'checklist', final itemId]
           when method == 'POST':
         final body = await Relay._body(request);
-        return _tick(teamId, team, meId, assignmentId, itemId, body);
+        return _tick(orgId, org, meId, assignmentId, itemId, body);
       case ['assignments', final assignmentId, 'photos'] when method == 'POST':
-        return _addPhoto(request, teamId, team, meId, assignmentId);
+        return _addPhoto(request, orgId, org, meId, assignmentId);
       case ['assignments', final assignmentId, 'photos', final photoId]
           when method == 'GET':
         await Relay._drain(request);
-        final a = _assignment(teamId, assignmentId);
-        if (a['assigneeId'] != meId) _requireManager(isManager);
+        final a = _assignment(orgId, assignmentId);
+        if (a['assigneeId'] != meId) _requireAdmin(isAdmin);
         final photo = _photoOf(a, photoId);
         final bytes = await _photoStore().get(photoId);
         if (bytes == null) throw const _HttpError(404, 'Photo is gone');
@@ -169,38 +219,42 @@ extension TeamsApi on Relay {
       case ['assignments', final assignmentId, 'photos', final photoId]
           when method == 'DELETE':
         await Relay._drain(request);
-        await _deletePhoto(teamId, team, meId, assignmentId, photoId);
+        await _deletePhoto(orgId, org, meId, assignmentId, photoId);
         return null;
     }
     throw const _HttpError(404, 'Not found');
   }
 
-  // ------------------------------------------------------------------ teams
+  // ------------------------------------------------------------------ orgs
 
-  Future<Map<String, Object?>> _createTeam(
+  Future<Map<String, Object?>> _createOrg(
       String accountId, Map<String, Object?> body) async {
     final name = Relay._string(body, 'name', 80);
     final displayName = Relay._string(body, 'displayName', 80);
     final now = _clock().toUtc().toIso8601String();
-    final teamId = _token(12);
-    final team = <String, Object?>{
+    final orgId = _token(12);
+    final profile = _profile(body);
+    final org = <String, Object?>{
       'name': name,
+      ...profile,
+      'plan': 'pilot',
       'inviteCode': _inviteCode(),
       'seq': 0,
       'createdAt': now,
     };
-    _store.teams[teamId] = team;
+    _store.orgs[orgId] = org;
     final memberId = _token(12);
-    final me = _newMember(teamId, accountId, displayName, 'manager', body);
+    final me = _newMember(orgId, accountId, displayName, 'owner', body);
     _store.members[memberId] = me;
+    _audit(orgId, memberId, me, 'org.created', summary: name);
     await _store.save();
     return {
-      'team': _teamJson(teamId, team, isManager: true),
+      'org': _orgJson(orgId, org, isAdmin: true),
       'me': _memberJson(memberId, me),
     };
   }
 
-  Future<Map<String, Object?>> _joinTeam(
+  Future<Map<String, Object?>> _joinOrg(
       String accountId, Map<String, Object?> body, String ip) async {
     final now = _clock();
     final failures = (_joinAttempts[ip] ?? [])
@@ -211,52 +265,134 @@ extension TeamsApi on Relay {
     }
     final code = normalizeInviteCode(Relay._string(body, 'code', 20));
     final displayName = Relay._string(body, 'displayName', 80);
-    final entry = _store.teams.entries
+    final entry = _store.orgs.entries
         .where((e) => (e.value as Map)['inviteCode'] == code)
         .firstOrNull;
     if (entry == null) {
       failures.add(now);
       throw const _HttpError(404, 'Unknown invite code');
     }
-    final teamId = entry.key;
-    final team = entry.value as Map;
+    final orgId = entry.key;
+    final org = entry.value as Map;
 
     // Joining again with the same account returns the existing membership.
-    final existing = _teamMembers(teamId)
+    final existing = _orgMembers(orgId)
         .where((e) => e.value['accountId'] == accountId)
         .firstOrNull;
     if (existing != null) {
       return {
-        'team': _teamJson(teamId, team, isManager: existing.value['role'] == 'manager'),
+        'org': _orgJson(orgId, org, isAdmin: _isAdmin(existing.value)),
         'me': _memberJson(existing.key, existing.value),
       };
     }
-    if (_teamMembers(teamId).length >= _config.maxMembersPerTeam) {
-      throw const _HttpError(429, 'Team is full');
+    if (_orgMembers(orgId).length >= _config.maxMembersPerOrg) {
+      throw const _HttpError(429, 'This organization is full', code: 'org_full');
     }
     final memberId = _token(12);
-    final me = _newMember(teamId, accountId, displayName, 'member', body);
+    final me = _newMember(orgId, accountId, displayName, 'member', body);
     _store.members[memberId] = me;
-    _bump(team);
+    _bump(org);
+    _audit(orgId, memberId, me, 'member.joined', target: memberId,
+        summary: 'with the invite code');
     await _store.save();
 
-    for (final manager in _managers(teamId)) {
-      final chat = manager['chatId'] as int?;
+    for (final admin in _admins(orgId)) {
+      final chat = admin['chatId'] as int?;
       if (chat != null) {
         await _safeSend(chat,
-            Messages.teamJoined(_lang(manager), displayName, team['name'] as String));
+            Messages.teamJoined(_lang(admin), displayName, org['name'] as String));
       }
     }
     return {
-      'team': _teamJson(teamId, team, isManager: false),
+      'org': _orgJson(orgId, org, isAdmin: false),
       'me': _memberJson(memberId, me),
     };
   }
 
-  Map<String, Object?> _newMember(String teamId, String? accountId, String name,
+  /// Profile fields from a request body; only the keys present are returned.
+  static Map<String, Object?> _profile(Map<String, Object?> body) {
+    final website = body['website'];
+    if (website is String &&
+        website.trim().isNotEmpty &&
+        !RegExp(r'^https?://[^\s]+$').hasMatch(website.trim())) {
+      throw const _HttpError(400, 'website must start with http:// or https://');
+    }
+    return {
+      if (body.containsKey('industry')) 'industry': _optionalText(body['industry'], 60),
+      if (body.containsKey('size')) 'size': _optionalText(body['size'], 20),
+      if (body.containsKey('location')) 'location': _optionalText(body['location'], 80),
+      if (body.containsKey('website')) 'website': _optionalText(website, 200),
+    };
+  }
+
+  Future<Map<String, Object?>> _updateOrg(String orgId, Map org, String meId,
+      Map me, Map<String, Object?> body) async {
+    final changes = {
+      if (body.containsKey('name')) 'name': Relay._string(body, 'name', 80),
+      ..._profile(body),
+    };
+    final changed = [
+      for (final e in changes.entries)
+        if (org[e.key] != e.value) e.key,
+    ];
+    if (changed.isNotEmpty) {
+      org.addAll(changes);
+      _bump(org);
+      _audit(orgId, meId, me, 'org.updated', summary: changed.join(', '));
+      await _store.save();
+    }
+    return {'org': _orgJson(orgId, org, isAdmin: true)};
+  }
+
+  Future<Map<String, Object?>> _setLogo(HttpRequest request, String orgId,
+      Map org, String meId, Map me, {required bool isAdmin}) async {
+    final PhotoStore store;
+    try {
+      _requireAdmin(isAdmin);
+      store = _photoStore();
+    } on _HttpError {
+      await Relay._drain(request);
+      rethrow;
+    }
+    final bytes = await Relay._rawBody(request, _config.maxPhotoBytes);
+    final type = sniffImageType(bytes);
+    if (type == null) {
+      throw const _HttpError(415, 'Send a JPEG, PNG or WebP image', code: 'not_an_image');
+    }
+    final id = _token(16);
+    await store.put(id, bytes);
+    final old = org['logo'] as Map?;
+    org['logo'] = <String, Object?>{'id': id, 'type': type};
+    _bump(org);
+    _audit(orgId, meId, me, 'org.logo_changed');
+    await _store.save();
+    if (old != null) await store.delete(old['id'] as String);
+    return {'org': _orgJson(orgId, org, isAdmin: true)};
+  }
+
+  Future<Map<String, Object?>> _transferOwnership(
+      String orgId, Map org, String meId, Map me, String memberId) async {
+    final member = _store.members[memberId] as Map?;
+    if (member == null || member['orgId'] != orgId) {
+      throw const _HttpError(404, 'No such member');
+    }
+    if (memberId == meId) return {'me': _memberJson(meId, me)};
+    if (member['accountId'] == null) {
+      throw const _HttpError(400, 'They have not signed in yet', code: 'pending_member');
+    }
+    member['role'] = 'owner';
+    me['role'] = 'admin';
+    _bump(org);
+    _audit(orgId, meId, me, 'org.owner_changed', target: memberId,
+        summary: member['name'] as String);
+    await _store.save();
+    return {'me': _memberJson(meId, me), 'owner': _memberJson(memberId, member)};
+  }
+
+  Map<String, Object?> _newMember(String orgId, String? accountId, String name,
           String role, Map<String, Object?> body) =>
       <String, Object?>{
-        'teamId': teamId,
+        'orgId': orgId,
         'accountId': accountId,
         'name': name,
         'role': role,
@@ -269,14 +405,14 @@ extension TeamsApi on Relay {
 
   /// Adds people by email. Someone who already has an account joins at
   /// once; the others are `pending` until they first sign in.
-  Future<Map<String, Object?>> _addPeople(
-      String teamId, Map team, Map<String, Object?> body) async {
+  Future<Map<String, Object?>> _addPeople(String orgId, Map org, String meId,
+      Map me, Map<String, Object?> body) async {
     final people = body['people'];
     if (people is! List || people.isEmpty) throw const _HttpError(400, 'Missing people');
     final added = <Map<String, Object?>>[];
     final skipped = <Map<String, Object?>>[];
-    final taken = {for (final e in _teamMembers(teamId)) _emailOf(e.value)};
-    var count = _teamMembers(teamId).length;
+    final taken = {for (final e in _orgMembers(orgId)) _emailOf(e.value)};
+    var count = _orgMembers(orgId).length;
     for (final p in people) {
       if (p is! Map) throw const _HttpError(400, 'Each person must be an object');
       final person = p.cast<String, Object?>();
@@ -290,8 +426,17 @@ extension TeamsApi on Relay {
         skipped.add({'email': email, 'reason': 'already_member'});
         continue;
       }
-      if (count >= _config.maxMembersPerTeam) {
-        skipped.add({'email': email, 'reason': 'team_full'});
+      if (count >= _config.maxMembersPerOrg) {
+        skipped.add({'email': email, 'reason': 'org_full'});
+        continue;
+      }
+      final role = person['role'] ?? 'member';
+      if (role != 'admin' && role != 'member') {
+        skipped.add({'email': email, 'reason': 'bad_role'});
+        continue;
+      }
+      if (role == 'admin' && me['role'] != 'owner') {
+        skipped.add({'email': email, 'reason': 'owner_only'});
         continue;
       }
       final name = _optionalText(person['name'], 80) ?? email.split('@').first;
@@ -299,8 +444,7 @@ extension TeamsApi on Relay {
           .where((e) => (e.value as Map)['email'] == email)
           .firstOrNull
           ?.key;
-      final member = _newMember(teamId, accountId, name,
-          person['role'] == 'manager' ? 'manager' : 'member', person)
+      final member = _newMember(orgId, accountId, name, role as String, person)
         ..['email'] = email
         ..['department'] = _department(person['department']);
       final memberId = _token(12);
@@ -310,58 +454,73 @@ extension TeamsApi on Relay {
       added.add(_memberJson(memberId, member));
     }
     if (added.isNotEmpty) {
-      _bump(team);
+      _bump(org);
+      _audit(orgId, meId, me, 'member.added',
+          summary: [for (final m in added) m['email']].join(', '));
       await _store.save();
     }
     return {'added': added, 'skipped': skipped};
   }
 
-  Future<Map<String, Object?>> _updateMember(String teamId, Map team,
-      String memberId, Map<String, Object?> body) async {
+  Future<Map<String, Object?>> _updateMember(String orgId, Map org, String meId,
+      Map me, String memberId, Map<String, Object?> body) async {
     final member = _store.members[memberId] as Map?;
-    if (member == null || member['teamId'] != teamId) {
+    if (member == null || member['orgId'] != orgId) {
       throw const _HttpError(404, 'No such member');
     }
-    if (body.containsKey('role')) {
-      final role = body['role'];
-      if (role != 'manager' && role != 'member') throw const _HttpError(400, 'Bad role');
-      if (role == 'member' && member['role'] == 'manager' && _managers(teamId).length == 1) {
-        throw const _HttpError(400, 'A team needs at least one admin',
-            code: 'last_manager');
+    final role = body['role'];
+    if (body.containsKey('role') && role != member['role']) {
+      if (me['role'] != 'owner') throw const _HttpError(403, 'Only the owner changes roles');
+      if (role != 'admin' && role != 'member') throw const _HttpError(400, 'Bad role');
+      if (member['role'] == 'owner') {
+        throw const _HttpError(400, 'Hand ownership over instead', code: 'owner_role');
       }
     }
-    if (body.containsKey('name')) member['name'] = Relay._string(body, 'name', 80);
-    if (body.containsKey('department')) {
-      member['department'] = _department(body['department']);
+    final changes = {
+      if (body.containsKey('name')) 'name': Relay._string(body, 'name', 80),
+      if (body.containsKey('department')) 'department': _department(body['department']),
+      if (body.containsKey('role')) 'role': role,
+    };
+    final changed = [
+      for (final e in changes.entries)
+        if (member[e.key] != e.value) '${e.key}: ${e.value ?? '-'}',
+    ];
+    member.addAll(changes);
+    if (changed.isNotEmpty) {
+      _audit(orgId, meId, me, 'member.updated', target: memberId,
+          summary: '${member['name']} (${changed.join(', ')})');
     }
-    if (body.containsKey('role')) member['role'] = body['role'];
     // Unfinished tasks show the person's current name and department.
     for (final a in _store.assignments.values.cast<Map>()) {
       if (a['assigneeId'] == memberId && !closedStatuses.contains(a['status'])) {
         a['assigneeName'] = member['name'];
         a['department'] = member['department'];
-        a['seq'] = _bump(team);
+        a['seq'] = _bump(org);
       }
     }
-    _bump(team);
+    _bump(org);
     await _store.save();
     return _memberJson(memberId, member);
   }
 
-  Future<void> _deleteTeam(String teamId) async {
+  Future<void> _deleteOrg(String orgId) async {
     final chats = [
-      for (final e in _teamMembers(teamId))
-        if (e.value['role'] != 'manager' && e.value['chatId'] != null)
+      for (final e in _orgMembers(orgId))
+        if (!_isAdmin(e.value) && e.value['chatId'] != null)
           (e.value['chatId'] as int, _lang(e.value)),
     ];
-    final name = (_store.teams.remove(teamId) as Map)['name'] as String;
-    _store.members.removeWhere((_, m) => (m as Map)['teamId'] == teamId);
+    final org = _store.orgs.remove(orgId) as Map;
+    final name = org['name'] as String;
+    _store.members.removeWhere((_, m) => (m as Map)['orgId'] == orgId);
     final gone = [
       for (final a in _store.assignments.values.cast<Map>())
-        if (a['teamId'] == teamId) a,
+        if (a['orgId'] == orgId) a,
     ];
-    _store.assignments.removeWhere((_, a) => (a as Map)['teamId'] == teamId);
+    _store.assignments.removeWhere((_, a) => (a as Map)['orgId'] == orgId);
+    _store.audit.removeWhere((e) => (e as Map)['orgId'] == orgId);
     await _store.save();
+    final logo = org['logo'] as Map?;
+    if (logo != null && _photos != null) await _photos.delete(logo['id'] as String);
     for (final a in gone) {
       await _dropPhotos(a);
     }
@@ -370,14 +529,20 @@ extension TeamsApi on Relay {
     }
   }
 
-  Future<void> _removeMember(String teamId, Map team, String memberId) async {
+  /// Removes [memberId], by [byId] (the member themselves when leaving).
+  Future<void> _removeMember(
+      String orgId, Map org, String memberId, String byId, Map by) async {
     final member = _store.members[memberId] as Map?;
-    if (member == null || member['teamId'] != teamId) {
+    if (member == null || member['orgId'] != orgId) {
       throw const _HttpError(404, 'No such member');
     }
-    if (member['role'] == 'manager' && _managers(teamId).length == 1) {
-      throw const _HttpError(400, 'The last admin deletes the team instead',
-          code: 'last_manager');
+    if (member['role'] == 'owner') {
+      throw const _HttpError(
+          400, 'The owner hands ownership over, or deletes the organization',
+          code: 'owner_cannot_leave');
+    }
+    if (member['role'] == 'admin' && memberId != byId && by['role'] != 'owner') {
+      throw const _HttpError(403, 'Only the owner removes admins');
     }
     // Their unfinished tasks are cancelled so the admins' list stays
     // accurate. Work already submitted still waits for review.
@@ -385,17 +550,19 @@ extension TeamsApi on Relay {
       if (a['assigneeId'] == memberId && openStatuses.contains(a['status'])) {
         a['status'] = 'cancelled';
         a['updatedAt'] = _clock().toUtc().toIso8601String();
-        a['seq'] = _bump(team);
+        a['seq'] = _bump(org);
       }
     }
     _store.members.remove(memberId);
-    _bump(team);
+    _bump(org);
+    _audit(orgId, byId, by, memberId == byId ? 'member.left' : 'member.removed',
+        target: memberId, summary: member['name'] as String);
     await _store.save();
   }
 
   // ------------------------------------------------------------ assignments
 
-  Future<Map<String, Object?>> _createAssignments(String teamId, Map team,
+  Future<Map<String, Object?>> _createAssignments(String orgId, Map org,
       String meId, Map me, Map<String, Object?> body) async {
     final single = body['assigneeIds'] == null;
     final List<String> assigneeIds;
@@ -411,16 +578,16 @@ extension TeamsApi on Relay {
     final assignees = <(String, Map)>[];
     for (final id in assigneeIds) {
       final m = _store.members[id] as Map?;
-      if (m == null || m['teamId'] != teamId) {
+      if (m == null || m['orgId'] != orgId) {
         throw const _HttpError(400, 'Unknown assignee');
       }
       assignees.add((id, m));
     }
 
     final now = _clock();
-    final recent = (_assignCounts[teamId] ?? [])
+    final recent = (_assignCounts[orgId] ?? [])
       ..removeWhere((t) => now.difference(t) > const Duration(days: 1));
-    if (recent.length + assignees.length > _config.maxAssignmentsPerTeamPerDay) {
+    if (recent.length + assignees.length > _config.maxAssignmentsPerOrgPerDay) {
       throw const _HttpError(429, 'Too many assignments today');
     }
 
@@ -432,12 +599,12 @@ extension TeamsApi on Relay {
     final notes = _optionalText(body['notes'], 1000);
     final steps = _checklistTexts(body['checklist']);
 
-    _assignCounts[teamId] = recent..addAll([for (final _ in assignees) now]);
+    _assignCounts[orgId] = recent..addAll([for (final _ in assignees) now]);
     final at = now.toUtc().toIso8601String();
     final created = <(String, Map<String, Object?>, Map)>[];
     for (final (assigneeId, assignee) in assignees) {
       final assignment = <String, Object?>{
-        'teamId': teamId,
+        'orgId': orgId,
         'assigneeId': assigneeId,
         'assigneeName': assignee['name'],
         'department': assignee['department'],
@@ -465,12 +632,15 @@ extension TeamsApi on Relay {
         'submittedAt': null,
         'reviewedAt': null,
         'approvedAt': null,
-        'seq': _bump(team),
+        'seq': _bump(org),
       };
       final id = _token(12);
       _store.assignments[id] = assignment;
       created.add((id, assignment, assignee));
     }
+    _audit(orgId, meId, me, 'task.created',
+        target: created.length == 1 ? created.single.$1 : null,
+        summary: '“$title” → ${[for (final (_, _, m) in created) m['name']].join(', ')}');
     _pruneAssignments();
     await _store.save();
 
@@ -489,9 +659,9 @@ extension TeamsApi on Relay {
     };
   }
 
-  Future<Map<String, Object?>> _editAssignment(String teamId, Map team,
-      String assignmentId, Map<String, Object?> body) async {
-    final a = _assignment(teamId, assignmentId);
+  Future<Map<String, Object?>> _editAssignment(String orgId, Map org, String meId,
+      Map me, String assignmentId, Map<String, Object?> body) async {
+    final a = _assignment(orgId, assignmentId);
     if (closedStatuses.contains(a['status'])) {
       throw const _HttpError(409, 'Finished tasks cannot be changed');
     }
@@ -526,15 +696,17 @@ extension TeamsApi on Relay {
     }
     a.addAll(changes);
     a['updatedAt'] = _clock().toUtc().toIso8601String();
-    a['seq'] = _bump(team);
+    a['seq'] = _bump(org);
+    _audit(orgId, meId, me, 'task.edited', target: assignmentId,
+        summary: '“${a['title']}” (${changes.keys.join(', ')})');
     await _store.save();
     return _assignmentJson(assignmentId, a);
   }
 
   /// Whether someone may move a task from [from] to [to].
   static bool canSetStatus(String from, String to,
-      {required bool isAssignee, required bool isManager}) {
-    if (from == to) return isAssignee || isManager;
+      {required bool isAssignee, required bool isAdmin}) {
+    if (from == to) return isAssignee || isAdmin;
     if (isAssignee) {
       final ok = switch (to) {
         'in_progress' => openStatuses.contains(from) || from == 'submitted',
@@ -545,7 +717,7 @@ extension TeamsApi on Relay {
       };
       if (ok) return true;
     }
-    if (isManager) {
+    if (isAdmin) {
       return switch (to) {
         'approved' => from == 'submitted',
         'returned' => from == 'submitted' || from == 'approved',
@@ -557,17 +729,17 @@ extension TeamsApi on Relay {
     return false;
   }
 
-  Future<Map<String, Object?>> _setStatus(String teamId, Map team, String meId,
+  Future<Map<String, Object?>> _setStatus(String orgId, Map org, String meId,
       Map me, String assignmentId, Map<String, Object?> body) async {
-    final a = _assignment(teamId, assignmentId);
+    final a = _assignment(orgId, assignmentId);
     final status = Relay._string(body, 'status', 20);
     if (!_statuses.contains(status)) throw const _HttpError(400, 'Bad status');
     final previous = a['status'] as String;
     final isAssignee = a['assigneeId'] == meId;
-    final isManager = me['role'] == 'manager';
-    if (!canSetStatus(previous, status, isAssignee: isAssignee, isManager: isManager) ||
+    final isAdmin = _isAdmin(me);
+    if (!canSetStatus(previous, status, isAssignee: isAssignee, isAdmin: isAdmin) ||
         // Only the people who already moved it there may repeat a change.
-        (previous == status && !_mayRepeat(status, isAssignee, isManager))) {
+        (previous == status && !_mayRepeat(status, isAssignee, isAdmin))) {
       throw const _HttpError(403, 'Not allowed');
     }
     final note = _optionalText(body['note'], 1000);
@@ -604,32 +776,36 @@ extension TeamsApi on Relay {
         a['approvedAt'] = null;
     }
     a['updatedAt'] = now;
-    a['seq'] = _bump(team);
+    a['seq'] = _bump(org);
+    if (previous != status) {
+      _audit(orgId, meId, me, 'task.$status', target: assignmentId,
+          summary: '“${a['title']}” (${a['assigneeName']})');
+    }
     await _store.save();
 
-    if (previous != status) await _announce(teamId, a, status, me);
+    if (previous != status) await _announce(orgId, a, status, me);
     return _assignmentJson(assignmentId, a);
   }
 
-  static bool _mayRepeat(String status, bool isAssignee, bool isManager) =>
+  static bool _mayRepeat(String status, bool isAssignee, bool isAdmin) =>
       switch (status) {
-        'approved' || 'returned' || 'cancelled' => isManager,
+        'approved' || 'returned' || 'cancelled' => isAdmin,
         _ => isAssignee,
       };
 
   /// Tells the people concerned on Telegram about a status change.
-  Future<void> _announce(String teamId, Map a, String status, Map by) async {
+  Future<void> _announce(String orgId, Map a, String status, Map by) async {
     final title = a['title'] as String;
     final who = a['assigneeName'] as String;
     if (status == 'submitted' || status == 'declined') {
-      for (final manager in _managers(teamId)) {
-        final chat = manager['chatId'] as int?;
-        if (chat == null || identical(manager, by)) continue;
+      for (final admin in _admins(orgId)) {
+        final chat = admin['chatId'] as int?;
+        if (chat == null || identical(admin, by)) continue;
         await _safeSend(
             chat,
             status == 'submitted'
-                ? Messages.teamSubmitted(_lang(manager), who, title, a['report'] as String)
-                : Messages.teamDeclined(_lang(manager), who, title, a['note'] as String?));
+                ? Messages.teamSubmitted(_lang(admin), who, title, a['report'] as String)
+                : Messages.teamDeclined(_lang(admin), who, title, a['note'] as String?));
       }
       return;
     }
@@ -648,9 +824,9 @@ extension TeamsApi on Relay {
     if (text != null) await _safeSend(chat, text);
   }
 
-  Future<Map<String, Object?>> _tick(String teamId, Map team, String meId,
+  Future<Map<String, Object?>> _tick(String orgId, Map org, String meId,
       String assignmentId, String itemId, Map<String, Object?> body) async {
-    final a = _assignment(teamId, assignmentId);
+    final a = _assignment(orgId, assignmentId);
     if (a['assigneeId'] != meId) throw const _HttpError(403, 'Not allowed');
     if (!openStatuses.contains(a['status'])) {
       throw const _HttpError(409, 'This task is not open', code: 'not_open');
@@ -667,7 +843,7 @@ extension TeamsApi on Relay {
     item['done'] = done;
     if (done) _start(a, now);
     a['updatedAt'] = now;
-    a['seq'] = _bump(team);
+    a['seq'] = _bump(org);
     await _store.save();
     return _assignmentJson(assignmentId, a);
   }
@@ -684,14 +860,14 @@ extension TeamsApi on Relay {
   PhotoStore _photoStore() =>
       _photos ?? (throw const _HttpError(503, 'Photos are not set up on this server'));
 
-  Future<Map<String, Object?>> _addPhoto(HttpRequest request, String teamId,
-      Map team, String meId, String assignmentId) async {
+  Future<Map<String, Object?>> _addPhoto(HttpRequest request, String orgId,
+      Map org, String meId, String assignmentId) async {
     Never fail(_HttpError e) => throw e;
     final PhotoStore store;
     final Map a;
     try {
       store = _photoStore();
-      a = _assignment(teamId, assignmentId);
+      a = _assignment(orgId, assignmentId);
       if (a['assigneeId'] != meId) fail(const _HttpError(403, 'Not allowed'));
       if (!openStatuses.contains(a['status'])) {
         fail(const _HttpError(409, 'This task is not open', code: 'not_open'));
@@ -721,14 +897,14 @@ extension TeamsApi on Relay {
     a['photos'] = [...(a['photos'] as List? ?? const []), photo];
     _start(a, now);
     a['updatedAt'] = now;
-    a['seq'] = _bump(team);
+    a['seq'] = _bump(org);
     await _store.save();
     return {'photo': photo, 'assignment': _assignmentJson(assignmentId, a)};
   }
 
-  Future<void> _deletePhoto(String teamId, Map team, String meId,
+  Future<void> _deletePhoto(String orgId, Map org, String meId,
       String assignmentId, String photoId) async {
-    final a = _assignment(teamId, assignmentId);
+    final a = _assignment(orgId, assignmentId);
     if (a['assigneeId'] != meId) throw const _HttpError(403, 'Not allowed');
     if (!openStatuses.contains(a['status'])) {
       throw const _HttpError(409, 'This task is not open', code: 'not_open');
@@ -739,7 +915,7 @@ extension TeamsApi on Relay {
         if (p['id'] != photoId) p,
     ];
     a['updatedAt'] = _clock().toUtc().toIso8601String();
-    a['seq'] = _bump(team);
+    a['seq'] = _bump(org);
     await _store.save();
     await _photoStore().delete(photoId);
   }
@@ -781,43 +957,95 @@ extension TeamsApi on Relay {
       return true;
     }
     member['chatId'] = chatId;
-    final team = _store.teams[member['teamId']] as Map?;
-    if (team != null) _bump(team);
+    final org = _store.orgs[member['orgId']] as Map?;
+    if (org != null) _bump(org);
     await _store.save();
     await _safeSend(
         chatId,
         Messages.teamLinked(_lang(member), member['name'] as String,
-            (team?['name'] as String?) ?? ''));
+            (org?['name'] as String?) ?? ''));
     return true;
   }
 
   // ----------------------------------------------------------------- helpers
 
-  (String, Map) _memberOf(String teamId, String accountId) {
-    final e = _teamMembers(teamId)
+  (String, Map) _memberOf(String orgId, String accountId) {
+    final e = _orgMembers(orgId)
         .where((e) => e.value['accountId'] == accountId)
         .firstOrNull;
-    if (e == null) throw const _HttpError(404, 'Not a member of this team');
+    if (e == null) throw const _HttpError(404, 'Not a member of this org');
     return (e.key, e.value);
   }
 
-  Map _assignment(String teamId, String id) {
+  Map _assignment(String orgId, String id) {
     final a = _store.assignments[id] as Map?;
-    if (a == null || a['teamId'] != teamId) {
+    if (a == null || a['orgId'] != orgId) {
       throw const _HttpError(404, 'No such assignment');
     }
     return a;
   }
 
-  Iterable<MapEntry<String, Map>> _teamMembers(String teamId) => _store.members.entries
-      .where((e) => (e.value as Map)['teamId'] == teamId)
+  Iterable<MapEntry<String, Map>> _orgMembers(String orgId) => _store.members.entries
+      .where((e) => (e.value as Map)['orgId'] == orgId)
       .map((e) => MapEntry(e.key, e.value as Map));
 
-  Iterable<Map> _managers(String teamId) =>
-      _teamMembers(teamId).map((e) => e.value).where((m) => m['role'] == 'manager');
+  Iterable<Map> _admins(String orgId) =>
+      _orgMembers(orgId).map((e) => e.value).where(_isAdmin);
 
-  void _requireManager(bool isManager) {
-    if (!isManager) throw const _HttpError(403, 'Admins only');
+  static bool _isAdmin(Map member) =>
+      member['role'] == 'owner' || member['role'] == 'admin';
+
+  void _requireAdmin(bool isAdmin) {
+    if (!isAdmin) throw const _HttpError(403, 'Admins only');
+  }
+
+  void _requireOwner(bool isOwner) {
+    if (!isOwner) throw const _HttpError(403, 'Only the owner can do this');
+  }
+
+  /// Records who did what in the organization's audit log.
+  void _audit(String orgId, String? actorId, Map? actor, String action,
+      {String? target, String? summary}) {
+    _store.audit.add(<String, Object?>{
+      'n': ++_store.auditSeq,
+      'orgId': orgId,
+      'at': _clock().toUtc().toIso8601String(),
+      'actorId': actorId,
+      'actorName': actor?['name'],
+      'action': action,
+      'target': target,
+      'summary': summary,
+    });
+  }
+
+  Map<String, Object?> _auditPage(String orgId, Map<String, String> query) {
+    final before = int.tryParse(query['before'] ?? '');
+    final limit = (int.tryParse(query['limit'] ?? '') ?? 50).clamp(1, 200);
+    final entries = <Map>[];
+    var more = false;
+    for (final e in _store.audit.reversed.cast<Map>()) {
+      if (e['orgId'] != orgId || (before != null && (e['n'] as int) >= before)) continue;
+      if (entries.length == limit) {
+        more = true;
+        break;
+      }
+      entries.add(e);
+    }
+    return {
+      'entries': [
+        for (final e in entries)
+          {for (final k in const ['n', 'at', 'actorId', 'actorName', 'action', 'target', 'summary']) k: e[k]},
+      ],
+      'next': more ? entries.last['n'] : null,
+    };
+  }
+
+  /// Deletes audit entries older than 400 days.
+  void _pruneAudit() {
+    final now = _clock();
+    _store.audit.removeWhere((e) =>
+        now.difference(DateTime.parse((e as Map)['at'] as String)) >
+        const Duration(days: 400));
   }
 
   /// A member's email: their account's, or the one they were invited with.
@@ -830,19 +1058,19 @@ extension TeamsApi on Relay {
   void _claimInvitations(String accountId, String email) {
     for (final m in _store.members.values.cast<Map>().toList()) {
       if (m['accountId'] != null || m['email'] != email) continue;
-      final teamId = m['teamId'];
-      // One membership per team: an account already in it keeps its own.
+      final orgId = m['orgId'];
+      // One membership per org: an account already in it keeps its own.
       final already = _store.members.values.cast<Map>().any(
-          (o) => o['teamId'] == teamId && o['accountId'] == accountId);
+          (o) => o['orgId'] == orgId && o['accountId'] == accountId);
       if (already) continue;
       m['accountId'] = accountId;
-      final team = _store.teams[teamId] as Map?;
-      if (team != null) _bump(team);
+      final org = _store.orgs[orgId] as Map?;
+      if (org != null) _bump(org);
     }
   }
 
-  /// Advances the team's change counter and returns the new value.
-  int _bump(Map team) => team['seq'] = (team['seq'] as int) + 1;
+  /// Advances the org's change counter and returns the new value.
+  int _bump(Map org) => org['seq'] = (org['seq'] as int) + 1;
 
   static String _lang(Map member) => member['language'] == 'am' ? 'am' : 'en';
 
@@ -906,7 +1134,7 @@ extension TeamsApi on Relay {
     String make() => List.generate(
         8, (_) => _codeAlphabet[_random.nextInt(_codeAlphabet.length)]).join();
     var code = make();
-    while (_store.teams.values.any((t) => (t as Map)['inviteCode'] == code)) {
+    while (_store.orgs.values.any((t) => (t as Map)['inviteCode'] == code)) {
       code = make();
     }
     return code;
@@ -932,11 +1160,15 @@ extension TeamsApi on Relay {
     }
   }
 
-  static Map<String, Object?> _teamJson(String id, Map team, {required bool isManager}) => {
+  static Map<String, Object?> _orgJson(String id, Map org, {required bool isAdmin}) => {
         'id': id,
-        'name': team['name'],
-        if (isManager) 'inviteCode': team['inviteCode'],
-        'seq': team['seq'],
+        'name': org['name'],
+        for (final k in const ['industry', 'size', 'location', 'website']) k: org[k],
+        'hasLogo': org['logo'] != null,
+        'plan': org['plan'] ?? 'pilot',
+        if (isAdmin) 'inviteCode': org['inviteCode'],
+        'seq': org['seq'],
+        'createdAt': org['createdAt'],
       };
 
   Map<String, Object?> _memberJson(String id, Map m) => {
@@ -952,7 +1184,7 @@ extension TeamsApi on Relay {
   static Map<String, Object?> _assignmentJson(String id, Map a) => {
         'id': id,
         for (final key in const [
-          'teamId', 'assigneeId', 'assigneeName', 'department', 'creatorName', //
+          'orgId', 'assigneeId', 'assigneeName', 'department', 'creatorName', //
           'title', 'notes', 'dueDate', 'dueMinute', 'durationMin', 'priority',
           'status', 'note', 'report', 'reviewNote', 'reviewerName',
           'createdAt', 'updatedAt', 'startedAt', 'submittedAt', 'reviewedAt',
