@@ -12,5 +12,6 @@ COPY --from=build /app/web /app/web
 ENV PRIVACY_FILE=/app/web/privacy.html
 # Mount a volume here so pairings survive restarts.
 ENV DATA_FILE=/data/relay-data.json
+ENV PHOTO_DIR=/data/photos
 EXPOSE 8080
 ENTRYPOINT ["/app/relay"]

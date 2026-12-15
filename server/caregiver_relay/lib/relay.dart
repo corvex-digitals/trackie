@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
 import 'mail.dart';
+import 'photos.dart';
 
 export 'mail.dart';
+export 'photos.dart';
 
 part 'src/accounts.dart';
 part 'src/teams.dart';
@@ -104,8 +107,23 @@ class RelayStore {
       store.members = (json['members'] as Map?)?.cast<String, dynamic>() ?? {};
       store.assignments = (json['assignments'] as Map?)?.cast<String, dynamic>() ?? {};
       store.telegramOffset = json['telegramOffset'] as int? ?? 0;
+      store._migrate();
     }
     return store;
+  }
+
+  /// Before Trackie Pro a member's "done" was final; it is now an approved
+  /// task. Runs on every load and does nothing once the data is converted.
+  void _migrate() {
+    for (final a in assignments.values.cast<Map>()) {
+      if (a['status'] == 'done') {
+        a['status'] = 'approved';
+        a['report'] ??= a['note'];
+        a['note'] = null;
+        a['submittedAt'] ??= a['completedAt'];
+        a['approvedAt'] ??= a['completedAt'];
+      }
+    }
   }
 
   Future<void>? _pending;
@@ -144,7 +162,10 @@ class RelayConfig {
     this.maxRegistrationsPerIpPerHour = 10,
     this.pairingLifetime = const Duration(days: 7),
     this.maxMembersPerTeam = 200,
-    this.maxAssignmentsPerTeamPerDay = 500,
+    this.maxAssignmentsPerTeamPerDay = 1000,
+    this.maxChecklistItems = 20,
+    this.maxPhotosPerAssignment = 4,
+    this.maxPhotoBytes = 3 * 1024 * 1024,
     this.maxJoinAttemptsPerIpPerHour = 20,
     this.loginCodeLifetime = const Duration(minutes: 10),
     this.maxLoginAttemptsPerCode = 5,
@@ -161,6 +182,14 @@ class RelayConfig {
   final Duration pairingLifetime;
   final int maxMembersPerTeam;
   final int maxAssignmentsPerTeamPerDay;
+
+  /// Steps a task's checklist may have.
+  final int maxChecklistItems;
+
+  /// Proof photos per task, and the largest photo accepted (the app
+  /// shrinks photos well below this before sending them).
+  final int maxPhotosPerAssignment;
+  final int maxPhotoBytes;
 
   /// Wrong invite codes allowed per address per hour (stops guessing).
   final int maxJoinAttemptsPerIpPerHour;
@@ -180,6 +209,13 @@ class RelayConfig {
 class _Page implements Exception {
   const _Page(this.html);
   final String html;
+}
+
+/// A file (a proof photo) to answer with instead of JSON.
+class _Bytes implements Exception {
+  const _Bytes(this.contentType, this.bytes);
+  final String contentType;
+  final Uint8List bytes;
 }
 
 class _HttpError implements Exception {
@@ -205,14 +241,18 @@ class _HttpError implements Exception {
 /// Email accounts: see `src/accounts.dart`; teams: `src/teams.dart`.
 class Relay {
   Relay(this._store, this._telegram, this._config,
-      {Mailer? mailer, DateTime Function()? clock})
+      {Mailer? mailer, PhotoStore? photos, DateTime Function()? clock})
       : _mailer = mailer,
+        _photos = photos,
         _clock = clock ?? DateTime.now;
 
   final RelayStore _store;
 
   /// Null when email sign-in is not configured (teams are then unavailable).
   final Mailer? _mailer;
+
+  /// Null when photo storage is not configured (proof photos are then off).
+  final PhotoStore? _photos;
   final _loginCodes = <String, _LoginCode>{};
   final _codeSendsByEmail = <String, List<DateTime>>{};
   final _codeSendsByIp = <String, List<DateTime>>{};
@@ -241,6 +281,12 @@ class Relay {
       response.statusCode = HttpStatus.ok;
       response.headers.contentType = ContentType.html;
       response.write(page.html);
+    } on _Bytes catch (file) {
+      response.statusCode = HttpStatus.ok;
+      response.headers.contentType = ContentType.parse(file.contentType);
+      response.headers.set(HttpHeaders.cacheControlHeader, 'private, max-age=86400');
+      response.headers.set('x-content-type-options', 'nosniff');
+      response.add(file.bytes);
     } on _HttpError catch (e) {
       response.statusCode = e.status;
       response.headers.contentType = ContentType.json;
@@ -526,17 +572,23 @@ class Relay {
 
   static Future<void> _drain(HttpRequest request) => request.drain<void>();
 
-  static Future<Map<String, Object?>> _body(HttpRequest request) async {
-    final bytes = <int>[];
-    await for (final chunk in request) {
-      bytes.addAll(chunk);
-      if (bytes.length > 8192) throw const _HttpError(413, 'Body too large');
-    }
+  static Future<Map<String, Object?>> _body(HttpRequest request,
+      {int maxBytes = 8192}) async {
+    final bytes = await _rawBody(request, maxBytes);
     try {
       return (jsonDecode(utf8.decode(bytes)) as Map).cast<String, Object?>();
     } catch (_) {
       throw const _HttpError(400, 'Expected a JSON object');
     }
+  }
+
+  static Future<Uint8List> _rawBody(HttpRequest request, int maxBytes) async {
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in request) {
+      bytes.add(chunk);
+      if (bytes.length > maxBytes) throw const _HttpError(413, 'Body too large');
+    }
+    return bytes.takeBytes();
   }
 
   static String _string(Map<String, Object?> body, String key, int maxLength,
@@ -606,12 +658,22 @@ abstract final class Messages {
           ? '📋 ከ$from አዲስ ተግባር፦ “$title”\nየሚጠበቅበት፦ $due'
           : '📋 New task from $from: “$title”\nDue: $due';
 
-  static String teamDone(String lang, String who, String title, String? note) {
+  static String teamSubmitted(String lang, String who, String title, String report) =>
+      lang == 'am'
+          ? '📨 $who “$title”ን አጠናቀው ለማረጋገጫ ልከዋል።\n💬 $report'
+          : '📨 $who submitted “$title” for your approval.\n💬 $report';
+
+  static String teamApproved(String lang, String by, String title, String? note) {
     final extra = note == null ? '' : '\n💬 $note';
     return lang == 'am'
-        ? '✅ $who “$title”ን አጠናቀዋል።$extra'
-        : '✅ $who completed “$title”.$extra';
+        ? '✅ “$title” በ$by ተረጋግጧል።$extra'
+        : '✅ $by approved “$title”.$extra';
   }
+
+  static String teamReturned(String lang, String by, String title, String reason) =>
+      lang == 'am'
+          ? '↩️ $by “$title”ን እንዲስተካከል መልሰዋል።\n💬 $reason'
+          : '↩️ $by sent “$title” back.\n💬 $reason';
 
   static String teamDeclined(String lang, String who, String title, String? note) {
     final extra = note == null ? '' : '\n💬 $note';

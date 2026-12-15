@@ -11,6 +11,8 @@ import 'package:caregiver_relay/relay.dart';
 ///   TELEGRAM_BOT_USERNAME  the bot's username, without @ (required)
 ///   PORT                   default 8080
 ///   DATA_FILE              default relay-data.json
+///   PHOTO_DIR              where proof photos are kept, default photos
+///                          (beside DATA_FILE in Docker: /data/photos)
 ///
 /// Email sign-in (needed for teams):
 ///   SMTP_HOST, SMTP_PORT (default 587), SMTP_USERNAME, SMTP_PASSWORD,
@@ -44,7 +46,8 @@ Future<void> main() async {
       store,
       HttpTelegramApi(token),
       RelayConfig(botUsername: username, privacyPolicyHtml: await _privacyPolicy(env)),
-      mailer: mailer);
+      mailer: mailer,
+      photos: DirectoryPhotoStore(Directory(env['PHOTO_DIR'] ?? 'photos')));
 
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
   stdout.writeln('Caregiver relay listening on :$port');

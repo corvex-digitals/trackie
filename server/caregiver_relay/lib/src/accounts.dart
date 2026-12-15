@@ -14,8 +14,8 @@ part of '../relay.dart';
 ///   account on first sign-in
 /// * `POST /v1/auth/logout`: this phone only (204)
 /// * `GET /v1/me` → `{account, teams: [{team, me}]}`
-/// * `DELETE /v1/me`: deletes the account; teams it manages are closed,
-///   and it leaves the others
+/// * `DELETE /v1/me`: deletes the account; teams where it is the only
+///   admin are closed, and it leaves the others
 extension AccountsApi on Relay {
   static final _emailPattern =
       RegExp(r'^[^\s@<>(),;:"\[\]\\]+@[^\s@<>(),;:"\[\]\\]+\.[^\s@<>(),;:"\[\]\\]+$');
@@ -156,6 +156,8 @@ extension AccountsApi on Relay {
       };
     }
     (_store.devices[deviceId] as Map)['accountId'] = accountId;
+    // Teams an admin added this email to are joined on first sign-in.
+    _claimInvitations(accountId, email);
     await _store.save();
     return {'account': _accountJson(accountId)};
   }
@@ -170,7 +172,7 @@ extension AccountsApi on Relay {
       final teamId = member['teamId'] as String;
       final team = _store.teams[teamId] as Map?;
       if (team == null) continue;
-      if (member['role'] == 'manager') {
+      if (member['role'] == 'manager' && _managers(teamId).length == 1) {
         await _deleteTeam(teamId);
       } else {
         await _removeMember(teamId, team, e.key);

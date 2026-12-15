@@ -33,6 +33,7 @@ void main() {
   late Relay relay;
   late FakeTelegram telegram;
   late FakeMailer mailer;
+  late MemoryPhotoStore photos;
   var people = 0;
   late HttpClient client;
   late Uri base;
@@ -40,14 +41,17 @@ void main() {
   setUp(() async {
     telegram = FakeTelegram();
     mailer = FakeMailer();
+    photos = MemoryPhotoStore();
     people = 0;
     relay = Relay(await RelayStore.open(null), telegram,
         const RelayConfig(
             botUsername: 'TrackieBot',
             maxRegistrationsPerIpPerHour: 100,
             maxJoinAttemptsPerIpPerHour: 3,
-            maxLoginEmailsPerIpPerHour: 100),
-        mailer: mailer);
+            maxLoginEmailsPerIpPerHour: 100,
+            maxPhotoBytes: 1024),
+        mailer: mailer,
+        photos: photos);
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen(relay.handle);
     client = HttpClient();
@@ -142,7 +146,12 @@ void main() {
     await relay.onTelegramMessage(TelegramMessage(1, chat, '/start $code'));
   }
 
-  test('assign → member syncs it → completes → manager is told', () async {
+  Future<(int, Map<String, dynamic>)> setStatus(
+          String teamId, String id, String auth, String status, [String? note]) =>
+      call('POST', 'v1/teams/$teamId/assignments/$id/status',
+          body: {'status': status, 'note': ?note}, auth: auth);
+
+  test('assign → member syncs it → submits a report → admin approves', () async {
     final (teamId, boss, worker, memberId) = await team();
     await linkTelegram(teamId, boss, 100);
     await linkTelegram(teamId, worker, 200);
@@ -158,23 +167,339 @@ void main() {
     expect((mine['assignments'] as List).single['id'], a['id']);
     final seq = mine['seq'] as int;
 
-    final (s, done) = await call('POST', 'v1/teams/$teamId/assignments/${a['id']}/status',
-        body: {'status': 'done', 'note': 'Sent by email'}, auth: worker);
+    // A report is required.
+    final (noReport, j) = await setStatus(teamId, a['id'], worker, 'submitted');
+    expect((noReport, j['code']), (400, 'note_required'));
+
+    final (s, sent) =
+        await setStatus(teamId, a['id'], worker, 'submitted', 'Sent by email');
     expect(s, 200);
-    expect(done['status'], 'done');
-    expect(done['completedAt'], isNotNull);
-    expect(telegram.sent.last,
-        (100, '✅ Abebe completed “Prepare the report”.\n💬 Sent by email'));
+    expect(sent['status'], 'submitted');
+    expect(sent['report'], 'Sent by email');
+    expect(sent['submittedAt'], isNotNull);
+    expect(sent['approvedAt'], isNull);
+    expect(telegram.sent.last, (
+      100,
+      '📨 Abebe submitted “Prepare the report” for your approval.\n💬 Sent by email'
+    ));
 
     final (_, changes) =
         await call('GET', 'v1/teams/$teamId/assignments?since=$seq', auth: boss);
-    expect((changes['assignments'] as List).single['status'], 'done');
+    expect((changes['assignments'] as List).single['status'], 'submitted');
 
     // Retrying the same change is harmless and does not notify again.
     final before = telegram.sent.length;
-    await call('POST', 'v1/teams/$teamId/assignments/${a['id']}/status',
-        body: {'status': 'done', 'note': 'Sent by email'}, auth: worker);
+    await setStatus(teamId, a['id'], worker, 'submitted', 'Sent by email');
     expect(telegram.sent.length, before);
+
+    // The member cannot approve their own work.
+    expect((await setStatus(teamId, a['id'], worker, 'approved')).$1, 403);
+
+    final (s2, ok) = await setStatus(teamId, a['id'], boss, 'approved', 'Great');
+    expect(s2, 200);
+    expect(ok['status'], 'approved');
+    expect(ok['approvedAt'], isNotNull);
+    expect(ok['reviewerName'], 'Almaz');
+    expect(ok['reviewNote'], 'Great');
+    expect(ok['report'], 'Sent by email');
+    expect(telegram.sent.last.$1, 200);
+    expect(telegram.sent.last.$2, contains('ተረጋግጧል'));
+
+    // Approved work cannot be edited or re-submitted by the member.
+    expect((await setStatus(teamId, a['id'], worker, 'submitted', 'again')).$1, 403);
+    expect((await call('PATCH', 'v1/teams/$teamId/assignments/${a['id']}',
+            body: {'title': 'x'}, auth: boss))
+        .$1, 409);
+  });
+
+  test('an admin sends work back with a reason; the member fixes and resubmits',
+      () async {
+    final (teamId, boss, worker, memberId) = await team();
+    await linkTelegram(teamId, worker, 200);
+    final a = await assign(teamId, boss, memberId);
+    await setStatus(teamId, a['id'], worker, 'submitted', 'Done');
+
+    final (noReason, j) = await setStatus(teamId, a['id'], boss, 'returned');
+    expect((noReason, j['code']), (400, 'note_required'));
+    final (s, back) =
+        await setStatus(teamId, a['id'], boss, 'returned', 'Add the totals');
+    expect(s, 200);
+    expect(back['status'], 'returned');
+    expect(back['reviewNote'], 'Add the totals');
+    expect(telegram.sent.last.$2, contains('Add the totals'));
+
+    // Admins cannot approve what is not submitted.
+    expect((await setStatus(teamId, a['id'], boss, 'approved')).$1, 403);
+
+    final (_, again) =
+        await setStatus(teamId, a['id'], worker, 'submitted', 'Totals added');
+    expect(again['status'], 'submitted');
+    expect(again['report'], 'Totals added');
+    final (_, ok) = await setStatus(teamId, a['id'], boss, 'approved');
+    expect(ok['status'], 'approved');
+    expect(ok['reviewNote'], isNull);
+
+    // An approval can still be taken back.
+    final (s2, undone) =
+        await setStatus(teamId, a['id'], boss, 'returned', 'Wrong file');
+    expect(s2, 200);
+    expect(undone['approvedAt'], isNull);
+  });
+
+  test('checklist steps: ticking one starts the task; edits keep ticks', () async {
+    final (teamId, boss, worker, memberId) = await team();
+    final (_, a) = await call('POST', 'v1/teams/$teamId/assignments',
+        body: {
+          'assigneeId': memberId,
+          'title': 'Hall',
+          'dueDate': '2027-03-08',
+          'checklist': ['Book the hall', 'Pay the deposit', '  '],
+        },
+        auth: boss);
+    expect(a['error'], 'Each step needs text');
+
+    final (s, made) = await call('POST', 'v1/teams/$teamId/assignments',
+        body: {
+          'assigneeId': memberId,
+          'title': 'Hall',
+          'dueDate': '2027-03-08',
+          'checklist': ['Book the hall', 'Pay the deposit'],
+        },
+        auth: boss);
+    expect(s, 200);
+    final steps = (made['checklist'] as List).cast<Map>();
+    expect(steps.map((i) => i['text']), ['Book the hall', 'Pay the deposit']);
+    expect(steps.every((i) => i['done'] == false), isTrue);
+
+    final path = 'v1/teams/$teamId/assignments/${made['id']}/checklist/${steps[0]['id']}';
+    expect((await call('POST', path, body: {'done': true}, auth: boss)).$1, 403);
+    final (s2, ticked) = await call('POST', path, body: {'done': true}, auth: worker);
+    expect(s2, 200);
+    expect(ticked['status'], 'in_progress');
+    expect(ticked['startedAt'], isNotNull);
+    expect((ticked['checklist'] as List).first['done'], isTrue);
+
+    final (s3, edited) = await call('PATCH', 'v1/teams/$teamId/assignments/${made['id']}',
+        body: {
+          'dueDate': '2027-03-01',
+          'checklist': [
+            {'id': steps[0]['id'], 'text': 'Book the big hall'},
+            {'text': 'Get the keys'},
+          ],
+        },
+        auth: boss);
+    expect(s3, 200);
+    expect(edited['dueDate'], '2027-03-01');
+    final after = (edited['checklist'] as List).cast<Map>();
+    expect(after.map((i) => (i['text'], i['done'])),
+        [('Book the big hall', true), ('Get the keys', false)]);
+
+    // A bad field rejects the whole edit.
+    final (s4, _) = await call('PATCH', 'v1/teams/$teamId/assignments/${made['id']}',
+        body: {'title': 'Changed', 'dueDate': 'soon'}, auth: boss);
+    expect(s4, 400);
+    final (_, list) = await call('GET', 'v1/teams/$teamId/assignments', auth: boss);
+    expect((list['assignments'] as List).single['title'], 'Hall');
+
+    // Members cannot edit.
+    expect((await call('PATCH', 'v1/teams/$teamId/assignments/${made['id']}',
+            body: {'title': 'x'}, auth: worker))
+        .$1, 403);
+  });
+
+  test('one task for several people at once', () async {
+    final (teamId, boss, _, memberId) = await team();
+    final (_, info) = await call('GET', 'v1/teams/$teamId', auth: boss);
+    final bossId = info['me']['id'];
+    final (s, r) = await call('POST', 'v1/teams/$teamId/assignments',
+        body: {'assigneeIds': [memberId, bossId, memberId], 'title': 'Rehearsal',
+            'dueDate': '2027-03-07'},
+        auth: boss);
+    expect(s, 200);
+    final list = (r['assignments'] as List).cast<Map>();
+    expect(list.map((a) => a['assigneeName']), ['Abebe', 'Almaz']);
+    expect(list[0]['id'], isNot(list[1]['id']));
+
+    final (bad, _) = await call('POST', 'v1/teams/$teamId/assignments',
+        body: {'assigneeIds': [memberId, 'nobody'], 'title': 'x', 'dueDate': '2027-03-07'},
+        auth: boss);
+    expect(bad, 400);
+    final (_, all) = await call('GET', 'v1/teams/$teamId/assignments', auth: boss);
+    expect((all['assignments'] as List), hasLength(2)); // nothing half-created
+  });
+
+  test('proof photos: the assignee adds them, admins can view them', () async {
+    final (teamId, boss, worker, memberId) = await team();
+    final a = await assign(teamId, boss, memberId);
+    final photosPath = 'v1/teams/$teamId/assignments/${a['id']}/photos';
+
+    Future<(int, Map<String, dynamic>)> upload(String auth, List<int> bytes) async {
+      final request = await client.openUrl('POST', base.resolve(photosPath));
+      request.headers.set('authorization', 'Bearer $auth');
+      request.headers.contentType = ContentType('image', 'jpeg');
+      request.add(bytes);
+      final response = await request.close();
+      final text = await response.transform(utf8.decoder).join();
+      return (response.statusCode, jsonDecode(text) as Map<String, dynamic>);
+    }
+
+    final jpeg = [0xFF, 0xD8, 0xFF, 0xE0, ...List.filled(100, 7)];
+    expect((await upload(boss, jpeg)).$1, 403);
+    final (bad, badJson) = await upload(worker, utf8.encode('<html>not a photo'));
+    expect((bad, badJson['code']), (415, 'not_an_image'));
+    expect((await upload(worker, [0xFF, 0xD8, 0xFF, ...List.filled(2000, 1)])).$1, 413);
+
+    final (s, r) = await upload(worker, jpeg);
+    expect(s, 200);
+    final photoId = r['photo']['id'] as String;
+    expect(r['assignment']['status'], 'in_progress');
+    expect(photos.photos[photoId], jpeg);
+
+    for (final auth in [boss, worker]) {
+      final request = await client.openUrl('GET', base.resolve('$photosPath/$photoId'));
+      request.headers.set('authorization', 'Bearer $auth');
+      final response = await request.close();
+      expect(response.statusCode, 200);
+      expect(response.headers.contentType?.mimeType, 'image/jpeg');
+      expect(await response.fold<List<int>>([], (b, c) => b..addAll(c)), jpeg);
+    }
+    final outsider = await device();
+    expect((await call('GET', '$photosPath/$photoId', auth: outsider)).$1, 404);
+    expect((await call('GET', '$photosPath/nope', auth: boss)).$1, 404);
+
+    // Limit per task.
+    for (var i = 0; i < 3; i++) {
+      expect((await upload(worker, jpeg)).$1, 200);
+    }
+    final (full, fullJson) = await upload(worker, jpeg);
+    expect((full, fullJson['code']), (400, 'too_many_photos'));
+
+    expect((await call('DELETE', '$photosPath/$photoId', auth: worker)).$1, 204);
+    expect(photos.photos.containsKey(photoId), isFalse);
+
+    // Once submitted, photos are fixed.
+    await setStatus(teamId, a['id'], worker, 'submitted', 'Photos attached');
+    expect((await upload(worker, jpeg)).$1, 409);
+
+    // Deleting the team deletes its photos.
+    expect(photos.photos, hasLength(3));
+    await call('DELETE', 'v1/teams/$teamId', auth: boss);
+    expect(photos.photos, isEmpty);
+  });
+
+  test('admins add people by email; they join when they first sign in', () async {
+    final (teamId, boss, _, _) = await team();
+    // person2 (Abebe) is already a member; person9 has an account already.
+    final existing = await newDevice();
+    await signIn(existing, 'person9@example.com');
+
+    final (s, r) = await call('POST', 'v1/teams/$teamId/people',
+        body: {
+          'people': [
+            {'email': ' Hana@Example.com ', 'name': 'Hana', 'department': 'Decor'},
+            {'email': 'person2@example.com', 'name': 'Abebe again'},
+            {'email': 'not-an-email', 'name': 'x'},
+            {'email': 'person9@example.com', 'name': 'Kebede', 'role': 'manager'},
+            {'email': 'hana@example.com', 'name': 'Duplicate'},
+          ],
+        },
+        auth: boss);
+    expect(s, 200);
+    final added = (r['added'] as List).cast<Map>();
+    expect(added.map((m) => (m['email'], m['pending'])),
+        [('hana@example.com', true), ('person9@example.com', false)]);
+    expect(added[0]['department'], 'Decor');
+    expect(added[1]['role'], 'manager');
+    expect((r['skipped'] as List).map((m) => m['reason']),
+        ['already_member', 'bad_email', 'already_member']);
+
+    // Hana can be given work before she has the app.
+    final hanaId = added[0]['id'] as String;
+    final task = await assign(teamId, boss, hanaId, title: 'Flowers');
+    expect(task['department'], 'Decor');
+
+    // Kebede already had an account, so he is in the team at once.
+    final (_, kebede) = await call('GET', 'v1/me', auth: existing);
+    expect((kebede['teams'] as List).single['me']['role'], 'manager');
+
+    // Hana signs in for the first time: the team and her task are there.
+    final phone = await newDevice();
+    await signIn(phone, 'HANA@example.com');
+    final (_, me) = await call('GET', 'v1/me', auth: phone);
+    final mine = (me['teams'] as List).single;
+    expect(mine['team']['id'], teamId);
+    expect(mine['me']['id'], hanaId);
+    expect(mine['me']['pending'], isFalse);
+    final (_, tasks) = await call('GET', 'v1/teams/$teamId/assignments', auth: phone);
+    expect((tasks['assignments'] as List).single['title'], 'Flowers');
+
+    // Members cannot add people.
+    final (_, roster) = await call('GET', 'v1/teams/$teamId', auth: boss);
+    expect((roster['members'] as List), hasLength(4));
+    expect((await call('POST', 'v1/teams/$teamId/people',
+            body: {'people': [{'email': 'z@z.co'}]}, auth: phone))
+        .$1, 403);
+  });
+
+  test('several admins; departments; the last admin cannot step down', () async {
+    final (teamId, boss, worker, memberId) = await team();
+    final (_, info) = await call('GET', 'v1/teams/$teamId', auth: boss);
+    final bossId = info['me']['id'] as String;
+    final a = await assign(teamId, boss, memberId);
+
+    final (s1, j1) = await call('PATCH', 'v1/teams/$teamId/members/$bossId',
+        body: {'role': 'member'}, auth: boss);
+    expect((s1, j1['code']), (400, 'last_manager'));
+    expect((await call('DELETE', 'v1/teams/$teamId/members/$bossId', auth: boss)).$1, 400);
+    expect((await call('PATCH', 'v1/teams/$teamId/members/$bossId',
+            body: {'department': 'x'}, auth: worker))
+        .$1, 403);
+
+    final (s2, promoted) = await call('PATCH', 'v1/teams/$teamId/members/$memberId',
+        body: {'role': 'manager', 'department': ' Logistics ', 'name': 'Abebe K.'},
+        auth: boss);
+    expect(s2, 200);
+    expect(promoted['role'], 'manager');
+    expect(promoted['department'], 'Logistics');
+
+    // His open task follows the new name and department.
+    final (_, list) = await call('GET', 'v1/teams/$teamId/assignments', auth: worker);
+    final task = (list['assignments'] as List).cast<Map>().singleWhere((t) => t['id'] == a['id']);
+    expect((task['assigneeName'], task['department']), ('Abebe K.', 'Logistics'));
+
+    // Now Abebe is an admin too: he sees the invite code, and Almaz can leave.
+    final (_, his) = await call('GET', 'v1/teams/$teamId', auth: worker);
+    expect(his['team']['inviteCode'], isNotNull);
+    expect((await call('DELETE', 'v1/teams/$teamId/members/$bossId', auth: boss)).$1, 204);
+    expect((await call('GET', 'v1/teams/$teamId', auth: worker)).$1, 200);
+  });
+
+  test('deleting an account that shares admin duty only leaves the team', () async {
+    final (teamId, boss, worker, memberId) = await team();
+    await call('PATCH', 'v1/teams/$teamId/members/$memberId',
+        body: {'role': 'manager'}, auth: boss);
+    expect((await call('DELETE', 'v1/me', auth: boss)).$1, 204);
+    final (s, info) = await call('GET', 'v1/teams/$teamId', auth: worker);
+    expect(s, 200);
+    expect((info['members'] as List).single['name'], 'Abebe');
+  });
+
+  test('status rules', () {
+    bool can(String from, String to, {bool assignee = false, bool admin = false}) =>
+        TeamsApi.canSetStatus(from, to, isAssignee: assignee, isManager: admin);
+    expect(can('assigned', 'submitted', assignee: true), isTrue);
+    expect(can('returned', 'submitted', assignee: true), isTrue);
+    expect(can('submitted', 'in_progress', assignee: true), isTrue); // withdraw
+    expect(can('approved', 'in_progress', assignee: true), isFalse);
+    expect(can('cancelled', 'submitted', assignee: true), isFalse);
+    expect(can('assigned', 'approved', admin: true), isFalse);
+    expect(can('submitted', 'approved', admin: true), isTrue);
+    expect(can('submitted', 'approved', assignee: true), isFalse);
+    expect(can('approved', 'cancelled', admin: true), isTrue);
+    expect(can('declined', 'assigned', admin: true), isTrue);
+    expect(can('assigned', 'submitted', admin: true), isFalse);
+    // An admin who is also the assignee may do both.
+    expect(can('assigned', 'submitted', assignee: true, admin: true), isTrue);
   });
 
   test('roles: members cannot assign, cancel or see others\' tasks', () async {
@@ -191,9 +516,7 @@ void main() {
     expect((await call('POST', 'v1/teams/$teamId/assignments/${a['id']}/status',
             body: {'status': 'cancelled'}, auth: worker))
         .$1, 403);
-    expect((await call('POST', 'v1/teams/$teamId/assignments/${a['id']}/status',
-            body: {'status': 'done'}, auth: other))
-        .$1, 403);
+    expect((await setStatus(teamId, a['id'], other, 'submitted', 'x')).$1, 403);
     final (_, sara) = await call('GET', 'v1/teams/$teamId/assignments', auth: other);
     expect(sara['assignments'], isEmpty);
     expect(joined['me']['name'], 'Sara');
@@ -209,9 +532,7 @@ void main() {
     await call('POST', 'v1/teams/$teamId/assignments/${a['id']}/status',
         body: {'status': 'cancelled'}, auth: boss);
     expect(telegram.sent.last, (200, '🚫 “Prepare the report” ተሰርዟል።'));
-    expect((await call('POST', 'v1/teams/$teamId/assignments/${a['id']}/status',
-            body: {'status': 'done'}, auth: worker))
-        .$1, 403);
+    expect((await setStatus(teamId, a['id'], worker, 'submitted', 'x')).$1, 403);
   });
 
   test('a member who leaves loses access and their open tasks are cancelled', () async {
@@ -410,15 +731,34 @@ void main() {
     final r = Relay(store, telegram, const RelayConfig(botUsername: 'B'),
         mailer: mailer, clock: () => now);
     store.assignments['old'] = <String, Object?>{
-      'teamId': 't', 'status': 'done', 'updatedAt': '2026-01-01T00:00:00.000Z'};
+      'teamId': 't', 'status': 'approved', 'updatedAt': '2026-01-01T00:00:00.000Z'};
     store.assignments['open'] = <String, Object?>{
       'teamId': 't', 'status': 'assigned', 'updatedAt': '2026-01-01T00:00:00.000Z'};
+    store.assignments['waiting'] = <String, Object?>{
+      'teamId': 't', 'status': 'submitted', 'updatedAt': '2026-01-01T00:00:00.000Z'};
     now = DateTime.utc(2027, 1, 1); // 365 days: still kept
     await r.housekeeping();
-    expect(store.assignments.keys, containsAll(['old', 'open']));
+    expect(store.assignments.keys, containsAll(['old', 'open', 'waiting']));
     now = DateTime.utc(2027, 2, 10); // > 400 days
     await r.housekeeping();
-    expect(store.assignments.keys, ['open']); // open tasks are never pruned
+    // Open tasks and work waiting for review are never pruned.
+    expect(store.assignments.keys, ['open', 'waiting']);
+  });
+
+  test('a data file from before Trackie Pro: done becomes approved', () async {
+    final dir = await Directory.systemTemp.createTemp('trackie');
+    final file = File('${dir.path}/data.json');
+    await file.writeAsString(jsonEncode({
+      'assignments': {
+        'a': {'teamId': 't', 'status': 'done', 'note': 'Sent', 'seq': 1,
+            'completedAt': '2026-12-01T10:00:00.000Z'},
+      },
+    }));
+    final store = await RelayStore.open(file);
+    final a = store.assignments['a'] as Map;
+    expect((a['status'], a['report'], a['note']), ('approved', 'Sent', null));
+    expect(a['approvedAt'], '2026-12-01T10:00:00.000Z');
+    await dir.delete(recursive: true);
   });
 }
 
