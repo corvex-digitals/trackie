@@ -200,8 +200,12 @@ calendar import/export, location reminders, prayer-time notifications.
   speaker.
 - **Device testing** on Samsung, Tecno, Infinix and Xiaomi with battery saver
   on is still the only way to verify NFR-01.
-- **Release setup still to do:** a crash reporter behind `reportError` in
-  `lib/core/errors/error_reporting.dart`.
+- **Crash reporting** is off unless the build passes
+  `--dart-define=SENTRY_DSN=https://…` (Sentry, or a self-hosted
+  Sentry-compatible service such as GlitchTip;
+  `lib/core/errors/error_reporting.dart`). It sends crash reports only: no
+  tracing, screenshots or personal data. The privacy policy and
+  `docs/store-privacy.md` already describe it.
 
 ## Branding
 
@@ -241,8 +245,15 @@ keyAlias=upload
 storeFile=/home/you/trackie-upload.jks
 ```
 
-Build with `flutter build appbundle --release` and upload
-`build/app/outputs/bundle/release/app-release.aab`. Without
+Build with the server and (optionally) crash reporting:
+
+```bash
+flutter build appbundle --release \
+  --dart-define=TRACKIE_SERVER_URL=https://your-server \
+  --dart-define=SENTRY_DSN=https://…   # optional
+```
+
+and upload `build/app/outputs/bundle/release/app-release.aab`. Without
 `key.properties` the release build is signed with the debug key (Gradle
 prints a warning), and Play Console rejects it.
 

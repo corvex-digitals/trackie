@@ -18,8 +18,12 @@ together whenever a feature changes what leaves the phone.
   where you operate (in Ethiopia, the Personal Data Protection
   Proclamation). The policy promises a reply to requests within 30 days;
   change that if you cannot keep it.
-- A build without `TRACKIE_SERVER_URL` sends nothing off the phone. For
-  such a build, the answer to both forms is "no data collected".
+- A build without `TRACKIE_SERVER_URL` and without `SENTRY_DSN` sends
+  nothing off the phone. For such a build, the answer to both forms is "no
+  data collected".
+- With `SENTRY_DSN` (crash reporting), turn on "Prevent storing of IP
+  addresses" in the Sentry project's security settings and set event
+  retention to 90 days or less, as the policy says.
 
 ## Google Play: Data safety
 
@@ -39,13 +43,16 @@ Data types (all **optional**: only used by caregiver alerts or team mode):
 |---|---|---|---|---|
 | Personal info → Email address | Yes | No | App functionality, Account management | Team sign-in |
 | Personal info → Name | Yes | No | App functionality | Display name in a team or on caregiver alerts; caregiver names |
-| App activity → Other user-generated content | Yes | No | App functionality | Assigned task titles, notes and completion notes; missed-task titles for caregiver alerts |
-| App activity → Other actions | Yes | No | App functionality | Task status (done, declined) and completion time in team mode |
+| App activity → Other user-generated content | Yes | No | App functionality | Assigned task titles, notes, checklists, reports, review comments and decline notes; missed-task titles for caregiver alerts |
+| App activity → Other actions | Yes | No | App functionality | Task status, checklist ticks and their times in team mode |
+| Photos and videos → Photos | Yes | No | App functionality | Proof photos a member chooses to add to a team task |
 | Device or other IDs | Yes | No | App functionality, Fraud prevention, security, and compliance | Random device ID issued by the server |
+| App info and performance → Crash logs | Only with `SENTRY_DSN` | No | App functionality (analytics if your form requires it) | Not linked to the user |
+| App info and performance → Diagnostics | Only with `SENTRY_DSN` | No | App functionality | Phone model, OS and app version in crash reports |
 
-Not collected: location, contacts, photos and videos, audio, files,
-calendar, financial info, health info, messages, web browsing, app
-diagnostics, crash logs.
+Not collected: location, contacts, audio, files, calendar, financial info,
+health info, messages, web browsing (and crash logs, without
+`SENTRY_DSN`).
 
 "Shared" is **No** because:
 - The email provider and the hosting provider process data on your
@@ -62,9 +69,12 @@ shared for App functionality.
 - **Data linked to you** (all for *App Functionality*):
   - Contact Info → Email Address
   - Contact Info → Name
-  - User Content → Other User Content (task titles, notes, completion notes)
+  - User Content → Other User Content (task titles, notes, checklists,
+    reports, review comments)
+  - User Content → Photos or Videos (proof photos on team tasks)
   - Identifiers → User ID (the account ID and device ID)
-- **Data not linked to you:** None.
+- **Data not linked to you:** None; with `SENTRY_DSN`, Diagnostics → Crash
+  Data and Other Diagnostic Data (for *App Functionality*).
 - Account deletion is available in the app (Team → Delete account), as
   App Store Review Guideline 5.1.1(v) requires for apps with sign-in.
 
@@ -75,7 +85,7 @@ shared for App functionality.
 | Notifications | Task reminders and team updates |
 | Exact alarms (Android 12+) | Reminders at the exact minute; the app falls back to inexact alarms if refused |
 | Run at startup | Re-register reminders after a reboot |
-| Internet | Team mode and caregiver alerts |
+| Internet | Team mode, caregiver alerts and crash reports |
+| Camera, photo library (iOS) | Only when a member adds a proof photo to a team task. On Android the system camera and photo picker are used, so no permission is requested |
 
-Trackie does not request location, contacts, camera, microphone or photo
-library access.
+Trackie does not request location, contacts or microphone access.

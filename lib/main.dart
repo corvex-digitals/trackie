@@ -10,6 +10,7 @@ import 'core/errors/error_reporting.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installErrorHandlers();
+  await startCrashReporting(); // only with --dart-define=SENTRY_DSN=…
   // Draw behind the status and navigation bars; screens pad with SafeArea.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 

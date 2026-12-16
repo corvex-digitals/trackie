@@ -37,9 +37,11 @@ Corvex Software Development Company, which runs the Trackie server described bel
   <li>The online features are <strong>caregiver alerts</strong> and
     <strong>team mode</strong>. They send only what they need to work.</li>
   <li>We show no ads, use no analytics or tracking tools, and do not sell or
-    share your information for advertising.</li>
-  <li>Trackie does not use your location, contacts, camera, microphone or
-    photos.</li>
+    share your information for advertising. If the app crashes, a technical
+    crash report may be sent so we can fix the problem (section 2).</li>
+  <li>Trackie does not use your location, contacts or microphone. It uses
+    your camera or photos only when you choose to add a proof photo to a
+    team task.</li>
   <li>You can delete your data from the app at any time.</li>
 </ul>
 </div>
@@ -89,35 +91,54 @@ message if you miss a task you marked as important.</p>
 </ul>
 
 <h3>Team mode</h3>
-<p>Team mode lets a manager assign tasks to people in a team, such as
-employees of a company, and see when they are done.</p>
+<p>Team mode (Trackie Pro) lets the owner and admins of a team, such as a
+company, assign tasks to its people, receive a short report when the work
+is done, and approve it.</p>
 <ul>
   <li><strong>Your account:</strong> to use team mode you sign in with your
     email address. We email you a 6-digit code; the server keeps only a hash
     of the code, for at most 10 minutes. We keep your email address and the
     date your account was created.</li>
-  <li><strong>Your team:</strong> the team name, your display name in the
-    team, your role (manager or member), your language and, if you connect
-    Telegram for instant updates, your Telegram chat ID.</li>
+  <li><strong>The team:</strong> its name and, if an admin adds them, its
+    industry, size, location, website and logo.</li>
+  <li><strong>You in the team:</strong> your display name, your role (owner,
+    admin or member), your department if the team uses them, your language
+    and, if you connect Telegram for instant updates, your Telegram chat ID.
+    An admin may add you by your email address and name before you install
+    the app; you join the team when you first sign in with that email.</li>
   <li><strong>Assigned tasks:</strong> the title, notes, due date and time,
-    duration and priority set by the manager; the status (to do, done,
-    declined, cancelled); the time it was completed; and any note added when
-    finishing or declining it.</li>
+    duration, priority and checklist steps set by an admin; who assigned and
+    who reviewed it; its status (to do, in progress, waiting for approval,
+    approved, sent back, declined, cancelled) and when it changed; the
+    checklist steps you ticked; the report you send with the work; the
+    reviewer's comment or reason for sending it back; any note you add when
+    declining; and up to 4 proof photos you choose to add.</li>
+  <li><strong>Audit log:</strong> when an admin changes something (assigns,
+    approves, adds or removes a person, changes a role), the server records
+    who did it, when, and a short description such as the task title and the
+    person's name.</li>
+  <li><strong>Web console:</strong> owners and admins can also work in a
+    browser. Signing in there sets a single cookie that keeps the session
+    for 7 days or until you sign out. It is needed for the console to work
+    and is not used for anything else.</li>
   <li><strong>On your phone:</strong> assigned tasks also become ordinary
-    Trackie tasks with reminders. Marking one done, from the app or a
-    notification, reports it to the team.</li>
+    Trackie tasks with reminders. Marking one done asks you for the report,
+    which is then sent to the team.</li>
 </ul>
 
 <h3>Who can see team information</h3>
 <ul>
-  <li><strong>Managers</strong> see every member's name, email address,
-    whether they connected Telegram, all tasks assigned in the team and their
-    status, completion notes, and a performance summary for each member
-    (tasks completed, completion rate, on-time rate, overdue and declined
-    tasks) over the last 7 days, 30 days or 12 months.</li>
+  <li><strong>The owner and admins</strong> see every person's name, email
+    address, role, department and whether they connected Telegram; all tasks
+    in the team with their status, checklists, reports, review comments and
+    proof photos; the audit log; and a performance summary for each person
+    (tasks approved, completion rate, on-time rate, tasks in review, overdue
+    and declined) over periods of up to 12 months, which they can download
+    as a spreadsheet.</li>
   <li><strong>Members</strong> see the team's member list (names and email
-    addresses), their own assigned tasks and their own performance
-    summary. They do not see other members' tasks.</li>
+    addresses), their own assigned tasks with their own reports, photos and
+    reviews, and their own performance summary. They do not see other
+    people's tasks.</li>
   <li><strong>If your employer invited you</strong>, your employer decides
     which tasks to assign and can see your record as described above. How
     your employer uses that information is governed by your relationship with
@@ -131,8 +152,16 @@ employees of a company, and see when they are done.</p>
     those messages.</li>
   <li><strong>Our email provider</strong> delivers sign-in codes. It
     receives your email address and the message containing the code.</li>
-  <li><strong>Our hosting provider</strong> runs the server and may keep
-    standard network logs such as IP addresses.</li>
+  <li><strong>Our hosting provider</strong> runs the server, stores proof
+    photos and may keep standard network logs such as IP addresses.</li>
+  <li><strong>Crash reports:</strong> if the version of the app you use has
+    crash reporting turned on and the app crashes or hits an error, it sends
+    a technical report to our error-tracking service (Sentry, or a
+    Sentry-compatible service we run). A report holds the error, where in
+    the app's code it happened, the app version, and your phone's model and
+    operating system version. It does not include your name, email address,
+    tasks or photos, and we ask the service not to store IP addresses.
+    Reports are kept for up to 90 days.</li>
 </ul>
 <p>The server uses your IP address to prevent abuse (limits on sign-in codes,
 invite codes and registrations). These counters are kept only in the
@@ -150,9 +179,18 @@ server's memory, never saved, and stop counting after one hour.</p>
     closed, or you delete your account</td></tr>
   <tr><td>Open assigned tasks</td><td>Finished, cancelled, or the team is
     closed</td></tr>
-  <tr><td>Finished, declined or cancelled tasks</td><td>400 days after their
-    last change (so a full year can be reviewed), or the team is
-    closed</td></tr>
+  <tr><td>Finished, declined or cancelled tasks, with their reports, review
+    comments and checklists</td><td>400 days after their last change (so a
+    full year can be reviewed), or the team is closed</td></tr>
+  <tr><td>Proof photos</td><td>Deleted with their task (above), when you
+    remove one while the task is open, or when the team is closed</td></tr>
+  <tr><td>Audit log entries</td><td>400 days, or the team is closed</td></tr>
+  <tr><td>Team profile and logo</td><td>An admin changes or removes them, or
+    the team is closed</td></tr>
+  <tr><td>People added by email who never signed in</td><td>An admin removes
+    them, or the team is closed</td></tr>
+  <tr><td>Web console sessions</td><td>7 days, or you sign out</td></tr>
+  <tr><td>Crash reports</td><td>Up to 90 days</td></tr>
   <tr><td>Caregiver names and chat IDs</td><td>You remove the caregiver or
     they send /stop</td></tr>
   <tr><td>Caregiver alert delivery records</td><td>7 days</td></tr>
@@ -164,8 +202,8 @@ server's memory, never saved, and stop counting after one hour.</p>
 <ul>
   <li><strong>Delete your team account:</strong> Team screen → Delete
     account. This removes your email address and your membership. If you
-    manage a team, the team, its members' memberships and all its tasks are
-    deleted for everyone.</li>
+    own a team, the team, its members' memberships and all its tasks and
+    photos are deleted for everyone.</li>
   <li><strong>Leave a team:</strong> Team screen → Leave team. Your open tasks
     in that team are cancelled; tasks already on your phone stay there.</li>
   <li><strong>Sign out:</strong> Team screen → Sign out. Your phone stops
@@ -185,9 +223,10 @@ within 30 days. You may also have the right to complain to your data
 protection authority.</p>
 
 <h2>5. Security</h2>
-<p>Connections to the server use HTTPS. Device secrets and sign-in codes are
-stored only as one-way hashes, and sign-in codes can be tried only a few
-times. Backups are encrypted on your phone. No system is perfectly secure,
+<p>Connections to the server use HTTPS. Device secrets, web sessions and
+sign-in codes are stored only as one-way hashes, and sign-in codes can be
+tried only a few times. Proof photos can be opened only by the person who
+took them and the team's owner and admins. Backups are encrypted on your phone. No system is perfectly secure,
 but we limit what we collect so there is little to expose.</p>
 
 <h2>6. Children</h2>
