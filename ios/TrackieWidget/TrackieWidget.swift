@@ -5,7 +5,7 @@ import WidgetKit
 /// lib/core/platform/home_widget_sync.dart writes to the shared App Group.
 /// See README.md in this folder for adding the target in Xcode.
 
-private let appGroup = "group.com.trackie.trackie"
+private let appGroup = "group.com.corvex.trackie"
 
 struct TodayRow: Identifiable {
     let id: String

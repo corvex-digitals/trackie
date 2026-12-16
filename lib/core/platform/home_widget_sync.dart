@@ -90,9 +90,9 @@ class HomeWidgetSync {
   final AppDatabase _db;
   final TaskRepository _tasks;
 
-  static const androidProvider = 'com.trackie.trackie.TodayWidgetProvider';
+  static const androidProvider = 'com.corvex.trackie.TodayWidgetProvider';
   static const iosKind = 'TrackieTodayWidget';
-  static const iosAppGroup = 'group.com.trackie.trackie';
+  static const iosAppGroup = 'group.com.corvex.trackie';
 
   /// Prefix of the link a tapped widget row opens: `trackie://occurrence/<id>`.
   static const linkHost = 'occurrence';

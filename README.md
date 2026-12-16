@@ -185,9 +185,26 @@ calendar import/export, location reminders, prayer-time notifications.
   speaker.
 - **Device testing** on Samsung, Tecno, Infinix and Xiaomi with battery saver
   on is still the only way to verify NFR-01.
-- **Release setup still to do:** final application ID, app icon and splash
-  screen, the schema snapshot (see below), and a crash reporter behind
-  `reportError` in `lib/core/errors/error_reporting.dart`.
+- **Release setup still to do:** the schema snapshot (see below), and a
+  crash reporter behind `reportError` in
+  `lib/core/errors/error_reporting.dart`.
+
+## Branding
+
+The application ID is `com.corvex.trackie` on Android and iOS (the widget's
+App Group is `group.com.corvex.trackie`). The launcher icon and launch
+screen come from the logo in `assets/branding/` (drawn by
+`tool/make_logo.py`). After changing the logo, regenerate them:
+
+```bash
+python3 tool/make_logo.py
+dart run flutter_launcher_icons        # config: flutter_launcher_icons.yaml
+dart run flutter_native_splash:create  # config: flutter_native_splash.yaml
+```
+
+`flutter_launcher_icons` rewrites
+`ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` in
+`ios/Runner.xcodeproj/project.pbxproj` to `AppIcon`; set it back to `YES`.
 
 ## Releasing
 

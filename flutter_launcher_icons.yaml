@@ -1,0 +1,13 @@
+# App icon from the Trackie logo (assets/branding, drawn by tool/make_logo.py).
+# Regenerate after changing the logo:  dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/branding/trackie-icon-square-1024.png
+  android: ic_launcher
+  min_sdk_android: 26
+  adaptive_icon_background: "#EA6A3A"
+  adaptive_icon_foreground: assets/branding/trackie-adaptive-foreground.png
+  adaptive_icon_monochrome: assets/branding/trackie-adaptive-foreground.png
+  ios: true
+  remove_alpha_ios: true
+  # The foreground PNG already keeps the mark inside the safe zone.
+  adaptive_icon_foreground_inset: 0

@@ -1,4 +1,4 @@
-package com.trackie.trackie
+package com.corvex.trackie
 
 import android.content.Context
 import android.content.Intent

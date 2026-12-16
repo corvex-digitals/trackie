@@ -1,7 +1,7 @@
 # iOS "Today" widget
 
 `TrackieWidget.swift` is the iOS counterpart of the Android widget
-(`android/app/src/main/kotlin/com/trackie/trackie/TodayWidgetProvider.kt`).
+(`android/app/src/main/kotlin/com/corvex/trackie/TodayWidgetProvider.kt`).
 The Dart side (`lib/core/platform/home_widget_sync.dart`) already writes the
 data and asks for reloads. Adding a widget target must be done in Xcode, so
 this file is not built yet. To add it:
@@ -14,7 +14,7 @@ this file is not built yet. To add it:
 3. Set the extension's deployment target to iOS 17 (for
    `containerBackground`), or remove that modifier for older versions.
 4. On **both** the Runner and TrackieWidget targets: Signing & Capabilities
-   → + Capability → **App Groups** → add `group.com.trackie.trackie`. If
+   → + Capability → **App Groups** → add `group.com.corvex.trackie`. If
    you change the group id, change `HomeWidgetSync.iosAppGroup` in Dart
    and `appGroup` in the Swift file too.
 5. Make sure the extension's "Embed Foundation Extensions" build phase in

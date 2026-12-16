@@ -1,0 +1,13 @@
+# Launch screen: the white mark on the app's orange.
+# Regenerate after changing the logo:  dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#EA6A3A"
+  image: assets/branding/trackie-adaptive-foreground.png
+  android_12:
+    color: "#EA6A3A"
+    image: assets/branding/trackie-adaptive-foreground.png
+    icon_background_color: "#EA6A3A"
+  android: true
+  ios: true
+  web: false
+  fullscreen: false
