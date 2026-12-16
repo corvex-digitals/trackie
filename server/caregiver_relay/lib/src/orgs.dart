@@ -93,7 +93,7 @@ extension OrgsApi on Relay {
     if (rest.length == 1 && rest[0] == 'join' && method == 'POST') {
       final body = await Relay._body(request);
       return _joinOrg(
-          accountId, body, request.connectionInfo?.remoteAddress.address ?? '?');
+          accountId, body, _clientIp(request));
     }
     if (rest.isEmpty) throw const _HttpError(404, 'Not found');
 

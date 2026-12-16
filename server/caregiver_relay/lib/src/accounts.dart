@@ -31,7 +31,7 @@ extension AccountsApi on Relay {
   Future<Map<String, Object?>?> _routeAuth(
       HttpRequest request, String deviceId, List<String> rest) async {
     final method = request.method;
-    final ip = request.connectionInfo?.remoteAddress.address ?? '?';
+    final ip = _clientIp(request);
     switch (rest) {
       case ['email'] when method == 'POST':
         final body = await Relay._body(request);

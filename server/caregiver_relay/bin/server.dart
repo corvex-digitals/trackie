@@ -30,7 +30,9 @@ import 'package:caregiver_relay/relay.dart';
 ///   PRIVACY_FILE           default web/privacy.html
 ///
 /// Put it behind HTTPS (a reverse proxy or a platform that terminates TLS):
-/// the app sends its relay secret in every request.
+/// the app sends its relay secret in every request. Behind a proxy, set
+///   TRUST_PROXY=1          rate limits use the client address the proxy
+///                          adds to X-Forwarded-For (deploy/ does this)
 Future<void> main() async {
   final env = Platform.environment;
   final token = env['TELEGRAM_BOT_TOKEN'] ?? '';
@@ -59,7 +61,8 @@ Future<void> main() async {
       RelayConfig(
           botUsername: username,
           privacyPolicyHtml: await _privacyPolicy(env),
-          consoleFiles: await _console(env)),
+          consoleFiles: await _console(env),
+          trustProxy: env['TRUST_PROXY'] == '1'),
       mailer: mailer,
       photos: DirectoryPhotoStore(Directory(env['PHOTO_DIR'] ?? 'photos')));
 

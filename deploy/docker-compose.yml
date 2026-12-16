@@ -1,0 +1,35 @@
+# The Trackie server behind Caddy, which gets and renews the HTTPS
+# certificate for TRACKIE_DOMAIN by itself. See deploy/README.md.
+services:
+  trackie:
+    build: ../server/caregiver_relay
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Rate limits count by the client address Caddy passes on.
+      TRUST_PROXY: "1"
+    volumes:
+      - trackie-data:/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      TRACKIE_DOMAIN: ${TRACKIE_DOMAIN:?Set TRACKIE_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - trackie
+
+volumes:
+  trackie-data:
+  caddy-data:
+  caddy-config:

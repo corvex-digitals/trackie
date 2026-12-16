@@ -223,6 +223,7 @@ class RelayConfig {
     this.maxPhotoBytes = 3 * 1024 * 1024,
     this.webSessionLifetime = const Duration(days: 7),
     this.secureCookies = true,
+    this.trustProxy = false,
     this.maxJoinAttemptsPerIpPerHour = 20,
     this.loginCodeLifetime = const Duration(minutes: 10),
     this.maxLoginAttemptsPerCode = 5,
@@ -254,6 +255,13 @@ class RelayConfig {
 
   /// Marks the session cookie `Secure` (HTTPS only). Off only for tests.
   final bool secureCookies;
+
+  /// Behind a reverse proxy (TRUST_PROXY=1): the client's address is the
+  /// last one the proxy added to `X-Forwarded-For`, instead of the proxy's
+  /// own. Without it, every client would share the proxy's rate limits. Turn
+  /// it on only when clients cannot reach the server except through the
+  /// proxy, or they could choose their own address.
+  final bool trustProxy;
 
   /// Wrong invite codes allowed per address per hour (stops guessing).
   final int maxJoinAttemptsPerIpPerHour;
@@ -425,7 +433,7 @@ class Relay {
     if (method == 'POST' && path.length == 2 && path[1] == 'devices') {
       await _drain(request);
       return await _registerDevice(
-          request.connectionInfo?.remoteAddress.address ?? '?');
+          _clientIp(request));
     }
 
     if (path[1] == 'web' && path.length == 4 && path[2] == 'auth' && method == 'POST') {
@@ -565,6 +573,18 @@ class Relay {
   /// it to requests from other sites, so a cookie alone cannot act (CSRF).
   static const consoleHeader = 'x-trackie-console';
 
+  /// The address rate limits count by.
+  String _clientIp(HttpRequest request) {
+    if (_config.trustProxy) {
+      final forwarded = request.headers['x-forwarded-for'];
+      if (forwarded != null && forwarded.isNotEmpty) {
+        final last = forwarded.last.split(',').last.trim();
+        if (last.isNotEmpty) return last;
+      }
+    }
+    return request.connectionInfo?.remoteAddress.address ?? '?';
+  }
+
   /// The device (phone, or web console session) a request comes from.
   String _authenticate(HttpRequest request) {
     final header = request.headers.value(HttpHeaders.authorizationHeader);
@@ -609,7 +629,7 @@ class Relay {
   }
 
   Future<Map<String, Object?>?> _routeWebAuth(HttpRequest request, String step) async {
-    final ip = request.connectionInfo?.remoteAddress.address ?? '?';
+    final ip = _clientIp(request);
     switch (step) {
       case 'email':
         final body = await _body(request);

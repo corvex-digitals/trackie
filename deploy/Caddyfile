@@ -1,0 +1,8 @@
+{$TRACKIE_DOMAIN} {
+	encode gzip
+	# Proof photos are up to 3 MB.
+	request_body {
+		max_size 4MB
+	}
+	reverse_proxy trackie:8080
+}
