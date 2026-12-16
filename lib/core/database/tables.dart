@@ -217,21 +217,22 @@ class LocalPrefs extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
-/// The team this phone belongs to (at most one), mirrored from the Trackie
-/// server. Device-local: membership is tied to this phone's server
-/// credentials, so it is not backed up. Added in schema v3.
+/// The team (a Trackie Pro organization) this phone belongs to (at most
+/// one), mirrored from the Trackie server. Device-local: membership is tied
+/// to this phone's server credentials, so it is not backed up. Added in
+/// schema v3.
 @DataClassName('TeamRow')
 class Teams extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
 
-  /// `manager` or `member`.
+  /// `owner`, `admin` or `member` (before schema v5: `manager`).
   TextColumn get role => text()();
 
   /// This phone's member id in the team.
   TextColumn get memberId => text()();
 
-  /// Join code, known to the manager only.
+  /// Join code, known to admins only.
   TextColumn get inviteCode => text().nullable()();
 
   /// Highest change number synced; the next sync asks for later ones.
@@ -256,12 +257,19 @@ class TeamMembers extends Table {
   BoolColumn get telegramLinked =>
       boolean().withDefault(const Constant(false))();
 
+  /// Schema v5: the member's department, if the organization uses them.
+  TextColumn get department => text().nullable()();
+
+  /// Schema v5: added by email and not signed in yet.
+  BoolColumn get pending => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
 
-/// A task a manager gave a team member, mirrored from the server. Managers
-/// see the whole team's; members see their own. Added in schema v3.
+/// A task an admin gave a team member, mirrored from the server. Admins
+/// see the whole team's; members see their own. Added in schema v3; the
+/// review flow (report, approval, checklist, photos) in v5.
 @DataClassName('AssignmentRow')
 class Assignments extends Table {
   TextColumn get id => text()();
@@ -278,13 +286,38 @@ class Assignments extends Table {
   IntColumn get durationMin => integer().withDefault(const Constant(30))();
   TextColumn get priority => text().withDefault(const Constant('normal'))();
 
-  /// assigned / done / declined / cancelled
+  /// assigned / in_progress / submitted / approved / returned / declined /
+  /// cancelled (see [AssignmentStatus]).
   TextColumn get status => text()();
 
-  /// The member's note when completing or declining.
+  /// The member's note when declining.
   TextColumn get note => text().nullable()();
+
+  /// When the member submitted the work (for on-time rates).
   DateTimeColumn get completedAt => dateTime().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  /// Schema v5: the member's report, sent with the work.
+  TextColumn get report => text().nullable()();
+
+  /// Schema v5: the reviewer's comment, or why it was sent back.
+  TextColumn get reviewNote => text().nullable()();
+  TextColumn get reviewerName => text().nullable()();
+  DateTimeColumn get approvedAt => dateTime().nullable()();
+
+  /// Schema v5: JSON `[{id, text, done}]`.
+  TextColumn get checklist => text().withDefault(const Constant('[]'))();
+
+  /// Schema v5: JSON `[{id, type, size, at}]`; the images stay on the server.
+  TextColumn get photos => text().withDefault(const Constant('[]'))();
+
+  /// Schema v5, member side: the task was marked done on this phone but
+  /// the report has not been written yet.
+  BoolColumn get needsReport => boolean().withDefault(const Constant(false))();
+
+  /// Schema v5, member side: checklist ticks not yet sent, JSON
+  /// `{itemId: done}`.
+  TextColumn get pendingTicks => text().nullable()();
 
   /// Member side: the local task created for it.
   TextColumn get localTaskId => text().nullable()();

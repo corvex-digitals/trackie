@@ -8,6 +8,7 @@ import '../../../app/ui/widgets.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../team/presentation/assignment_sheet.dart';
 import '../data/task_repository.dart';
 import '../domain/scheduling.dart';
 import '../domain/task_draft.dart' show Priority;
@@ -141,12 +142,18 @@ class OccurrenceSheet extends ConsumerWidget {
                     label: l.priorityHighLabel,
                     icon: Icons.flag_rounded,
                     color: scheme.error),
-              // Marking it done tells the manager who assigned it.
-              if (item.task.assignmentId != null)
-                Pill(
-                    label: l.teamTaskPill,
-                    icon: Icons.groups_rounded,
-                    color: scheme.primary),
+              // Marking it done asks for the report; tapping opens the team
+              // task (checklist, photos, review).
+              if (item.task.assignmentId case final assignmentId?)
+                InkWell(
+                  key: const Key('occurrence-team-task'),
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: () => AssignmentSheet.show(context, assignmentId),
+                  child: Pill(
+                      label: l.teamTaskPill,
+                      icon: Icons.groups_rounded,
+                      color: scheme.primary),
+                ),
             ]),
             if (item.task.notes != null) ...[
               const SizedBox(height: 14),

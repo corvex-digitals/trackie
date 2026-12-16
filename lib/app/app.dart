@@ -12,7 +12,10 @@ import '../core/platform/home_widget_sync.dart';
 import '../core/utils/date_display.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/tasks/presentation/occurrence_sheet.dart';
+import '../features/team/domain/assignment.dart';
+import '../features/team/presentation/assignment_sheet.dart';
 import '../l10n/app_localizations.dart';
+import 'bootstrap.dart';
 import 'home_shell.dart';
 import 'providers.dart';
 import 'theme/app_theme.dart';
@@ -29,13 +32,26 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
   final _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<String>? _taps;
   StreamSubscription<Uri?>? _widgetTaps;
+  late final Services _services;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final services = ref.read(servicesProvider);
+    final services = _services = ref.read(servicesProvider);
     _taps = services.notificationTaps.listen(_openOccurrence);
+    // A team task marked done while the app is on screen: ask for its
+    // report here instead of in a notification.
+    services.team.askForReport = (assignmentId) async {
+      final context = _navigatorKey.currentState?.overlay?.context;
+      if (context == null ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return false;
+      }
+      // Not awaited: the task's status change must not wait for the dialog.
+      unawaited(AssignmentSheet.show(context, assignmentId, askReport: true));
+      return true;
+    };
     // A task tapped on the home-screen widget.
     _widgetTaps = HomeWidget.widgetClicked.listen(_openFromWidget);
 
@@ -57,6 +73,7 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
   @override
   void dispose() {
     _taps?.cancel();
+    _services.team.askForReport = null;
     _widgetTaps?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -78,9 +95,17 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
     if (id != null) await _openOccurrence(id);
   }
 
-  /// Opens the actions for a tapped notification's task.
+  /// Opens the actions for a tapped notification's task, or the team task
+  /// it is about.
   Future<void> _openOccurrence(String occurrenceId) async {
     if (ref.read(userProvider).value?.onboardingCompleted != true) return;
+    if (occurrenceId.startsWith(assignmentPayloadPrefix)) {
+      final context = _navigatorKey.currentState?.overlay?.context;
+      if (context == null || !context.mounted) return;
+      await AssignmentSheet.show(
+          context, occurrenceId.substring(assignmentPayloadPrefix.length));
+      return;
+    }
     final item = await ref.read(taskRepositoryProvider).occurrenceById(occurrenceId);
     final context = _navigatorKey.currentState?.overlay?.context;
     if (item == null || context == null || !context.mounted) return;

@@ -7893,13 +7893,13 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   final String id;
   final String name;
 
-  /// `manager` or `member`.
+  /// `owner`, `admin` or `member` (before schema v5: `manager`).
   final String role;
 
   /// This phone's member id in the team.
   final String memberId;
 
-  /// Join code, known to the manager only.
+  /// Join code, known to admins only.
   final String? inviteCode;
 
   /// Highest change number synced; the next sync asks for later ones.
@@ -8254,6 +8254,32 @@ class $TeamMembersTable extends TeamMembers
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _departmentMeta = const VerificationMeta(
+    'department',
+  );
+  @override
+  late final GeneratedColumn<String> department = GeneratedColumn<String>(
+    'department',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendingMeta = const VerificationMeta(
+    'pending',
+  );
+  @override
+  late final GeneratedColumn<bool> pending = GeneratedColumn<bool>(
+    'pending',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -8262,6 +8288,8 @@ class $TeamMembersTable extends TeamMembers
     role,
     email,
     telegramLinked,
+    department,
+    pending,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -8319,6 +8347,18 @@ class $TeamMembersTable extends TeamMembers
         ),
       );
     }
+    if (data.containsKey('department')) {
+      context.handle(
+        _departmentMeta,
+        department.isAcceptableOrUnknown(data['department']!, _departmentMeta),
+      );
+    }
+    if (data.containsKey('pending')) {
+      context.handle(
+        _pendingMeta,
+        pending.isAcceptableOrUnknown(data['pending']!, _pendingMeta),
+      );
+    }
     return context;
   }
 
@@ -8352,6 +8392,14 @@ class $TeamMembersTable extends TeamMembers
         DriftSqlType.bool,
         data['${effectivePrefix}telegram_linked'],
       )!,
+      department: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}department'],
+      ),
+      pending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending'],
+      )!,
     );
   }
 
@@ -8370,6 +8418,12 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
   /// The member's sign-in email, so a manager knows who is who.
   final String? email;
   final bool telegramLinked;
+
+  /// Schema v5: the member's department, if the organization uses them.
+  final String? department;
+
+  /// Schema v5: added by email and not signed in yet.
+  final bool pending;
   const TeamMemberRow({
     required this.id,
     required this.teamId,
@@ -8377,6 +8431,8 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     required this.role,
     this.email,
     required this.telegramLinked,
+    this.department,
+    required this.pending,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8389,6 +8445,10 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
       map['email'] = Variable<String>(email);
     }
     map['telegram_linked'] = Variable<bool>(telegramLinked);
+    if (!nullToAbsent || department != null) {
+      map['department'] = Variable<String>(department);
+    }
+    map['pending'] = Variable<bool>(pending);
     return map;
   }
 
@@ -8402,6 +8462,10 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
           ? const Value.absent()
           : Value(email),
       telegramLinked: Value(telegramLinked),
+      department: department == null && nullToAbsent
+          ? const Value.absent()
+          : Value(department),
+      pending: Value(pending),
     );
   }
 
@@ -8417,6 +8481,8 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
       role: serializer.fromJson<String>(json['role']),
       email: serializer.fromJson<String?>(json['email']),
       telegramLinked: serializer.fromJson<bool>(json['telegramLinked']),
+      department: serializer.fromJson<String?>(json['department']),
+      pending: serializer.fromJson<bool>(json['pending']),
     );
   }
   @override
@@ -8429,6 +8495,8 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
       'role': serializer.toJson<String>(role),
       'email': serializer.toJson<String?>(email),
       'telegramLinked': serializer.toJson<bool>(telegramLinked),
+      'department': serializer.toJson<String?>(department),
+      'pending': serializer.toJson<bool>(pending),
     };
   }
 
@@ -8439,6 +8507,8 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     String? role,
     Value<String?> email = const Value.absent(),
     bool? telegramLinked,
+    Value<String?> department = const Value.absent(),
+    bool? pending,
   }) => TeamMemberRow(
     id: id ?? this.id,
     teamId: teamId ?? this.teamId,
@@ -8446,6 +8516,8 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
     role: role ?? this.role,
     email: email.present ? email.value : this.email,
     telegramLinked: telegramLinked ?? this.telegramLinked,
+    department: department.present ? department.value : this.department,
+    pending: pending ?? this.pending,
   );
   TeamMemberRow copyWithCompanion(TeamMembersCompanion data) {
     return TeamMemberRow(
@@ -8457,6 +8529,10 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
       telegramLinked: data.telegramLinked.present
           ? data.telegramLinked.value
           : this.telegramLinked,
+      department: data.department.present
+          ? data.department.value
+          : this.department,
+      pending: data.pending.present ? data.pending.value : this.pending,
     );
   }
 
@@ -8468,14 +8544,24 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
           ..write('name: $name, ')
           ..write('role: $role, ')
           ..write('email: $email, ')
-          ..write('telegramLinked: $telegramLinked')
+          ..write('telegramLinked: $telegramLinked, ')
+          ..write('department: $department, ')
+          ..write('pending: $pending')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, teamId, name, role, email, telegramLinked);
+  int get hashCode => Object.hash(
+    id,
+    teamId,
+    name,
+    role,
+    email,
+    telegramLinked,
+    department,
+    pending,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -8485,7 +8571,9 @@ class TeamMemberRow extends DataClass implements Insertable<TeamMemberRow> {
           other.name == this.name &&
           other.role == this.role &&
           other.email == this.email &&
-          other.telegramLinked == this.telegramLinked);
+          other.telegramLinked == this.telegramLinked &&
+          other.department == this.department &&
+          other.pending == this.pending);
 }
 
 class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
@@ -8495,6 +8583,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
   final Value<String> role;
   final Value<String?> email;
   final Value<bool> telegramLinked;
+  final Value<String?> department;
+  final Value<bool> pending;
   final Value<int> rowid;
   const TeamMembersCompanion({
     this.id = const Value.absent(),
@@ -8503,6 +8593,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     this.role = const Value.absent(),
     this.email = const Value.absent(),
     this.telegramLinked = const Value.absent(),
+    this.department = const Value.absent(),
+    this.pending = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TeamMembersCompanion.insert({
@@ -8512,6 +8604,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     required String role,
     this.email = const Value.absent(),
     this.telegramLinked = const Value.absent(),
+    this.department = const Value.absent(),
+    this.pending = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        teamId = Value(teamId),
@@ -8524,6 +8618,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     Expression<String>? role,
     Expression<String>? email,
     Expression<bool>? telegramLinked,
+    Expression<String>? department,
+    Expression<bool>? pending,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -8533,6 +8629,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
       if (role != null) 'role': role,
       if (email != null) 'email': email,
       if (telegramLinked != null) 'telegram_linked': telegramLinked,
+      if (department != null) 'department': department,
+      if (pending != null) 'pending': pending,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8544,6 +8642,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     Value<String>? role,
     Value<String?>? email,
     Value<bool>? telegramLinked,
+    Value<String?>? department,
+    Value<bool>? pending,
     Value<int>? rowid,
   }) {
     return TeamMembersCompanion(
@@ -8553,6 +8653,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
       role: role ?? this.role,
       email: email ?? this.email,
       telegramLinked: telegramLinked ?? this.telegramLinked,
+      department: department ?? this.department,
+      pending: pending ?? this.pending,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8578,6 +8680,12 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
     if (telegramLinked.present) {
       map['telegram_linked'] = Variable<bool>(telegramLinked.value);
     }
+    if (department.present) {
+      map['department'] = Variable<String>(department.value);
+    }
+    if (pending.present) {
+      map['pending'] = Variable<bool>(pending.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8593,6 +8701,8 @@ class TeamMembersCompanion extends UpdateCompanion<TeamMemberRow> {
           ..write('role: $role, ')
           ..write('email: $email, ')
           ..write('telegramLinked: $telegramLinked, ')
+          ..write('department: $department, ')
+          ..write('pending: $pending, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8760,6 +8870,96 @@ class $AssignmentsTable extends Assignments
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _reportMeta = const VerificationMeta('report');
+  @override
+  late final GeneratedColumn<String> report = GeneratedColumn<String>(
+    'report',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reviewNoteMeta = const VerificationMeta(
+    'reviewNote',
+  );
+  @override
+  late final GeneratedColumn<String> reviewNote = GeneratedColumn<String>(
+    'review_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reviewerNameMeta = const VerificationMeta(
+    'reviewerName',
+  );
+  @override
+  late final GeneratedColumn<String> reviewerName = GeneratedColumn<String>(
+    'reviewer_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _approvedAtMeta = const VerificationMeta(
+    'approvedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> approvedAt = GeneratedColumn<DateTime>(
+    'approved_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checklistMeta = const VerificationMeta(
+    'checklist',
+  );
+  @override
+  late final GeneratedColumn<String> checklist = GeneratedColumn<String>(
+    'checklist',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _photosMeta = const VerificationMeta('photos');
+  @override
+  late final GeneratedColumn<String> photos = GeneratedColumn<String>(
+    'photos',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _needsReportMeta = const VerificationMeta(
+    'needsReport',
+  );
+  @override
+  late final GeneratedColumn<bool> needsReport = GeneratedColumn<bool>(
+    'needs_report',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("needs_report" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _pendingTicksMeta = const VerificationMeta(
+    'pendingTicks',
+  );
+  @override
+  late final GeneratedColumn<String> pendingTicks = GeneratedColumn<String>(
+    'pending_ticks',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _localTaskIdMeta = const VerificationMeta(
     'localTaskId',
   );
@@ -8810,6 +9010,14 @@ class $AssignmentsTable extends Assignments
     note,
     completedAt,
     updatedAt,
+    report,
+    reviewNote,
+    reviewerName,
+    approvedAt,
+    checklist,
+    photos,
+    needsReport,
+    pendingTicks,
     localTaskId,
     pendingStatus,
     pendingNote,
@@ -8943,6 +9151,63 @@ class $AssignmentsTable extends Assignments
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('report')) {
+      context.handle(
+        _reportMeta,
+        report.isAcceptableOrUnknown(data['report']!, _reportMeta),
+      );
+    }
+    if (data.containsKey('review_note')) {
+      context.handle(
+        _reviewNoteMeta,
+        reviewNote.isAcceptableOrUnknown(data['review_note']!, _reviewNoteMeta),
+      );
+    }
+    if (data.containsKey('reviewer_name')) {
+      context.handle(
+        _reviewerNameMeta,
+        reviewerName.isAcceptableOrUnknown(
+          data['reviewer_name']!,
+          _reviewerNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('approved_at')) {
+      context.handle(
+        _approvedAtMeta,
+        approvedAt.isAcceptableOrUnknown(data['approved_at']!, _approvedAtMeta),
+      );
+    }
+    if (data.containsKey('checklist')) {
+      context.handle(
+        _checklistMeta,
+        checklist.isAcceptableOrUnknown(data['checklist']!, _checklistMeta),
+      );
+    }
+    if (data.containsKey('photos')) {
+      context.handle(
+        _photosMeta,
+        photos.isAcceptableOrUnknown(data['photos']!, _photosMeta),
+      );
+    }
+    if (data.containsKey('needs_report')) {
+      context.handle(
+        _needsReportMeta,
+        needsReport.isAcceptableOrUnknown(
+          data['needs_report']!,
+          _needsReportMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pending_ticks')) {
+      context.handle(
+        _pendingTicksMeta,
+        pendingTicks.isAcceptableOrUnknown(
+          data['pending_ticks']!,
+          _pendingTicksMeta,
+        ),
+      );
+    }
     if (data.containsKey('local_task_id')) {
       context.handle(
         _localTaskIdMeta,
@@ -9039,6 +9304,38 @@ class $AssignmentsTable extends Assignments
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      report: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}report'],
+      ),
+      reviewNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}review_note'],
+      ),
+      reviewerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reviewer_name'],
+      ),
+      approvedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}approved_at'],
+      ),
+      checklist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}checklist'],
+      )!,
+      photos: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photos'],
+      )!,
+      needsReport: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}needs_report'],
+      )!,
+      pendingTicks: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pending_ticks'],
+      ),
       localTaskId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}local_task_id'],
@@ -9075,13 +9372,38 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
   final int durationMin;
   final String priority;
 
-  /// assigned / done / declined / cancelled
+  /// assigned / in_progress / submitted / approved / returned / declined /
+  /// cancelled (see [AssignmentStatus]).
   final String status;
 
-  /// The member's note when completing or declining.
+  /// The member's note when declining.
   final String? note;
+
+  /// When the member submitted the work (for on-time rates).
   final DateTime? completedAt;
   final DateTime updatedAt;
+
+  /// Schema v5: the member's report, sent with the work.
+  final String? report;
+
+  /// Schema v5: the reviewer's comment, or why it was sent back.
+  final String? reviewNote;
+  final String? reviewerName;
+  final DateTime? approvedAt;
+
+  /// Schema v5: JSON `[{id, text, done}]`.
+  final String checklist;
+
+  /// Schema v5: JSON `[{id, type, size, at}]`; the images stay on the server.
+  final String photos;
+
+  /// Schema v5, member side: the task was marked done on this phone but
+  /// the report has not been written yet.
+  final bool needsReport;
+
+  /// Schema v5, member side: checklist ticks not yet sent, JSON
+  /// `{itemId: done}`.
+  final String? pendingTicks;
 
   /// Member side: the local task created for it.
   final String? localTaskId;
@@ -9105,6 +9427,14 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
     this.note,
     this.completedAt,
     required this.updatedAt,
+    this.report,
+    this.reviewNote,
+    this.reviewerName,
+    this.approvedAt,
+    required this.checklist,
+    required this.photos,
+    required this.needsReport,
+    this.pendingTicks,
     this.localTaskId,
     this.pendingStatus,
     this.pendingNote,
@@ -9135,6 +9465,24 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || report != null) {
+      map['report'] = Variable<String>(report);
+    }
+    if (!nullToAbsent || reviewNote != null) {
+      map['review_note'] = Variable<String>(reviewNote);
+    }
+    if (!nullToAbsent || reviewerName != null) {
+      map['reviewer_name'] = Variable<String>(reviewerName);
+    }
+    if (!nullToAbsent || approvedAt != null) {
+      map['approved_at'] = Variable<DateTime>(approvedAt);
+    }
+    map['checklist'] = Variable<String>(checklist);
+    map['photos'] = Variable<String>(photos);
+    map['needs_report'] = Variable<bool>(needsReport);
+    if (!nullToAbsent || pendingTicks != null) {
+      map['pending_ticks'] = Variable<String>(pendingTicks);
+    }
     if (!nullToAbsent || localTaskId != null) {
       map['local_task_id'] = Variable<String>(localTaskId);
     }
@@ -9170,6 +9518,24 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
           ? const Value.absent()
           : Value(completedAt),
       updatedAt: Value(updatedAt),
+      report: report == null && nullToAbsent
+          ? const Value.absent()
+          : Value(report),
+      reviewNote: reviewNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reviewNote),
+      reviewerName: reviewerName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reviewerName),
+      approvedAt: approvedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(approvedAt),
+      checklist: Value(checklist),
+      photos: Value(photos),
+      needsReport: Value(needsReport),
+      pendingTicks: pendingTicks == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pendingTicks),
       localTaskId: localTaskId == null && nullToAbsent
           ? const Value.absent()
           : Value(localTaskId),
@@ -9203,6 +9569,14 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
       note: serializer.fromJson<String?>(json['note']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      report: serializer.fromJson<String?>(json['report']),
+      reviewNote: serializer.fromJson<String?>(json['reviewNote']),
+      reviewerName: serializer.fromJson<String?>(json['reviewerName']),
+      approvedAt: serializer.fromJson<DateTime?>(json['approvedAt']),
+      checklist: serializer.fromJson<String>(json['checklist']),
+      photos: serializer.fromJson<String>(json['photos']),
+      needsReport: serializer.fromJson<bool>(json['needsReport']),
+      pendingTicks: serializer.fromJson<String?>(json['pendingTicks']),
       localTaskId: serializer.fromJson<String?>(json['localTaskId']),
       pendingStatus: serializer.fromJson<String?>(json['pendingStatus']),
       pendingNote: serializer.fromJson<String?>(json['pendingNote']),
@@ -9227,6 +9601,14 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
       'note': serializer.toJson<String?>(note),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'report': serializer.toJson<String?>(report),
+      'reviewNote': serializer.toJson<String?>(reviewNote),
+      'reviewerName': serializer.toJson<String?>(reviewerName),
+      'approvedAt': serializer.toJson<DateTime?>(approvedAt),
+      'checklist': serializer.toJson<String>(checklist),
+      'photos': serializer.toJson<String>(photos),
+      'needsReport': serializer.toJson<bool>(needsReport),
+      'pendingTicks': serializer.toJson<String?>(pendingTicks),
       'localTaskId': serializer.toJson<String?>(localTaskId),
       'pendingStatus': serializer.toJson<String?>(pendingStatus),
       'pendingNote': serializer.toJson<String?>(pendingNote),
@@ -9249,6 +9631,14 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
     Value<String?> note = const Value.absent(),
     Value<DateTime?> completedAt = const Value.absent(),
     DateTime? updatedAt,
+    Value<String?> report = const Value.absent(),
+    Value<String?> reviewNote = const Value.absent(),
+    Value<String?> reviewerName = const Value.absent(),
+    Value<DateTime?> approvedAt = const Value.absent(),
+    String? checklist,
+    String? photos,
+    bool? needsReport,
+    Value<String?> pendingTicks = const Value.absent(),
     Value<String?> localTaskId = const Value.absent(),
     Value<String?> pendingStatus = const Value.absent(),
     Value<String?> pendingNote = const Value.absent(),
@@ -9268,6 +9658,14 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
     note: note.present ? note.value : this.note,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    report: report.present ? report.value : this.report,
+    reviewNote: reviewNote.present ? reviewNote.value : this.reviewNote,
+    reviewerName: reviewerName.present ? reviewerName.value : this.reviewerName,
+    approvedAt: approvedAt.present ? approvedAt.value : this.approvedAt,
+    checklist: checklist ?? this.checklist,
+    photos: photos ?? this.photos,
+    needsReport: needsReport ?? this.needsReport,
+    pendingTicks: pendingTicks.present ? pendingTicks.value : this.pendingTicks,
     localTaskId: localTaskId.present ? localTaskId.value : this.localTaskId,
     pendingStatus: pendingStatus.present
         ? pendingStatus.value
@@ -9301,6 +9699,24 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
           ? data.completedAt.value
           : this.completedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      report: data.report.present ? data.report.value : this.report,
+      reviewNote: data.reviewNote.present
+          ? data.reviewNote.value
+          : this.reviewNote,
+      reviewerName: data.reviewerName.present
+          ? data.reviewerName.value
+          : this.reviewerName,
+      approvedAt: data.approvedAt.present
+          ? data.approvedAt.value
+          : this.approvedAt,
+      checklist: data.checklist.present ? data.checklist.value : this.checklist,
+      photos: data.photos.present ? data.photos.value : this.photos,
+      needsReport: data.needsReport.present
+          ? data.needsReport.value
+          : this.needsReport,
+      pendingTicks: data.pendingTicks.present
+          ? data.pendingTicks.value
+          : this.pendingTicks,
       localTaskId: data.localTaskId.present
           ? data.localTaskId.value
           : this.localTaskId,
@@ -9331,6 +9747,14 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
           ..write('note: $note, ')
           ..write('completedAt: $completedAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('report: $report, ')
+          ..write('reviewNote: $reviewNote, ')
+          ..write('reviewerName: $reviewerName, ')
+          ..write('approvedAt: $approvedAt, ')
+          ..write('checklist: $checklist, ')
+          ..write('photos: $photos, ')
+          ..write('needsReport: $needsReport, ')
+          ..write('pendingTicks: $pendingTicks, ')
           ..write('localTaskId: $localTaskId, ')
           ..write('pendingStatus: $pendingStatus, ')
           ..write('pendingNote: $pendingNote')
@@ -9339,7 +9763,7 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     teamId,
     assigneeId,
@@ -9355,10 +9779,18 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
     note,
     completedAt,
     updatedAt,
+    report,
+    reviewNote,
+    reviewerName,
+    approvedAt,
+    checklist,
+    photos,
+    needsReport,
+    pendingTicks,
     localTaskId,
     pendingStatus,
     pendingNote,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9378,6 +9810,14 @@ class AssignmentRow extends DataClass implements Insertable<AssignmentRow> {
           other.note == this.note &&
           other.completedAt == this.completedAt &&
           other.updatedAt == this.updatedAt &&
+          other.report == this.report &&
+          other.reviewNote == this.reviewNote &&
+          other.reviewerName == this.reviewerName &&
+          other.approvedAt == this.approvedAt &&
+          other.checklist == this.checklist &&
+          other.photos == this.photos &&
+          other.needsReport == this.needsReport &&
+          other.pendingTicks == this.pendingTicks &&
           other.localTaskId == this.localTaskId &&
           other.pendingStatus == this.pendingStatus &&
           other.pendingNote == this.pendingNote);
@@ -9399,6 +9839,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
   final Value<String?> note;
   final Value<DateTime?> completedAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> report;
+  final Value<String?> reviewNote;
+  final Value<String?> reviewerName;
+  final Value<DateTime?> approvedAt;
+  final Value<String> checklist;
+  final Value<String> photos;
+  final Value<bool> needsReport;
+  final Value<String?> pendingTicks;
   final Value<String?> localTaskId;
   final Value<String?> pendingStatus;
   final Value<String?> pendingNote;
@@ -9419,6 +9867,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
     this.note = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.report = const Value.absent(),
+    this.reviewNote = const Value.absent(),
+    this.reviewerName = const Value.absent(),
+    this.approvedAt = const Value.absent(),
+    this.checklist = const Value.absent(),
+    this.photos = const Value.absent(),
+    this.needsReport = const Value.absent(),
+    this.pendingTicks = const Value.absent(),
     this.localTaskId = const Value.absent(),
     this.pendingStatus = const Value.absent(),
     this.pendingNote = const Value.absent(),
@@ -9440,6 +9896,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
     this.note = const Value.absent(),
     this.completedAt = const Value.absent(),
     required DateTime updatedAt,
+    this.report = const Value.absent(),
+    this.reviewNote = const Value.absent(),
+    this.reviewerName = const Value.absent(),
+    this.approvedAt = const Value.absent(),
+    this.checklist = const Value.absent(),
+    this.photos = const Value.absent(),
+    this.needsReport = const Value.absent(),
+    this.pendingTicks = const Value.absent(),
     this.localTaskId = const Value.absent(),
     this.pendingStatus = const Value.absent(),
     this.pendingNote = const Value.absent(),
@@ -9469,6 +9933,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
     Expression<String>? note,
     Expression<DateTime>? completedAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? report,
+    Expression<String>? reviewNote,
+    Expression<String>? reviewerName,
+    Expression<DateTime>? approvedAt,
+    Expression<String>? checklist,
+    Expression<String>? photos,
+    Expression<bool>? needsReport,
+    Expression<String>? pendingTicks,
     Expression<String>? localTaskId,
     Expression<String>? pendingStatus,
     Expression<String>? pendingNote,
@@ -9490,6 +9962,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
       if (note != null) 'note': note,
       if (completedAt != null) 'completed_at': completedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (report != null) 'report': report,
+      if (reviewNote != null) 'review_note': reviewNote,
+      if (reviewerName != null) 'reviewer_name': reviewerName,
+      if (approvedAt != null) 'approved_at': approvedAt,
+      if (checklist != null) 'checklist': checklist,
+      if (photos != null) 'photos': photos,
+      if (needsReport != null) 'needs_report': needsReport,
+      if (pendingTicks != null) 'pending_ticks': pendingTicks,
       if (localTaskId != null) 'local_task_id': localTaskId,
       if (pendingStatus != null) 'pending_status': pendingStatus,
       if (pendingNote != null) 'pending_note': pendingNote,
@@ -9513,6 +9993,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
     Value<String?>? note,
     Value<DateTime?>? completedAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? report,
+    Value<String?>? reviewNote,
+    Value<String?>? reviewerName,
+    Value<DateTime?>? approvedAt,
+    Value<String>? checklist,
+    Value<String>? photos,
+    Value<bool>? needsReport,
+    Value<String?>? pendingTicks,
     Value<String?>? localTaskId,
     Value<String?>? pendingStatus,
     Value<String?>? pendingNote,
@@ -9534,6 +10022,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
       note: note ?? this.note,
       completedAt: completedAt ?? this.completedAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      report: report ?? this.report,
+      reviewNote: reviewNote ?? this.reviewNote,
+      reviewerName: reviewerName ?? this.reviewerName,
+      approvedAt: approvedAt ?? this.approvedAt,
+      checklist: checklist ?? this.checklist,
+      photos: photos ?? this.photos,
+      needsReport: needsReport ?? this.needsReport,
+      pendingTicks: pendingTicks ?? this.pendingTicks,
       localTaskId: localTaskId ?? this.localTaskId,
       pendingStatus: pendingStatus ?? this.pendingStatus,
       pendingNote: pendingNote ?? this.pendingNote,
@@ -9589,6 +10085,30 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (report.present) {
+      map['report'] = Variable<String>(report.value);
+    }
+    if (reviewNote.present) {
+      map['review_note'] = Variable<String>(reviewNote.value);
+    }
+    if (reviewerName.present) {
+      map['reviewer_name'] = Variable<String>(reviewerName.value);
+    }
+    if (approvedAt.present) {
+      map['approved_at'] = Variable<DateTime>(approvedAt.value);
+    }
+    if (checklist.present) {
+      map['checklist'] = Variable<String>(checklist.value);
+    }
+    if (photos.present) {
+      map['photos'] = Variable<String>(photos.value);
+    }
+    if (needsReport.present) {
+      map['needs_report'] = Variable<bool>(needsReport.value);
+    }
+    if (pendingTicks.present) {
+      map['pending_ticks'] = Variable<String>(pendingTicks.value);
+    }
     if (localTaskId.present) {
       map['local_task_id'] = Variable<String>(localTaskId.value);
     }
@@ -9622,6 +10142,14 @@ class AssignmentsCompanion extends UpdateCompanion<AssignmentRow> {
           ..write('note: $note, ')
           ..write('completedAt: $completedAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('report: $report, ')
+          ..write('reviewNote: $reviewNote, ')
+          ..write('reviewerName: $reviewerName, ')
+          ..write('approvedAt: $approvedAt, ')
+          ..write('checklist: $checklist, ')
+          ..write('photos: $photos, ')
+          ..write('needsReport: $needsReport, ')
+          ..write('pendingTicks: $pendingTicks, ')
           ..write('localTaskId: $localTaskId, ')
           ..write('pendingStatus: $pendingStatus, ')
           ..write('pendingNote: $pendingNote, ')
@@ -16490,6 +17018,8 @@ typedef $$TeamMembersTableCreateCompanionBuilder =
       required String role,
       Value<String?> email,
       Value<bool> telegramLinked,
+      Value<String?> department,
+      Value<bool> pending,
       Value<int> rowid,
     });
 typedef $$TeamMembersTableUpdateCompanionBuilder =
@@ -16500,6 +17030,8 @@ typedef $$TeamMembersTableUpdateCompanionBuilder =
       Value<String> role,
       Value<String?> email,
       Value<bool> telegramLinked,
+      Value<String?> department,
+      Value<bool> pending,
       Value<int> rowid,
     });
 
@@ -16539,6 +17071,16 @@ class $$TeamMembersTableFilterComposer
 
   ColumnFilters<bool> get telegramLinked => $composableBuilder(
     column: $table.telegramLinked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get department => $composableBuilder(
+    column: $table.department,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pending => $composableBuilder(
+    column: $table.pending,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -16581,6 +17123,16 @@ class $$TeamMembersTableOrderingComposer
     column: $table.telegramLinked,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get department => $composableBuilder(
+    column: $table.department,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TeamMembersTableAnnotationComposer
@@ -16611,6 +17163,14 @@ class $$TeamMembersTableAnnotationComposer
     column: $table.telegramLinked,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get department => $composableBuilder(
+    column: $table.department,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pending =>
+      $composableBuilder(column: $table.pending, builder: (column) => column);
 }
 
 class $$TeamMembersTableTableManager
@@ -16650,6 +17210,8 @@ class $$TeamMembersTableTableManager
                 Value<String> role = const Value.absent(),
                 Value<String?> email = const Value.absent(),
                 Value<bool> telegramLinked = const Value.absent(),
+                Value<String?> department = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TeamMembersCompanion(
                 id: id,
@@ -16658,6 +17220,8 @@ class $$TeamMembersTableTableManager
                 role: role,
                 email: email,
                 telegramLinked: telegramLinked,
+                department: department,
+                pending: pending,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16668,6 +17232,8 @@ class $$TeamMembersTableTableManager
                 required String role,
                 Value<String?> email = const Value.absent(),
                 Value<bool> telegramLinked = const Value.absent(),
+                Value<String?> department = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TeamMembersCompanion.insert(
                 id: id,
@@ -16676,6 +17242,8 @@ class $$TeamMembersTableTableManager
                 role: role,
                 email: email,
                 telegramLinked: telegramLinked,
+                department: department,
+                pending: pending,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -16720,6 +17288,14 @@ typedef $$AssignmentsTableCreateCompanionBuilder =
       Value<String?> note,
       Value<DateTime?> completedAt,
       required DateTime updatedAt,
+      Value<String?> report,
+      Value<String?> reviewNote,
+      Value<String?> reviewerName,
+      Value<DateTime?> approvedAt,
+      Value<String> checklist,
+      Value<String> photos,
+      Value<bool> needsReport,
+      Value<String?> pendingTicks,
       Value<String?> localTaskId,
       Value<String?> pendingStatus,
       Value<String?> pendingNote,
@@ -16742,6 +17318,14 @@ typedef $$AssignmentsTableUpdateCompanionBuilder =
       Value<String?> note,
       Value<DateTime?> completedAt,
       Value<DateTime> updatedAt,
+      Value<String?> report,
+      Value<String?> reviewNote,
+      Value<String?> reviewerName,
+      Value<DateTime?> approvedAt,
+      Value<String> checklist,
+      Value<String> photos,
+      Value<bool> needsReport,
+      Value<String?> pendingTicks,
       Value<String?> localTaskId,
       Value<String?> pendingStatus,
       Value<String?> pendingNote,
@@ -16829,6 +17413,46 @@ class $$AssignmentsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get report => $composableBuilder(
+    column: $table.report,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reviewNote => $composableBuilder(
+    column: $table.reviewNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reviewerName => $composableBuilder(
+    column: $table.reviewerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get approvedAt => $composableBuilder(
+    column: $table.approvedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checklist => $composableBuilder(
+    column: $table.checklist,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photos => $composableBuilder(
+    column: $table.photos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get needsReport => $composableBuilder(
+    column: $table.needsReport,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pendingTicks => $composableBuilder(
+    column: $table.pendingTicks,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16932,6 +17556,46 @@ class $$AssignmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get report => $composableBuilder(
+    column: $table.report,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reviewNote => $composableBuilder(
+    column: $table.reviewNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reviewerName => $composableBuilder(
+    column: $table.reviewerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get approvedAt => $composableBuilder(
+    column: $table.approvedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get checklist => $composableBuilder(
+    column: $table.checklist,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photos => $composableBuilder(
+    column: $table.photos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get needsReport => $composableBuilder(
+    column: $table.needsReport,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pendingTicks => $composableBuilder(
+    column: $table.pendingTicks,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get localTaskId => $composableBuilder(
     column: $table.localTaskId,
     builder: (column) => ColumnOrderings(column),
@@ -17012,6 +17676,40 @@ class $$AssignmentsTableAnnotationComposer
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
+  GeneratedColumn<String> get report =>
+      $composableBuilder(column: $table.report, builder: (column) => column);
+
+  GeneratedColumn<String> get reviewNote => $composableBuilder(
+    column: $table.reviewNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reviewerName => $composableBuilder(
+    column: $table.reviewerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get approvedAt => $composableBuilder(
+    column: $table.approvedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get checklist =>
+      $composableBuilder(column: $table.checklist, builder: (column) => column);
+
+  GeneratedColumn<String> get photos =>
+      $composableBuilder(column: $table.photos, builder: (column) => column);
+
+  GeneratedColumn<bool> get needsReport => $composableBuilder(
+    column: $table.needsReport,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pendingTicks => $composableBuilder(
+    column: $table.pendingTicks,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get localTaskId => $composableBuilder(
     column: $table.localTaskId,
     builder: (column) => column,
@@ -17074,6 +17772,14 @@ class $$AssignmentsTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> report = const Value.absent(),
+                Value<String?> reviewNote = const Value.absent(),
+                Value<String?> reviewerName = const Value.absent(),
+                Value<DateTime?> approvedAt = const Value.absent(),
+                Value<String> checklist = const Value.absent(),
+                Value<String> photos = const Value.absent(),
+                Value<bool> needsReport = const Value.absent(),
+                Value<String?> pendingTicks = const Value.absent(),
                 Value<String?> localTaskId = const Value.absent(),
                 Value<String?> pendingStatus = const Value.absent(),
                 Value<String?> pendingNote = const Value.absent(),
@@ -17094,6 +17800,14 @@ class $$AssignmentsTableTableManager
                 note: note,
                 completedAt: completedAt,
                 updatedAt: updatedAt,
+                report: report,
+                reviewNote: reviewNote,
+                reviewerName: reviewerName,
+                approvedAt: approvedAt,
+                checklist: checklist,
+                photos: photos,
+                needsReport: needsReport,
+                pendingTicks: pendingTicks,
                 localTaskId: localTaskId,
                 pendingStatus: pendingStatus,
                 pendingNote: pendingNote,
@@ -17116,6 +17830,14 @@ class $$AssignmentsTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 required DateTime updatedAt,
+                Value<String?> report = const Value.absent(),
+                Value<String?> reviewNote = const Value.absent(),
+                Value<String?> reviewerName = const Value.absent(),
+                Value<DateTime?> approvedAt = const Value.absent(),
+                Value<String> checklist = const Value.absent(),
+                Value<String> photos = const Value.absent(),
+                Value<bool> needsReport = const Value.absent(),
+                Value<String?> pendingTicks = const Value.absent(),
                 Value<String?> localTaskId = const Value.absent(),
                 Value<String?> pendingStatus = const Value.absent(),
                 Value<String?> pendingNote = const Value.absent(),
@@ -17136,6 +17858,14 @@ class $$AssignmentsTableTableManager
                 note: note,
                 completedAt: completedAt,
                 updatedAt: updatedAt,
+                report: report,
+                reviewNote: reviewNote,
+                reviewerName: reviewerName,
+                approvedAt: approvedAt,
+                checklist: checklist,
+                photos: photos,
+                needsReport: needsReport,
+                pendingTicks: pendingTicks,
                 localTaskId: localTaskId,
                 pendingStatus: pendingStatus,
                 pendingNote: pendingNote,

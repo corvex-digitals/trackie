@@ -918,7 +918,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get teamExplain =>
-      'ኃላፊው ተግባር ይመድባል። እያንዳንዱ ሰው ተግባሩን በስልኩ ላይ ከማስታወሻ ጋር ያገኛል። ሲያጠናቅቅ ኃላፊው ይነገረዋል።';
+      'ኃላፊው ተግባር ይመድባል። እያንዳንዱ ሰው ተግባሩን በስልኩ ላይ ከማስታወሻ ጋር ያገኛል። ሲያጠናቅቅ አጭር ሪፖርት ይልካል፤ ኃላፊውም ያጸድቀዋል።';
 
   @override
   String get teamUnavailable =>
@@ -928,7 +928,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get teamCreate => 'ቡድን ፍጠር';
 
   @override
-  String get teamCreateBody => 'እርስዎ ኃላፊ ይሆናሉ፣ ሰራተኞችን በኮድ ይጋብዛሉ።';
+  String get teamCreateBody => 'እርስዎ ባለቤት ይሆናሉ፣ ሰራተኞችን በኮድ ይጋብዛሉ።';
 
   @override
   String get teamJoin => 'ቡድን ተቀላቀል';
@@ -1209,4 +1209,118 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get caregiverPrivacyNotice =>
       'የተንከባካቢዎች ስም እንዲሁም ያመለጠ ተግባር ርዕስና ሰዓት በTrackie ሰርቨርና በቴሌግራም በኩል ይላካሉ።';
+
+  @override
+  String get teamStatusInProgress => 'በሂደት ላይ';
+
+  @override
+  String get teamStatusSubmitted => 'ማረጋገጫ በመጠበቅ ላይ';
+
+  @override
+  String get teamStatusApproved => 'ጸድቋል';
+
+  @override
+  String get teamStatusReturned => 'ተመልሷል';
+
+  @override
+  String get teamNeedsReport => 'ሪፖርት ያስፈልጋል';
+
+  @override
+  String get teamSubmit => 'ሪፖርት ላክ';
+
+  @override
+  String get teamReport => 'ሪፖርት';
+
+  @override
+  String get teamReportHint => 'ምን ሰሩ? ሊታወቅ የሚገባ ነገር አለ?';
+
+  @override
+  String get teamApprove => 'አጽድቅ';
+
+  @override
+  String get teamApproveHint => 'አስተያየት (አማራጭ)';
+
+  @override
+  String get teamSendBack => 'መልስ';
+
+  @override
+  String get teamSendBackHint => 'ምን መስተካከል አለበት?';
+
+  @override
+  String get teamToReview => 'የሚገመገሙ';
+
+  @override
+  String get teamWithdraw => 'መልሰው ይውሰዱ';
+
+  @override
+  String get teamUndoDecline => 'በድጋሚ ተቀበል';
+
+  @override
+  String get teamChecklist => 'የስራ ዝርዝር';
+
+  @override
+  String get teamChecklistHint => 'ደረጃዎች፣ በየመስመሩ አንድ (አማራጭ)';
+
+  @override
+  String get teamPhotos => 'ፎቶዎች';
+
+  @override
+  String get teamAddPhoto => 'ፎቶ አክል';
+
+  @override
+  String get teamCamera => 'ካሜራ';
+
+  @override
+  String get teamGallery => 'ጋለሪ';
+
+  @override
+  String get teamPhotoFailed => 'ፎቶውን መላክ አልተቻለም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።';
+
+  @override
+  String get teamPhotoNeedsServer => 'ፎቶዎች ከአገልጋዩ ጋር ግንኙነት ያስፈልጋቸዋል።';
+
+  @override
+  String get teamRoleOwner => 'ባለቤት';
+
+  @override
+  String get teamRoleAdmin => 'አስተዳዳሪ';
+
+  @override
+  String get teamInvited => 'ተጋብዟል';
+
+  @override
+  String get teamStatInReview => 'በግምገማ ላይ';
+
+  @override
+  String get teamConsole => 'የድር መቆጣጠሪያ';
+
+  @override
+  String get teamConsoleBody =>
+      'ሰዎችን በኢሜይል ያክሉ፣ ሚናዎችንና ክፍሎችን ይወስኑ፣ ስራን በተግባር ማከማቻ ያቅዱ፣ የኦዲት መዝገቡን ይመልከቱ።';
+
+  @override
+  String teamChecklistProgress(int done, int total) {
+    return '$done/$total ደረጃዎች';
+  }
+
+  @override
+  String teamReturnedBy(String name) {
+    return '$name መልሰውታል';
+  }
+
+  @override
+  String teamApprovedBy(String name) {
+    return '$name አጽድቀውታል';
+  }
+
+  @override
+  String teamSentMany(int count) {
+    return 'ለ$count ሰዎች ተልኳል';
+  }
+
+  @override
+  String get teamNotAllowed => 'ይህን በዚህ ቡድን ማድረግ አይችሉም።';
+
+  @override
+  String get teamChanged => 'ይህ ተግባር በመሃል ተቀይሯል። ለማደስ ወደ ታች ይጎትቱ።';
 }

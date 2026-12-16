@@ -130,39 +130,54 @@ Added in schema v2:
   feature is unavailable. On Android a one-off alarm checks just after a
   flagged task's grace period; on iOS alerts go out when the app opens.
 
-Added in schema v3:
-- Team mode (Settings → Team, then a Team tab). Everyone first signs in
-  with their email: the server emails a 6-digit code (no passwords). The
-  team and each person's record belong to the account, so signing in on a
-  new phone restores the team and open tasks without duplicates. Sign out
-  and Delete account are on the Team screen. Then a manager creates a team
-  and shares an 8-character invite code; staff join with it. The manager
-  assigns a task to a member (title, date, optional time, priority, notes).
-  On the member's phone it becomes an ordinary Trackie task with a
-  reminder. Marking it done anywhere (timeline, task sheet, notification
-  button) reports back, optionally with a note; the manager gets a
-  notification and sees it under Finished. Members can also decline;
-  managers can cancel (the member's task is removed) or reopen.
-  - The team lives on the same self-hosted server
-    (`server/caregiver_relay/lib/src/teams.dart`); phones keep a mirror
-    (`teams`, `team_members`, `assignments` tables) and work offline.
-    Status changes wait in an outbox and go out on the next sync.
-  - Sync runs on app start and resume, from the Android background job,
-    and every minute while the Team screen is open. Linking Telegram from
-    the Team screen gives instant messages for new, finished and
-    cancelled tasks. There is no push (FCM/APNs) yet, so without Telegram
-    a manager learns of a completion at their next sync.
-  - Performance: the manager sees each person's record for 7 days, 30
-    days or 12 months: done, completion rate, on-time rate (done by the
-    due time, or by the end of the day without one), overdue, declined
-    and upcoming. Members see their own record
-    (`lib/features/team/domain/team_stats.dart`). The server keeps
-    finished assignments for 400 days.
-  - Code: `lib/features/team/`; tests in
-    `test/features/team/team_service_test.dart` run two phones against a
-    fake server.
-
-Schema v4 adds members' emails to `team_members`.
+Team mode (schema v3; Trackie Pro review flow in schema v5):
+- Settings → Team, then a Team tab. Everyone first signs in with their
+  email: the server emails a 6-digit code (no passwords). The team (an
+  *organization* on the server) and each person's record belong to the
+  account, so signing in on a new phone restores the team and open tasks
+  without duplicates. Sign out and Delete account are on the Team screen.
+- Roles: the person who creates the team is its **owner**; they choose
+  **admins** in the web console; everyone else is a **member**. Admins
+  share an 8-character invite code; staff join with it. Admins can also
+  add people by email in the web console before they install the app.
+- An admin assigns a task to one or more people (title, date, optional
+  time, priority, notes, checklist steps); each person gets their own
+  copy. On their phone it becomes an ordinary Trackie task with a
+  reminder.
+- A task's life: assigned → in progress → submitted (with a short report)
+  → approved, or sent back with what to fix. Only approved tasks count as
+  complete. Marking the task done anywhere (timeline, task sheet,
+  notification button) asks for the report: on screen at once, otherwise
+  through a notification. Members tick checklist steps (offline too) and
+  add up to 4 proof photos (camera or gallery, needs a connection). They
+  can decline, take back a submission not yet reviewed, or accept a
+  declined task after all. Admins approve, send back, cancel (the member's
+  task is removed) or reopen; an edit an admin makes in the console moves
+  the member's task.
+- The team lives on the self-hosted server
+  (`server/caregiver_relay/lib/src/orgs.dart`); phones keep a mirror
+  (`teams`, `team_members`, `assignments` tables) and work offline.
+  Status changes and checklist ticks wait in an outbox and go out on the
+  next sync; a change the server refuses (the task changed meanwhile) is
+  replaced by the server's state.
+- Sync runs on app start and resume, from the Android background job,
+  and every minute while the Team screen is open. Linking Telegram from
+  the Team screen gives instant messages. There is no push (FCM/APNs)
+  yet, so without Telegram an admin learns of a report at their next
+  sync.
+- Performance: admins see each person's record for 7 days, 30 days or 12
+  months: approved, completion rate, on-time rate (handed in by the due
+  time, or by the end of the day without one), in review, overdue,
+  declined and upcoming. Members see their own record
+  (`lib/features/team/domain/team_stats.dart`). The server keeps finished
+  assignments for 400 days.
+- Company-wide management (people, roles, departments, the task pool,
+  the audit log, the profile) is in the web console the server serves at
+  `/console`; the admin's Team screen links to it.
+- Code: `lib/features/team/`. `test/features/team/team_service_test.dart`
+  runs several phones against the real server
+  (`server/caregiver_relay`, a dev dependency), so the app and the API
+  cannot drift apart unnoticed.
 
 Privacy: the policy is `server/caregiver_relay/web/privacy.html`, provided
 by Corvex Software Development Company (corvextech5@gmail.com) and served
@@ -185,8 +200,7 @@ calendar import/export, location reminders, prayer-time notifications.
   speaker.
 - **Device testing** on Samsung, Tecno, Infinix and Xiaomi with battery saver
   on is still the only way to verify NFR-01.
-- **Release setup still to do:** the schema snapshot (see below), and a
-  crash reporter behind `reportError` in
+- **Release setup still to do:** a crash reporter behind `reportError` in
   `lib/core/errors/error_reporting.dart`.
 
 ## Branding
@@ -234,19 +248,21 @@ prints a warning), and Play Console rejects it.
 
 ### Database schema snapshots
 
-Before each release that changes `tables.dart`, and once before the first
-release, save the schema so later migrations can be written and tested:
+`drift_schemas/` holds the schema of every version that shipped in a build
+(v1, v4, v5; v2 and v3 were never built on their own), and
+`test/core/database/migration_test.dart` upgrades from each of them. When
+you change `tables.dart`, raise `schemaVersion`, write the migration, then:
 
 ```bash
-dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/drift_schema_v1.json
+dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/
+dart run drift_dev schema generate --data-classes --companions drift_schemas/ test/generated_migrations/
+flutter test test/core/database/migration_test.dart
 ```
 
-`drift_dev` must be the same release as `drift`, because a mismatch breaks
-this command. Run `flutter pub upgrade drift_dev` first if it fails. With
-the current lock file (`drift` 2.34.4, `drift_dev` 2.34.0) it fails, and
-upgrading does not help: newer `drift_dev` releases need a newer `analyzer`
-than the Flutter SDK allows. Either pin `drift` to the same 2.34.x as
-`drift_dev`, or wait for a Flutter release that allows both to move to 2.36.
+`drift` is pinned to the same release as `drift_dev` (2.34.0); with a newer
+`drift` the dump fails (`allSchemaEntities` missing). Newer `drift_dev`
+releases need a newer `analyzer` than the Flutter SDK allows, so move both
+together when Flutter allows it.
 
 ### Version numbers
 

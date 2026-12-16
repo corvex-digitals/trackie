@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:caregiver_relay/relay.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,267 +22,149 @@ import '../../support/fake_notification_gateway.dart';
 
 const zone = 'Africa/Addis_Ababa';
 
-/// An in-memory stand-in for the Trackie server's team API, with the same
-/// permission rules (server/caregiver_relay/lib/src/teams.dart).
-class FakeTeamServer {
-  bool online = true;
-  int seq = 0;
-  int _ids = 0;
-  String? teamId;
-  String teamName = '';
-  String code = 'ABCD2345';
-  final members = <String, Map<String, Object?>>{}; // memberId -> member
-  final assignments = <String, Map<String, Object?>>{};
-  final accounts = <String, String>{}; // accountId -> email
-  final signedIn = <String, String>{}; // deviceId -> accountId
-  final inbox = <String, String>{}; // email -> last code
+/// The real Trackie server (server/caregiver_relay), in this process, so the
+/// app is tested against the API it will actually talk to.
+class TestServer {
+  TestServer(this.clock);
 
-  String _id(String prefix) => '$prefix-${++_ids}';
+  final DateTime Function() clock;
+  final mail = _Inbox();
+  late final HttpServer _http;
+  late final Uri base;
+
+  /// While false, every phone behaves as if it had no connection.
+  bool online = true;
+
+  Future<void> start() async {
+    final relay = Relay(
+      await RelayStore.open(null),
+      _NoTelegram(),
+      const RelayConfig(
+        botUsername: 'TrackieBot',
+        maxRegistrationsPerIpPerHour: 1000,
+        maxLoginEmailsPerIpPerHour: 1000,
+        maxJoinAttemptsPerIpPerHour: 1000,
+        secureCookies: false,
+      ),
+      mailer: mail,
+      photos: MemoryPhotoStore(),
+      clock: clock,
+    );
+    _http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _http.listen(relay.handle);
+    base = Uri.parse('http://127.0.0.1:${_http.port}/');
+  }
+
+  Future<void> stop() => _http.close(force: true);
 }
 
-class FakeTeamClient implements TeamClient {
-  FakeTeamClient(this.server, this.deviceId);
+class _Inbox implements Mailer {
+  final _codes = <String, String>{};
 
-  final FakeTeamServer server;
-  final String deviceId;
-
-  void _check() {
-    if (!server.online) throw const RelayException('offline');
-  }
-
-  String _account() {
-    _check();
-    final id = server.signedIn[deviceId];
-    if (id == null) {
-      throw const RelayException('sign in', status: 401, code: 'login_required');
-    }
-    return id;
-  }
-
-  MapEntry<String, Map<String, Object?>> _me(String teamId) {
-    final account = _account();
-    if (teamId != server.teamId) throw const RelayException('gone', status: 404);
-    final me = server.members.entries
-        .where((e) => e.value['accountId'] == account)
-        .firstOrNull;
-    if (me == null) throw const RelayException('not a member', status: 403);
-    return me;
-  }
-
-  Map<String, Object?> _team(bool manager) => {
-        'id': server.teamId,
-        'name': server.teamName,
-        if (manager) 'inviteCode': server.code,
-      };
-
-  Map<String, Object?> _member(String id) => {
-        'id': id,
-        'name': server.members[id]!['name'],
-        'role': server.members[id]!['role'],
-        'email': server.accounts[server.members[id]!['accountId']],
-        'telegramLinked': false,
-      };
+  String codeFor(String email) => _codes[email.toLowerCase()]!;
 
   @override
-  Future<RelayDevice> registerDevice() async {
-    _check();
-    return RelayDevice(deviceId, 'secret');
+  Future<void> send(
+      {required String to, required String subject, required String text}) async {
+    _codes[to] = RegExp(r'\b(\d{6})\b').firstMatch(text)![1]!;
+  }
+}
+
+class _NoTelegram implements TelegramApi {
+  @override
+  Future<List<TelegramMessage>> getUpdates(int offset) async => const [];
+
+  @override
+  Future<void> sendMessage(int chatId, String text) async {}
+}
+
+/// [HttpTeamClient] that fails like a phone without a connection while the
+/// server is "offline".
+class _Switchable implements TeamClient {
+  _Switchable(this._server) : _real = HttpTeamClient(_server.base.toString());
+
+  final TestServer _server;
+  final HttpTeamClient _real;
+
+  Future<T> _go<T>(Future<T> Function(HttpTeamClient c) f) {
+    if (!_server.online) throw const RelayException('offline');
+    return f(_real);
   }
 
   @override
-  Future<void> requestLoginCode(RelayDevice device,
-      {required String email, required String language}) async {
-    _check();
-    server.inbox[email.toLowerCase()] = '${123456 + server.inbox.length}';
-  }
-
+  Future<RelayDevice> registerDevice() => _go((c) => c.registerDevice());
   @override
-  Future<Map<String, Object?>> verifyLoginCode(RelayDevice device,
-      {required String email, required String code}) async {
-    _check();
-    final address = email.toLowerCase();
-    if (server.inbox[address] != code) {
-      throw const RelayException('wrong', status: 400, code: 'wrong_code');
-    }
-    server.inbox.remove(address);
-    var id = server.accounts.entries
-        .where((e) => e.value == address)
-        .firstOrNull
-        ?.key;
-    id ??= server._id('acct');
-    server.accounts[id] = address;
-    server.signedIn[deviceId] = id;
-    return {
-      'account': {'id': id, 'email': address}
-    };
-  }
-
+  Future<void> requestLoginCode(RelayDevice d,
+          {required String email, required String language}) =>
+      _go((c) => c.requestLoginCode(d, email: email, language: language));
   @override
-  Future<Map<String, Object?>> me(RelayDevice device) async {
-    final account = _account();
-    return {
-      'account': {'id': account, 'email': server.accounts[account]},
-      'teams': [
-        for (final e in server.members.entries)
-          if (e.value['accountId'] == account && server.teamId != null)
-            {'team': _team(e.value['role'] == 'manager'), 'me': _member(e.key)},
-      ],
-    };
-  }
-
+  Future<Map<String, Object?>> verifyLoginCode(RelayDevice d,
+          {required String email, required String code}) =>
+      _go((c) => c.verifyLoginCode(d, email: email, code: code));
   @override
-  Future<void> logout(RelayDevice device) async {
-    _check();
-    server.signedIn.remove(deviceId);
-  }
-
+  Future<Map<String, Object?>> me(RelayDevice d) => _go((c) => c.me(d));
   @override
-  Future<void> deleteAccount(RelayDevice device) async {
-    final account = _account();
-    server.accounts.remove(account);
-    server.signedIn.removeWhere((_, a) => a == account);
-    server.members.removeWhere((_, m) => m['accountId'] == account);
-  }
-
+  Future<void> logout(RelayDevice d) => _go((c) => c.logout(d));
   @override
-  Future<Map<String, Object?>> createTeam(RelayDevice device,
-      {required String name,
-      required String displayName,
-      required String language}) async {
-    final account = _account();
-    server.teamId = server._id('team');
-    server.teamName = name;
-    final id = server._id('m');
-    server.members[id] = {'accountId': account, 'name': displayName, 'role': 'manager'};
-    return {'team': _team(true), 'me': _member(id)};
-  }
-
+  Future<void> deleteAccount(RelayDevice d) => _go((c) => c.deleteAccount(d));
   @override
-  Future<Map<String, Object?>> joinTeam(RelayDevice device,
-      {required String code,
-      required String displayName,
-      required String language}) async {
-    final account = _account();
-    if (code.toUpperCase() != server.code) {
-      throw const RelayException('bad code', status: 404);
-    }
-    final id = server._id('m');
-    server.members[id] = {'accountId': account, 'name': displayName, 'role': 'member'};
-    return {'team': _team(false), 'me': _member(id)};
-  }
-
+  Future<Map<String, Object?>> createOrg(RelayDevice d,
+          {required String name, required String displayName, required String language}) =>
+      _go((c) => c.createOrg(d, name: name, displayName: displayName, language: language));
   @override
-  Future<Map<String, Object?>> getTeam(RelayDevice device, String teamId) async {
-    final me = _me(teamId);
-    return {
-      'team': _team(me.value['role'] == 'manager'),
-      'me': _member(me.key),
-      'members': [for (final id in server.members.keys) _member(id)],
-    };
-  }
-
+  Future<Map<String, Object?>> joinOrg(RelayDevice d,
+          {required String code, required String displayName, required String language}) =>
+      _go((c) => c.joinOrg(d, code: code, displayName: displayName, language: language));
   @override
-  Future<void> deleteTeam(RelayDevice device, String teamId) async {
-    _me(teamId);
-    server.teamId = null;
-    server.members.clear();
-  }
-
+  Future<Map<String, Object?>> getOrg(RelayDevice d, String o) => _go((c) => c.getOrg(d, o));
   @override
-  Future<String> rotateInvite(RelayDevice device, String teamId) async {
-    _me(teamId);
-    return server.code = 'NEWC0DE9';
-  }
-
+  Future<void> deleteOrg(RelayDevice d, String o) => _go((c) => c.deleteOrg(d, o));
   @override
-  Future<void> removeMember(RelayDevice device, String teamId, String memberId) async {
-    _me(teamId);
-    server.members.remove(memberId);
-    for (final a in server.assignments.values) {
-      if (a['assigneeId'] == memberId && a['status'] == 'assigned') {
-        a['status'] = 'cancelled';
-        a['seq'] = ++server.seq;
-      }
-    }
-  }
-
+  Future<String> rotateInvite(RelayDevice d, String o) => _go((c) => c.rotateInvite(d, o));
   @override
-  Future<String> telegramLink(RelayDevice device, String teamId) async {
-    _me(teamId);
-    return 'https://t.me/bot?start=x';
-  }
-
+  Future<void> removeMember(RelayDevice d, String o, String m) =>
+      _go((c) => c.removeMember(d, o, m));
+  @override
+  Future<String> telegramLink(RelayDevice d, String o) => _go((c) => c.telegramLink(d, o));
   @override
   Future<Map<String, Object?>> createAssignment(
-      RelayDevice device, String teamId, Map<String, Object?> body) async {
-    final me = _me(teamId);
-    if (me.value['role'] != 'manager') throw const RelayException('no', status: 403);
-    final assignee = server.members[body['assigneeId']]!;
-    final id = server._id('a');
-    server.assignments[id] = {
-      ...body,
-      'id': id,
-      'teamId': teamId,
-      'assigneeName': assignee['name'],
-      'creatorName': me.value['name'],
-      'status': 'assigned',
-      'note': null,
-      'updatedAt': '2026-11-03T04:00:00.000Z',
-      'completedAt': null,
-      'seq': ++server.seq,
-    };
-    return {...server.assignments[id]!};
-  }
-
+          RelayDevice d, String o, Map<String, Object?> a) =>
+      _go((c) => c.createAssignment(d, o, a));
   @override
-  Future<Map<String, Object?>> assignments(RelayDevice device, String teamId,
-      {required int since}) async {
-    final me = _me(teamId);
-    final manager = me.value['role'] == 'manager';
-    return {
-      'assignments': [
-        for (final a in server.assignments.values)
-          if ((a['seq'] as int) > since && (manager || a['assigneeId'] == me.key))
-            {...a},
-      ],
-      'seq': server.seq,
-    };
-  }
-
+  Future<Map<String, Object?>> assignments(RelayDevice d, String o, {required int since}) =>
+      _go((c) => c.assignments(d, o, since: since));
   @override
-  Future<Map<String, Object?>> setStatus(
-      RelayDevice device, String teamId, String assignmentId,
-      {required String status, String? note}) async {
-    final me = _me(teamId);
-    final a = server.assignments[assignmentId];
-    if (a == null) throw const RelayException('no such', status: 404);
-    final assignee = a['assigneeId'] == me.key;
-    final manager = me.value['role'] == 'manager';
-    final allowed = (assignee &&
-            const {'done', 'declined', 'assigned'}.contains(status) &&
-            a['status'] != 'cancelled') ||
-        (manager && const {'cancelled', 'assigned'}.contains(status));
-    if (!allowed) throw const RelayException('not allowed', status: 403);
-    a['status'] = status;
-    if (note != null) a['note'] = note;
-    a['completedAt'] = status == 'done' ? '2026-11-03T05:00:00.000Z' : null;
-    a['seq'] = ++server.seq;
-    return {...a};
-  }
+  Future<Map<String, Object?>> setStatus(RelayDevice d, String o, String a,
+          {required String status, String? note}) =>
+      _go((c) => c.setStatus(d, o, a, status: status, note: note));
+  @override
+  Future<Map<String, Object?>> tick(RelayDevice d, String o, String a, String i,
+          {required bool done}) =>
+      _go((c) => c.tick(d, o, a, i, done: done));
+  @override
+  Future<Map<String, Object?>> addPhoto(RelayDevice d, String o, String a, Uint8List b,
+          {required String mimeType}) =>
+      _go((c) => c.addPhoto(d, o, a, b, mimeType: mimeType));
+  @override
+  Future<Uint8List> photo(RelayDevice d, String o, String a, String p) =>
+      _go((c) => c.photo(d, o, a, p));
+  @override
+  Future<void> deletePhoto(RelayDevice d, String o, String a, String p) =>
+      _go((c) => c.deletePhoto(d, o, a, p));
 }
 
 /// One phone: its own database, tasks and team service.
 class Phone {
-  Phone(FakeTeamServer server, String deviceId, DateTime Function() clock)
+  Phone(this.server, DateTime Function() clock)
       : db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
             closeStreamsSynchronously: true)),
         gateway = FakeNotificationGateway() {
     tasks = TaskRepository(db, ReminderScheduler(db, gateway), clock: clock);
-    team = TeamService(db, FakeTeamClient(server, deviceId), tasks, gateway,
-        clock: clock);
+    team = TeamService(db, _Switchable(server), tasks, gateway, clock: clock);
     tasks.onStatusChanged = team.onOccurrenceStatus;
   }
 
+  final TestServer server;
   final AppDatabase db;
   final FakeNotificationGateway gateway;
   late final TaskRepository tasks;
@@ -293,89 +180,123 @@ class Phone {
   Future<AssignmentRow> assignment(String id) =>
       (db.select(db.assignments)..where((a) => a.id.equals(id))).getSingle();
 
-  /// Signs in as [email] with the code the fake server "emailed".
-  Future<void> signIn(FakeTeamServer server, String email) async {
+  Future<TeamRow> teamRow() async => (await team.watchTeam().first)!;
+
+  /// Signs in as [email] with the code the server emailed.
+  Future<void> signIn(String email) async {
     await team.requestCode(email);
-    await team.verifyCode(email, server.inbox[email.toLowerCase()]!);
+    await team.verifyCode(email, server.mail.codeFor(email));
+  }
+
+  /// Calls the API directly as this phone, for what the app leaves to the
+  /// web console.
+  Future<Map<String, Object?>> api(String method, String path,
+      {Map<String, Object?>? body}) async {
+    final device = await DeviceCredentials(db).obtain(
+        () => throw StateError('not registered'));
+    return ServerHttp(server.base.toString())
+        .call(method, path, device: device, body: body);
   }
 }
+
+final png = Uint8List.fromList(
+    [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ...List.filled(40, 7)]);
 
 void main() {
   setUpAll(() {
     tzdata.initializeTimeZones();
-    // Two phones, two separate in-memory databases.
+    // Several phones, several separate in-memory databases.
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  late FakeTeamServer server;
+  late TestServer server;
   late Phone boss;
   late Phone staff;
   // 2026-11-03 07:00 in Addis Ababa.
   var now = DateTime.utc(2026, 11, 3, 4);
+  final phones = <Phone>[];
+
+  Future<Phone> phone() async {
+    final p = Phone(server, () => now);
+    phones.add(p);
+    await p.tasks.ensureLocalUser(zone);
+    return p;
+  }
 
   setUp(() async {
     now = DateTime.utc(2026, 11, 3, 4);
-    server = FakeTeamServer();
-    boss = Phone(server, 'dev-boss', () => now);
-    staff = Phone(server, 'dev-staff', () => now);
-    await boss.tasks.ensureLocalUser(zone);
-    await staff.tasks.ensureLocalUser(zone);
-    await boss.signIn(server, 'hana@example.com');
-    await staff.signIn(server, 'Bekele@example.com');
+    server = TestServer(() => now);
+    await server.start();
+    boss = await phone();
+    staff = await phone();
+    await boss.signIn('hana@example.com');
+    await staff.signIn('Bekele@example.com');
     await boss.team.createTeam('Bole branch', displayName: 'Hana');
-    await staff.team.joinTeam('abcd2345', displayName: 'Bekele');
+    final code = (await boss.teamRow()).inviteCode!;
+    await staff.team.joinTeam(code.toLowerCase(), displayName: 'Bekele');
     await boss.team.sync();
   });
 
   tearDown(() async {
-    await boss.db.close();
-    await staff.db.close();
+    for (final p in phones) {
+      await p.db.close();
+    }
+    phones.clear();
+    await server.stop();
   });
 
-  Future<String> assignReport({int? minute = 9 * 60}) async {
-    final members = await boss.team.watchMembers().first;
-    final bekele = members.firstWhere((m) => m.name == 'Bekele');
+  Future<String> memberId(Phone admin, String name) async =>
+      (await admin.team.watchMembers().first).firstWhere((m) => m.name == name).id;
+
+  Future<String> assignStock({int? minute = 9 * 60, List<String> steps = const []}) async {
     await boss.team.assign(
-      assigneeId: bekele.id,
+      assigneeIds: [await memberId(boss, 'Bekele')],
       title: 'Count the stock',
       notes: 'Shelves A–C',
       dueDate: LocalDate(2026, 11, 3),
       dueMinute: minute,
+      checklist: steps,
     );
-    return server.assignments.keys.last;
+    return (await boss.team.watchAssignments().first).single.id;
+  }
+
+  /// The member's task arrives and is marked done from the timeline.
+  Future<(String, Occurrence)> doneOnTimeline({List<String> steps = const []}) async {
+    final id = await assignStock(steps: steps);
+    await staff.team.sync();
+    final occ = await staff.occurrenceOf((await staff.liveTasks()).single.id);
+    await staff.tasks.setStatus(occ.id, OccurrenceStatus.done);
+    return (id, occ);
   }
 
   test('create and join: roles, roster and invite code', () async {
-    final bossTeam = await boss.team.watchTeam().first;
-    final staffTeam = await staff.team.watchTeam().first;
-    expect(bossTeam!.role, 'manager');
-    expect(bossTeam.inviteCode, 'ABCD2345');
-    expect(staffTeam!.role, 'member');
+    final bossTeam = await boss.teamRow();
+    final staffTeam = await staff.teamRow();
+    expect(bossTeam.role, 'owner');
+    expect(bossTeam.isAdmin, isTrue);
+    expect(bossTeam.inviteCode, hasLength(8));
+    expect(staffTeam.role, 'member');
     expect(staffTeam.inviteCode, isNull);
     final names = [for (final m in await boss.team.watchMembers().first) m.name];
-    expect(names, ['Hana', 'Bekele']); // manager first
+    expect(names, ['Hana', 'Bekele']); // owner first
   });
 
   test('a wrong invite code is refused', () async {
-    final other = Phone(server, 'dev-other', () => now);
-    await other.tasks.ensureLocalUser(zone);
-    await other.signIn(server, 'other@example.com');
-    await expectLater(other.team.joinTeam('NOPE', displayName: 'X'),
+    final other = await phone();
+    await other.signIn('other@example.com');
+    await expectLater(other.team.joinTeam('NOPE2345', displayName: 'X'),
         throwsA(isA<RelayException>().having((e) => e.isGone, 'isGone', true)));
     expect(await other.team.watchTeam().first, isNull);
-    await other.db.close();
   });
 
   test('an assignment arrives as a task with a reminder and a notification',
       () async {
-    await assignReport();
+    final id = await assignStock();
     await staff.team.sync();
 
-    final tasks = await staff.liveTasks();
-    expect(tasks, hasLength(1));
-    final task = tasks.single;
+    final task = (await staff.liveTasks()).single;
     expect(task.title, 'Count the stock');
-    expect(task.assignmentId, server.assignments.keys.single);
+    expect(task.assignmentId, id);
     expect(task.notes, contains('Shelves A–C'));
     expect(task.notes, contains('Assigned by Hana'));
     final occ = await staff.occurrenceOf(task.id);
@@ -392,7 +313,7 @@ void main() {
   });
 
   test('an assignment without a time becomes an all-day task', () async {
-    await assignReport(minute: null);
+    await assignStock(minute: null);
     await staff.team.sync();
     final task = (await staff.liveTasks()).single;
     expect(task.isAllDay, isTrue);
@@ -400,65 +321,185 @@ void main() {
     expect(staff.gateway.forOccurrence(occ.id), isEmpty);
   });
 
-  test('marking the task done reports to the manager', () async {
-    final id = await assignReport();
-    await staff.team.sync();
-    final task = (await staff.liveTasks()).single;
-    final occ = await staff.occurrenceOf(task.id);
+  test('done on the timeline asks for a report; the admin approves it',
+      () async {
+    final (id, occ) = await doneOnTimeline();
 
-    // Done from the timeline or the notification button, like any task.
-    await staff.tasks.setStatus(occ.id, OccurrenceStatus.done);
-    expect(server.assignments[id]!['status'], 'done');
-    expect((await staff.assignment(id)).pendingStatus, isNull);
+    // Nothing is sent yet: the task waits for its report.
+    var row = await staff.assignment(id);
+    expect(row.needsReport, isTrue);
+    expect(row.status, 'assigned');
+    final ask = staff.gateway.shown.last;
+    expect(ask.title, 'Write a short report to finish');
+    expect(ask.payload, 'assignment:$id');
+
+    await staff.team.submit(id, 'Counted 140 boxes');
+    row = await staff.assignment(id);
+    expect((row.status, row.report, row.needsReport, row.pendingStatus),
+        ('submitted', 'Counted 140 boxes', false, null));
+    expect((await staff.occurrenceOf(occ.taskId)).status, 'done');
 
     await boss.team.sync();
-    expect((await boss.assignment(id)).status, 'done');
-    final shown = boss.gateway.shown.single;
-    expect(shown.title, 'Bekele completed ✅');
-    expect(shown.body, 'Count the stock');
+    expect((await boss.assignment(id)).status, 'submitted');
+    final told = boss.gateway.shown.last;
+    expect(told.title, 'Bekele sent a report');
+    expect(told.body, 'Count the stock\n“Counted 140 boxes”');
+    expect(told.payload, 'assignment:$id');
 
-    // Undo on the phone reopens it for the manager too.
-    await staff.tasks.setStatus(occ.id, OccurrenceStatus.pending);
-    expect(server.assignments[id]!['status'], 'assigned');
+    await boss.team.review(id, approve: true, note: 'Thanks');
+    await staff.team.sync();
+    row = await staff.assignment(id);
+    expect((row.status, row.reviewNote, row.reviewerName), ('approved', 'Thanks', 'Hana'));
+    expect(row.approvedAt, isNotNull);
+    expect(staff.gateway.shown.last.title, 'Approved ✅');
+    expect((await staff.occurrenceOf(occ.taskId)).status, 'done');
   });
 
-  test('done while offline is queued and sent on the next sync', () async {
-    final id = await assignReport();
+  test('a report sent back reopens the task with the reason', () async {
+    final (id, occ) = await doneOnTimeline();
+    await staff.team.submit(id, 'Done');
+    await boss.team.sync();
+
+    await expectLater(boss.team.review(id, approve: false), throwsArgumentError);
+    await boss.team.review(id, approve: false, note: 'Shelf C is missing');
     await staff.team.sync();
-    final occ = await staff.occurrenceOf((await staff.liveTasks()).single.id);
+    final row = await staff.assignment(id);
+    expect((row.status, row.reviewNote, row.needsReport),
+        ('returned', 'Shelf C is missing', false));
+    expect((await staff.occurrenceOf(occ.taskId)).status, 'pending');
+    final told = staff.gateway.shown.last;
+    expect(told.title, 'Sent back by Hana');
+    expect(told.body, contains('Shelf C is missing'));
+
+    // Fixed and sent again.
+    await staff.team.submit(id, 'Shelf C counted too');
+    await boss.team.sync();
+    expect((await boss.assignment(id)).report, 'Shelf C counted too');
+  });
+
+  test('undo on the timeline: before the report, and after it', () async {
+    final (id, occ) = await doneOnTimeline();
+    await staff.tasks.setStatus(occ.id, OccurrenceStatus.pending);
+    expect((await staff.assignment(id)).needsReport, isFalse);
+
+    await staff.team.submit(id, 'Done');
+    // Taking it back while the admin has not looked yet.
+    await staff.tasks.setStatus(occ.id, OccurrenceStatus.pending);
+    expect((await staff.assignment(id)).status, 'in_progress');
+    await boss.team.sync();
+    expect((await boss.assignment(id)).status, 'in_progress');
+  });
+
+  test('a report written offline is queued and sent on the next sync', () async {
+    final (id, _) = await doneOnTimeline();
 
     server.online = false;
-    await staff.tasks.setStatus(occ.id, OccurrenceStatus.done);
+    await staff.team.submit(id, 'Counted');
     final queued = await staff.assignment(id);
-    expect(queued.status, 'done'); // shown as done at once
-    expect(queued.pendingStatus, 'done');
-    expect(server.assignments[id]!['status'], 'assigned');
+    expect(queued.status, 'submitted'); // shown at once
+    expect(queued.pendingStatus, 'submitted');
 
     server.online = true;
     await staff.team.sync();
-    expect(server.assignments[id]!['status'], 'done');
     expect((await staff.assignment(id)).pendingStatus, isNull);
+    await boss.team.sync();
+    expect((await boss.assignment(id)).status, 'submitted');
   });
 
-  test('declining with a note skips the task and tells the manager', () async {
-    final id = await assignReport();
+  test('checklist ticks work offline and start the task', () async {
+    final id = await assignStock(steps: ['Shelf A', 'Shelf B']);
+    await staff.team.sync();
+    final steps = (await staff.assignment(id)).checklistItems;
+    expect([for (final s in steps) s.text], ['Shelf A', 'Shelf B']);
+
+    server.online = false;
+    await staff.team.tick(id, steps.first.id, true);
+    var row = await staff.assignment(id);
+    expect(row.checklistItems.first.done, isTrue);
+    expect(row.status, 'in_progress');
+    expect(row.pendingTicks, isNotNull);
+
+    server.online = true;
+    await staff.team.sync();
+    row = await staff.assignment(id);
+    expect(row.pendingTicks, isNull);
+    expect([for (final s in row.checklistItems) s.done], [true, false]);
+    await boss.team.sync();
+    final seen = await boss.assignment(id);
+    expect(seen.status, 'in_progress');
+    expect([for (final s in seen.checklistItems) s.done], [true, false]);
+  });
+
+  test('proof photos reach the admin', () async {
+    final id = await assignStock();
+    await staff.team.sync();
+    await staff.team.addPhoto(id, png, mimeType: 'image/png');
+    expect((await staff.assignment(id)).photoRefs, hasLength(1));
+
+    await boss.team.sync();
+    final photos = (await boss.assignment(id)).photoRefs;
+    expect(photos.single.type, 'image/png');
+    expect(await boss.team.photo(id, photos.single.id), png);
+
+    await staff.team.deletePhoto(id, photos.single.id);
+    expect((await staff.assignment(id)).photoRefs, isEmpty);
+  });
+
+  test('one task for several people: each gets their own copy', () async {
+    final sara = await phone();
+    await sara.signIn('sara@example.com');
+    await sara.team.joinTeam((await boss.teamRow()).inviteCode!, displayName: 'Sara');
+    await boss.team.sync();
+
+    await boss.team.assign(
+      assigneeIds: [await memberId(boss, 'Bekele'), await memberId(boss, 'Sara')],
+      title: 'Decorate the hall',
+      dueDate: LocalDate(2026, 11, 4),
+    );
+    expect(await boss.team.watchAssignments().first, hasLength(2));
+    await staff.team.sync();
+    await sara.team.sync();
+    expect((await staff.liveTasks()).single.title, 'Decorate the hall');
+    expect((await sara.liveTasks()).single.title, 'Decorate the hall');
+    expect(await staff.team.watchAssignments().first, hasLength(1));
+  });
+
+  test("an admin's edit moves the member's task", () async {
+    final id = await assignStock();
+    await staff.team.sync();
+    final org = (await boss.teamRow()).id;
+    await boss.api('PATCH', 'v1/orgs/$org/assignments/$id',
+        body: {'title': 'Count the stock again', 'dueMinute': 14 * 60});
+
+    await staff.team.sync();
+    final task = (await staff.liveTasks()).single;
+    expect(task.title, 'Count the stock again');
+    expect(task.startMinute, 14 * 60);
+  });
+
+  test('declining with a note skips the task and tells the admin', () async {
+    final id = await assignStock();
     await staff.team.sync();
     final task = (await staff.liveTasks()).single;
 
-    await staff.team.respond(id, AssignmentStatus.declined, note: 'Out sick');
+    await staff.team.decline(id, note: 'Out sick');
     expect((await staff.occurrenceOf(task.id)).status, 'skipped');
-    expect(server.assignments[id]!['note'], 'Out sick');
 
     await boss.team.sync();
-    final shown = boss.gateway.shown.single;
+    expect((await boss.assignment(id)).note, 'Out sick');
+    final shown = boss.gateway.shown.last;
     expect(shown.title, 'Bekele declined');
     expect(shown.body, contains('Out sick'));
+
+    await boss.team.setAdminStatus(id, AssignmentStatus.assigned); // reopen
+    await staff.team.sync();
+    expect((await staff.occurrenceOf(task.id)).status, 'pending');
   });
 
   test('a cancelled assignment removes the task from the member', () async {
-    final id = await assignReport();
+    final id = await assignStock();
     await staff.team.sync();
-    await boss.team.setManagerStatus(id, AssignmentStatus.cancelled);
+    await boss.team.setAdminStatus(id, AssignmentStatus.cancelled);
 
     await staff.team.sync();
     expect(await staff.liveTasks(), isEmpty);
@@ -466,12 +507,24 @@ void main() {
     expect(staff.gateway.shown.last.title, 'Task cancelled');
   });
 
-  test('a removed member keeps their tasks but leaves the team', () async {
-    await assignReport();
+  test('a change the server refuses is replaced by its state', () async {
+    final (id, _) = await doneOnTimeline();
+    server.online = false;
+    await staff.team.submit(id, 'Done');
+    server.online = true;
+    // Meanwhile the admin calls the task off.
+    await boss.team.setAdminStatus(id, AssignmentStatus.cancelled);
+
     await staff.team.sync();
-    final bekele = (await boss.team.watchMembers().first)
-        .firstWhere((m) => m.name == 'Bekele');
-    await boss.team.removeMember(bekele.id);
+    final row = await staff.assignment(id);
+    expect((row.status, row.pendingStatus), ('cancelled', null));
+    expect(await staff.liveTasks(), isEmpty);
+  });
+
+  test('a removed member keeps their tasks but leaves the team', () async {
+    await assignStock();
+    await staff.team.sync();
+    await boss.team.removeMember(await memberId(boss, 'Bekele'));
 
     await staff.team.sync();
     expect(await staff.team.watchTeam().first, isNull);
@@ -481,7 +534,28 @@ void main() {
     expect(tasks.single.assignmentId, isNull);
   });
 
-  test('the manager deleting the team clears both phones', () async {
+  test('a member made admin sees the whole team; demoted, only their own',
+      () async {
+    final sara = await phone();
+    await sara.signIn('sara@example.com');
+    await sara.team.joinTeam((await boss.teamRow()).inviteCode!, displayName: 'Sara');
+    await boss.team.sync();
+    await assignStock(); // for Bekele
+    final org = (await boss.teamRow()).id;
+    final saraId = await memberId(boss, 'Sara');
+
+    await boss.api('PATCH', 'v1/orgs/$org/members/$saraId', body: {'role': 'admin'});
+    await sara.team.sync();
+    expect((await sara.teamRow()).isAdmin, isTrue);
+    expect(await sara.team.watchAssignments().first, hasLength(1));
+
+    await boss.api('PATCH', 'v1/orgs/$org/members/$saraId', body: {'role': 'member'});
+    await sara.team.sync();
+    expect((await sara.teamRow()).role, 'member');
+    expect(await sara.team.watchAssignments().first, isEmpty);
+  });
+
+  test('the owner deleting the team clears both phones', () async {
     await boss.team.leave();
     expect(await boss.team.watchTeam().first, isNull);
     await staff.team.sync();
@@ -492,64 +566,63 @@ void main() {
 
   test('without an account, sync does nothing and teams need sign-in',
       () async {
-    final other = Phone(server, 'dev-new', () => now);
-    await other.tasks.ensureLocalUser(zone);
+    final other = await phone();
     expect(await other.team.account(), isNull);
     await other.team.sync(); // no error, no calls that need an account
     await expectLater(other.team.joinTeam('ABCD2345', displayName: 'X'),
         throwsA(isA<RelayException>().having((e) => e.needsLogin, 'needsLogin', true)));
-    await other.db.close();
   });
 
   test('a wrong code does not sign in', () async {
-    final other = Phone(server, 'dev-new', () => now);
-    await other.tasks.ensureLocalUser(zone);
+    final other = await phone();
     await other.team.requestCode('x@example.com');
-    await expectLater(other.team.verifyCode('x@example.com', '000000'),
+    final wrong = server.mail.codeFor('x@example.com') == '000000' ? '111111' : '000000';
+    await expectLater(other.team.verifyCode('x@example.com', wrong),
         throwsA(isA<RelayException>().having((e) => e.code, 'code', 'wrong_code')));
     expect(await other.team.account(), isNull);
-    await other.db.close();
   });
 
   test('signing in on a new phone restores the team and open tasks', () async {
-    await assignReport();
+    await assignStock();
     await staff.team.sync();
 
-    final newPhone = Phone(server, 'dev-staff-2', () => now);
-    await newPhone.tasks.ensureLocalUser(zone);
-    await newPhone.signIn(server, 'bekele@example.com');
+    final newPhone = await phone();
+    await newPhone.signIn('bekele@example.com');
 
-    final team = await newPhone.team.watchTeam().first;
-    expect(team!.name, 'Bole branch');
+    final team = await newPhone.teamRow();
+    expect(team.name, 'Bole branch');
     expect(team.role, 'member');
     expect((await newPhone.liveTasks()).single.title, 'Count the stock');
     expect(newPhone.gateway.shown, isEmpty); // a restore is quiet
     expect((await newPhone.team.account())!.email, 'bekele@example.com');
-    await newPhone.db.close();
   });
 
   test('sign out then back in relinks tasks instead of duplicating them',
       () async {
-    final id = await assignReport();
+    final id = await assignStock();
     await staff.team.sync();
     await staff.team.signOut();
     expect(await staff.team.account(), isNull);
     expect(await staff.team.watchTeam().first, isNull);
     expect(await staff.liveTasks(), hasLength(1)); // tasks stay
 
-    await staff.signIn(server, 'bekele@example.com');
+    await staff.signIn('bekele@example.com');
     final tasks = await staff.liveTasks();
     expect(tasks, hasLength(1));
     expect(tasks.single.assignmentId, id);
 
-    // And completing it still reaches the manager.
+    // And finishing it still reaches the admin.
     final occ = await staff.occurrenceOf(tasks.single.id);
     await staff.tasks.setStatus(occ.id, OccurrenceStatus.done);
-    expect(server.assignments[id]!['status'], 'done');
+    await staff.team.submit(id, 'Done');
+    await boss.team.sync();
+    expect((await boss.assignment(id)).status, 'submitted');
   });
 
   test('signed out elsewhere: the next sync forgets the account', () async {
-    server.signedIn.remove('dev-staff');
+    final other = await phone();
+    await other.signIn('bekele@example.com');
+    await other.team.deleteAccount();
     await staff.team.sync();
     expect(await staff.team.account(), isNull);
     expect(await staff.team.watchTeam().first, isNull);
@@ -561,7 +634,7 @@ void main() {
         {'Hana': 'hana@example.com', 'Bekele': 'bekele@example.com'});
   });
 
-  test('deleting the manager account closes the team', () async {
+  test('deleting the owner account closes the team', () async {
     await boss.team.deleteAccount();
     expect(await boss.team.account(), isNull);
     expect(await boss.team.watchTeam().first, isNull);
@@ -569,10 +642,11 @@ void main() {
 
   // ------------------------------------------------------------------ stats
 
-  test('performance: done, on time, overdue and upcoming per person', () async {
+  test('performance: approved, on time, in review, overdue and upcoming',
+      () async {
     final location = tz.getLocation(zone);
     AssignmentRow row(String id, String date, String status,
-            {int? minute, DateTime? completedAt, String who = 'm1'}) =>
+            {int? minute, DateTime? handedIn, String who = 'm1'}) =>
         AssignmentRow(
           id: id,
           teamId: 't',
@@ -585,37 +659,54 @@ void main() {
           durationMin: 30,
           priority: 'normal',
           status: status,
-          completedAt: completedAt,
+          completedAt: handedIn,
           updatedAt: DateTime.utc(2026, 11, 1),
+          checklist: '[]',
+          photos: '[]',
+          needsReport: false,
         );
     final members = [
-      const TeamMemberRow(id: 'm1', teamId: 't', name: 'Bekele', role: 'member', telegramLinked: false),
-      const TeamMemberRow(id: 'm2', teamId: 't', name: 'Sara', role: 'member', telegramLinked: false),
+      const TeamMemberRow(
+          id: 'm1', teamId: 't', name: 'Bekele', role: 'member', telegramLinked: false, pending: false),
+      const TeamMemberRow(
+          id: 'm2', teamId: 't', name: 'Sara', role: 'member', telegramLinked: false, pending: false),
     ];
     // Now: 2026-11-10 12:00 in Addis Ababa (09:00 UTC).
     final now = tz.TZDateTime(location, 2026, 11, 10, 12);
     final rows = [
-      // Due 9:00–9:30 on Nov 8, done at 09:10 local: on time.
-      row('a', '2026-11-08', 'done', minute: 9 * 60, completedAt: DateTime.utc(2026, 11, 8, 6, 10)),
-      // All day Nov 9, done the next morning: late.
-      row('b', '2026-11-09', 'done', completedAt: DateTime.utc(2026, 11, 10, 5)),
+      // Due 9:00–9:30 on Nov 8, handed in at 09:10 local: on time.
+      row('a', '2026-11-08', 'approved', minute: 9 * 60, handedIn: DateTime.utc(2026, 11, 8, 6, 10)),
+      // All day Nov 9, handed in the next morning: late.
+      row('b', '2026-11-09', 'approved', handedIn: DateTime.utc(2026, 11, 10, 5)),
       row('c', '2026-11-09', 'assigned'), // overdue
       row('d', '2026-11-12', 'assigned'), // upcoming
       row('e', '2026-11-09', 'cancelled'), // ignored
-      row('f', '2026-10-01', 'done', completedAt: DateTime.utc(2026, 10, 1)), // outside 7 days
+      row('f', '2026-10-01', 'approved', handedIn: DateTime.utc(2026, 10, 1)), // outside 7 days
+      row('h', '2026-11-09', 'submitted', handedIn: DateTime.utc(2026, 11, 9, 8)), // in review
+      row('i', '2026-11-08', 'returned'), // overdue again
       row('g', '2026-11-09', 'declined', who: 'm2'),
     ];
     final week = computeTeamStats(rows, members, period: StatsPeriod.week, now: now);
     final bekele = week.first;
     expect(bekele.name, 'Bekele');
-    expect((bekele.total, bekele.done, bekele.onTime, bekele.overdue, bekele.upcoming),
-        (4, 2, 1, 1, 1));
-    expect(bekele.completionRate, closeTo(2 / 3, 1e-9));
+    expect(
+        (bekele.total, bekele.done, bekele.onTime, bekele.inReview, bekele.overdue,
+            bekele.upcoming),
+        (6, 2, 1, 1, 2, 1));
+    expect(bekele.completionRate, closeTo(2 / 4, 1e-9));
     expect(bekele.onTimeRate, 0.5);
     final sara = week.last;
     expect((sara.declined, sara.done, sara.onTimeRate), (1, 0, null));
 
     final year = computeTeamStats(rows, members, period: StatsPeriod.year, now: now);
     expect(year.first.done, 3);
+  });
+
+  test('the API paths the app uses exist on the server', () async {
+    // A guard against the app and server drifting apart again.
+    final org = (await boss.teamRow()).id;
+    final r = await boss.api('GET', 'v1/orgs/$org');
+    expect((r['org'] as Map)['id'], org);
+    expect(jsonEncode(await boss.api('GET', 'v1/me')), contains('"orgs"'));
   });
 }

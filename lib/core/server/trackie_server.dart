@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../database/app_database.dart';
 
@@ -64,21 +65,64 @@ class ServerHttp {
     Map<String, Object?>? body,
     Map<String, String>? query,
   }) async {
+    final bytes = await _send(method, path,
+        device: device,
+        query: query,
+        contentType: ContentType.json,
+        body: body == null ? null : utf8.encode(jsonEncode(body)));
+    if (bytes.isEmpty) return const {};
+    try {
+      return (jsonDecode(utf8.decode(bytes)) as Map).cast<String, Object?>();
+    } on FormatException catch (e) {
+      throw RelayException('$e');
+    }
+  }
+
+  /// Sends raw bytes (an image) and returns the JSON answer.
+  Future<Map<String, Object?>> upload(String path, List<int> body,
+      {required RelayDevice device, required ContentType contentType}) async {
+    final bytes = await _send('POST', path,
+        device: device, contentType: contentType, body: body);
+    return bytes.isEmpty
+        ? const {}
+        : (jsonDecode(utf8.decode(bytes)) as Map).cast<String, Object?>();
+  }
+
+  /// Fetches raw bytes (an image).
+  Future<Uint8List> download(String path, {required RelayDevice device}) =>
+      _send('GET', path, device: device);
+
+  Future<Uint8List> _send(
+    String method,
+    String path, {
+    RelayDevice? device,
+    Map<String, String>? query,
+    ContentType? contentType,
+    List<int>? body,
+  }) async {
     try {
       var uri = _base.resolve(path);
       if (query != null) uri = uri.replace(queryParameters: query);
       final request =
           await _client.openUrl(method, uri).timeout(const Duration(seconds: 20));
-      request.headers.contentType = ContentType.json;
+      if (contentType != null) request.headers.contentType = contentType;
       if (device != null) {
         request.headers.set(HttpHeaders.authorizationHeader,
             'Bearer ${device.id}.${device.secret}');
       }
-      if (body != null) request.write(jsonEncode(body));
-      final response =
-          await request.close().timeout(const Duration(seconds: 20));
-      final text = await response.transform(utf8.decoder).join();
+      if (body != null) {
+        request.contentLength = body.length;
+        request.add(body);
+      }
+      // Photos can take a while on a slow connection.
+      final response = await request
+          .close()
+          .timeout(Duration(seconds: (body?.length ?? 0) > 100000 ? 90 : 20));
+      final builder = BytesBuilder(copy: false);
+      await response.forEach(builder.add);
+      final bytes = builder.takeBytes();
       if (response.statusCode >= 300) {
+        final text = utf8.decode(bytes, allowMalformed: true);
         String? code;
         try {
           code = (jsonDecode(text) as Map)['code'] as String?;
@@ -86,8 +130,7 @@ class ServerHttp {
         throw RelayException('HTTP ${response.statusCode}: $text',
             status: response.statusCode, code: code);
       }
-      if (text.isEmpty) return const {};
-      return (jsonDecode(text) as Map).cast<String, Object?>();
+      return bytes;
     } on RelayException {
       rethrow;
     } on Exception catch (e) {

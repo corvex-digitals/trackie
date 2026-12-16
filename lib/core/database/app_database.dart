@@ -38,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -65,6 +65,37 @@ class AppDatabase extends _$AppDatabase {
             // v4: team members' emails (v3 databases have the table without
             // it; older ones just created it with the column).
             await m.addColumn(teamMembers, teamMembers.email);
+          }
+          if (from >= 3 && from < 5) {
+            // v5: Trackie Pro review flow. Databases older than v3 created
+            // these tables above with every column already.
+            await m.addColumn(teamMembers, teamMembers.department);
+            await m.addColumn(teamMembers, teamMembers.pending);
+            await m.addColumn(assignments, assignments.report);
+            await m.addColumn(assignments, assignments.reviewNote);
+            await m.addColumn(assignments, assignments.reviewerName);
+            await m.addColumn(assignments, assignments.approvedAt);
+            await m.addColumn(assignments, assignments.checklist);
+            await m.addColumn(assignments, assignments.photos);
+            await m.addColumn(assignments, assignments.needsReport);
+            await m.addColumn(assignments, assignments.pendingTicks);
+            // The server turned teams into organizations: managers became
+            // owners and finished tasks approved ones. Fetch everything
+            // again so the new fields arrive.
+            await customStatement(
+                "UPDATE teams SET role = 'owner' WHERE role = 'manager'");
+            await customStatement('UPDATE teams SET last_seq = 0');
+            // A "done" still waiting to be sent now needs a report first.
+            await customStatement(
+                "UPDATE assignments SET status = 'assigned', needs_report = 1, "
+                "pending_status = NULL, pending_note = NULL "
+                "WHERE pending_status = 'done'");
+            await customStatement(
+                "UPDATE assignments SET status = 'approved' WHERE status = 'done'");
+            await customStatement(
+                "UPDATE assignments SET pending_status = NULL, pending_note = NULL "
+                "WHERE pending_status IS NOT NULL AND pending_status NOT IN "
+                "('assigned', 'declined')");
           }
         },
         beforeOpen: (details) async {

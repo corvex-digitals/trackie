@@ -554,10 +554,10 @@
   "tabTeam": "Team",
   "teamTitle": "Team",
   "teamBody": "Assign tasks to staff and see when they finish",
-  "teamExplain": "A manager assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they mark one done, the manager is told.",
+  "teamExplain": "An admin assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they finish, they send a short report and an admin approves it.",
   "teamUnavailable": "Team mode needs a Trackie server, and this build has none configured. See server/caregiver_relay/README.md.",
   "teamCreate": "Create a team",
-  "teamCreateBody": "You'll be the manager and invite staff with a code.",
+  "teamCreateBody": "You'll be the owner and invite staff with a code.",
   "teamJoin": "Join a team",
   "teamJoinBody": "Enter the invite code from your manager.",
   "teamName": "Team name",
@@ -708,7 +708,7 @@
     }
   },
   "teamDeleteAccount": "Delete account",
-  "teamDeleteAccountConfirm": "Delete the account {email}? You leave your team, teams you manage are closed for everyone, and your record is erased. This cannot be undone.",
+  "teamDeleteAccountConfirm": "Delete the account {email}? You leave your team, teams you own are closed for everyone, and your record is erased. This cannot be undone.",
   "@teamDeleteAccountConfirm": {
     "placeholders": {
       "email": {
@@ -731,5 +731,71 @@
   "privacyPolicy": "Privacy policy",
   "privacyPolicyBody": "What leaves your phone, and how to delete it",
   "teamPrivacyNotice": "Your email, team name and assigned tasks are stored on the Trackie server, and your manager can see your task record.",
-  "caregiverPrivacyNotice": "Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram."
+  "caregiverPrivacyNotice": "Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram.",
+  "teamStatusInProgress": "Working on it",
+  "teamStatusSubmitted": "Waiting for approval",
+  "teamStatusApproved": "Approved",
+  "teamStatusReturned": "Sent back",
+  "teamNeedsReport": "Report needed",
+  "teamSubmit": "Send report",
+  "teamReport": "Report",
+  "teamReportHint": "What did you do? Anything to flag?",
+  "teamApprove": "Approve",
+  "teamApproveHint": "Comment (optional)",
+  "teamSendBack": "Send back",
+  "teamSendBackHint": "What needs fixing?",
+  "teamToReview": "To review",
+  "teamWithdraw": "Take back",
+  "teamUndoDecline": "Accept after all",
+  "teamChecklist": "Checklist",
+  "teamChecklistHint": "Steps, one per line (optional)",
+  "teamPhotos": "Photos",
+  "teamAddPhoto": "Add photo",
+  "teamCamera": "Camera",
+  "teamGallery": "Gallery",
+  "teamPhotoFailed": "Couldn't upload the photo. Check your connection and try again.",
+  "teamPhotoNeedsServer": "Photos need a connection to the server.",
+  "teamRoleOwner": "Owner",
+  "teamRoleAdmin": "Admin",
+  "teamInvited": "Invited",
+  "teamStatInReview": "In review",
+  "teamConsole": "Web console",
+  "teamConsoleBody": "Add people by email, set roles and departments, plan work in the task pool and see the audit log.",
+  "teamChecklistProgress": "{done}/{total} steps",
+  "@teamChecklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamReturnedBy": "Sent back by {name}",
+  "@teamReturnedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamApprovedBy": "Approved by {name}",
+  "@teamApprovedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamSentMany": "Sent to {count} people",
+  "@teamSentMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamNotAllowed": "You can't do that in this team.",
+  "teamChanged": "This task changed meanwhile. Pull down to refresh."
 }

@@ -152,6 +152,8 @@ class _StatsCard extends StatelessWidget {
                       color: scheme.error),
                 if (s.declined > 0)
                   _Stat(label: l.teamStatDeclined, value: '${s.declined}'),
+                if (s.inReview > 0)
+                  _Stat(label: l.teamStatInReview, value: '${s.inReview}'),
                 if (s.upcoming > 0)
                   _Stat(label: l.teamStatUpcoming, value: '${s.upcoming}'),
               ]),

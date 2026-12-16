@@ -10,8 +10,10 @@ import '../../../core/utils/date_display.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../tasks/domain/task_draft.dart' show Priority;
+import 'team_ui.dart';
 
-/// Manager: give a team member a task.
+/// Admin: give one or more people a task. Each gets their own copy, with
+/// its own checklist ticks, report and approval.
 class AssignTaskSheet extends ConsumerStatefulWidget {
   const AssignTaskSheet({super.key, this.assigneeId});
 
@@ -33,7 +35,8 @@ class AssignTaskSheet extends ConsumerStatefulWidget {
 class _AssignTaskSheetState extends ConsumerState<AssignTaskSheet> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
-  late String? _assigneeId = widget.assigneeId;
+  final _steps = TextEditingController();
+  late final Set<String> _assigneeIds = {?widget.assigneeId};
   late LocalDate _date =
       LocalDate.fromDateTime(tz.TZDateTime.now(ref.read(locationProvider)));
   int? _minute;
@@ -44,10 +47,11 @@ class _AssignTaskSheetState extends ConsumerState<AssignTaskSheet> {
   void dispose() {
     _title.dispose();
     _notes.dispose();
+    _steps.dispose();
     super.dispose();
   }
 
-  bool get _valid => _title.text.trim().isNotEmpty && _assigneeId != null;
+  bool get _valid => _title.text.trim().isNotEmpty && _assigneeIds.isNotEmpty;
 
   Future<void> _send(String assigneeName) async {
     final l = AppLocalizations.of(context);
@@ -55,17 +59,21 @@ class _AssignTaskSheetState extends ConsumerState<AssignTaskSheet> {
     setState(() => _sending = true);
     try {
       await ref.read(teamServiceProvider).assign(
-            assigneeId: _assigneeId!,
+            assigneeIds: _assigneeIds.toList(),
             title: _title.text,
             notes: _notes.text.trim().isEmpty ? null : _notes.text,
             dueDate: _date,
             dueMinute: _minute,
             priority: _priority,
+            checklist: _steps.text.split('\n'),
           );
       if (mounted) Navigator.pop(context);
-      messenger.showSnackBar(SnackBar(content: Text(l.teamSent(assigneeName))));
-    } on RelayException {
-      messenger.showSnackBar(SnackBar(content: Text(l.teamOffline)));
+      messenger.showSnackBar(SnackBar(
+          content: Text(_assigneeIds.length == 1
+              ? l.teamSent(assigneeName)
+              : l.teamSentMany(_assigneeIds.length))));
+    } on RelayException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(teamErrorText(l, e))));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l.teamOffline)));
     } finally {
@@ -80,7 +88,8 @@ class _AssignTaskSheetState extends ConsumerState<AssignTaskSheet> {
     final ethiopian =
         ref.watch(userProvider).value?.calendarType == 'ethiopian';
     final members = ref.watch(teamMembersProvider).value ?? const [];
-    final selected = members.where((m) => m.id == _assigneeId).firstOrNull;
+    final selected =
+        members.where((m) => _assigneeIds.contains(m.id)).firstOrNull;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -109,9 +118,12 @@ class _AssignTaskSheetState extends ConsumerState<AssignTaskSheet> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final m in members)
                   ChoicePill(
-                    label: m.name,
-                    selected: m.id == _assigneeId,
-                    onTap: () => setState(() => _assigneeId = m.id),
+                    key: Key('assign-to-${m.id}'),
+                    label: m.pending ? '${m.name} · ${l.teamInvited}' : m.name,
+                    selected: _assigneeIds.contains(m.id),
+                    onTap: () => setState(() => _assigneeIds.contains(m.id)
+                        ? _assigneeIds.remove(m.id)
+                        : _assigneeIds.add(m.id)),
                   ),
               ]),
               const SizedBox(height: 16),
@@ -177,6 +189,19 @@ class _AssignTaskSheetState extends ConsumerState<AssignTaskSheet> {
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(labelText: l.fieldNotes),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                key: const Key('assign-steps'),
+                controller: _steps,
+                minLines: 2,
+                maxLines: 8,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: l.teamChecklist,
+                  hintText: l.teamChecklistHint,
+                  alignLabelWithHint: true,
+                ),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(

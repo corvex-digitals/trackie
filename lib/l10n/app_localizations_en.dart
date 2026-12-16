@@ -938,7 +938,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamExplain =>
-      'A manager assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they mark one done, the manager is told.';
+      'An admin assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they finish, they send a short report and an admin approves it.';
 
   @override
   String get teamUnavailable =>
@@ -949,7 +949,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamCreateBody =>
-      'You\'ll be the manager and invite staff with a code.';
+      'You\'ll be the owner and invite staff with a code.';
 
   @override
   String get teamJoin => 'Join a team';
@@ -1183,7 +1183,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String teamDeleteAccountConfirm(String email) {
-    return 'Delete the account $email? You leave your team, teams you manage are closed for everyone, and your record is erased. This cannot be undone.';
+    return 'Delete the account $email? You leave your team, teams you own are closed for everyone, and your record is erased. This cannot be undone.';
   }
 
   @override
@@ -1236,4 +1236,120 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get caregiverPrivacyNotice =>
       'Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram.';
+
+  @override
+  String get teamStatusInProgress => 'Working on it';
+
+  @override
+  String get teamStatusSubmitted => 'Waiting for approval';
+
+  @override
+  String get teamStatusApproved => 'Approved';
+
+  @override
+  String get teamStatusReturned => 'Sent back';
+
+  @override
+  String get teamNeedsReport => 'Report needed';
+
+  @override
+  String get teamSubmit => 'Send report';
+
+  @override
+  String get teamReport => 'Report';
+
+  @override
+  String get teamReportHint => 'What did you do? Anything to flag?';
+
+  @override
+  String get teamApprove => 'Approve';
+
+  @override
+  String get teamApproveHint => 'Comment (optional)';
+
+  @override
+  String get teamSendBack => 'Send back';
+
+  @override
+  String get teamSendBackHint => 'What needs fixing?';
+
+  @override
+  String get teamToReview => 'To review';
+
+  @override
+  String get teamWithdraw => 'Take back';
+
+  @override
+  String get teamUndoDecline => 'Accept after all';
+
+  @override
+  String get teamChecklist => 'Checklist';
+
+  @override
+  String get teamChecklistHint => 'Steps, one per line (optional)';
+
+  @override
+  String get teamPhotos => 'Photos';
+
+  @override
+  String get teamAddPhoto => 'Add photo';
+
+  @override
+  String get teamCamera => 'Camera';
+
+  @override
+  String get teamGallery => 'Gallery';
+
+  @override
+  String get teamPhotoFailed =>
+      'Couldn\'t upload the photo. Check your connection and try again.';
+
+  @override
+  String get teamPhotoNeedsServer => 'Photos need a connection to the server.';
+
+  @override
+  String get teamRoleOwner => 'Owner';
+
+  @override
+  String get teamRoleAdmin => 'Admin';
+
+  @override
+  String get teamInvited => 'Invited';
+
+  @override
+  String get teamStatInReview => 'In review';
+
+  @override
+  String get teamConsole => 'Web console';
+
+  @override
+  String get teamConsoleBody =>
+      'Add people by email, set roles and departments, plan work in the task pool and see the audit log.';
+
+  @override
+  String teamChecklistProgress(int done, int total) {
+    return '$done/$total steps';
+  }
+
+  @override
+  String teamReturnedBy(String name) {
+    return 'Sent back by $name';
+  }
+
+  @override
+  String teamApprovedBy(String name) {
+    return 'Approved by $name';
+  }
+
+  @override
+  String teamSentMany(int count) {
+    return 'Sent to $count people';
+  }
+
+  @override
+  String get teamNotAllowed => 'You can\'t do that in this team.';
+
+  @override
+  String get teamChanged =>
+      'This task changed meanwhile. Pull down to refresh.';
 }

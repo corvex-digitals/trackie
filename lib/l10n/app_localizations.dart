@@ -1721,7 +1721,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamExplain.
   ///
   /// In en, this message translates to:
-  /// **'A manager assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they mark one done, the manager is told.'**
+  /// **'An admin assigns tasks. Each person gets them on their phone as normal Trackie tasks, with reminders. When they finish, they send a short report and an admin approves it.'**
   String get teamExplain;
 
   /// No description provided for @teamUnavailable.
@@ -1739,7 +1739,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamCreateBody.
   ///
   /// In en, this message translates to:
-  /// **'You\'ll be the manager and invite staff with a code.'**
+  /// **'You\'ll be the owner and invite staff with a code.'**
   String get teamCreateBody;
 
   /// No description provided for @teamJoin.
@@ -2147,7 +2147,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamDeleteAccountConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete the account {email}? You leave your team, teams you manage are closed for everyone, and your record is erased. This cannot be undone.'**
+  /// **'Delete the account {email}? You leave your team, teams you own are closed for everyone, and your record is erased. This cannot be undone.'**
   String teamDeleteAccountConfirm(String email);
 
   /// No description provided for @teamPerformance.
@@ -2245,6 +2245,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Caregiver names, and the task title and time of a missed task, go through the Trackie server and Telegram.'**
   String get caregiverPrivacyNotice;
+
+  /// No description provided for @teamStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on it'**
+  String get teamStatusInProgress;
+
+  /// No description provided for @teamStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get teamStatusSubmitted;
+
+  /// No description provided for @teamStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get teamStatusApproved;
+
+  /// No description provided for @teamStatusReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back'**
+  String get teamStatusReturned;
+
+  /// No description provided for @teamNeedsReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report needed'**
+  String get teamNeedsReport;
+
+  /// No description provided for @teamSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get teamSubmit;
+
+  /// No description provided for @teamReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get teamReport;
+
+  /// No description provided for @teamReportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you do? Anything to flag?'**
+  String get teamReportHint;
+
+  /// No description provided for @teamApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get teamApprove;
+
+  /// No description provided for @teamApproveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment (optional)'**
+  String get teamApproveHint;
+
+  /// No description provided for @teamSendBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back'**
+  String get teamSendBack;
+
+  /// No description provided for @teamSendBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs fixing?'**
+  String get teamSendBackHint;
+
+  /// No description provided for @teamToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get teamToReview;
+
+  /// No description provided for @teamWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get teamWithdraw;
+
+  /// No description provided for @teamUndoDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept after all'**
+  String get teamUndoDecline;
+
+  /// No description provided for @teamChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get teamChecklist;
+
+  /// No description provided for @teamChecklistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps, one per line (optional)'**
+  String get teamChecklistHint;
+
+  /// No description provided for @teamPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get teamPhotos;
+
+  /// No description provided for @teamAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get teamAddPhoto;
+
+  /// No description provided for @teamCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get teamCamera;
+
+  /// No description provided for @teamGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get teamGallery;
+
+  /// No description provided for @teamPhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t upload the photo. Check your connection and try again.'**
+  String get teamPhotoFailed;
+
+  /// No description provided for @teamPhotoNeedsServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos need a connection to the server.'**
+  String get teamPhotoNeedsServer;
+
+  /// No description provided for @teamRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get teamRoleOwner;
+
+  /// No description provided for @teamRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get teamRoleAdmin;
+
+  /// No description provided for @teamInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get teamInvited;
+
+  /// No description provided for @teamStatInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get teamStatInReview;
+
+  /// No description provided for @teamConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Web console'**
+  String get teamConsole;
+
+  /// No description provided for @teamConsoleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people by email, set roles and departments, plan work in the task pool and see the audit log.'**
+  String get teamConsoleBody;
+
+  /// No description provided for @teamChecklistProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total} steps'**
+  String teamChecklistProgress(int done, int total);
+
+  /// No description provided for @teamReturnedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back by {name}'**
+  String teamReturnedBy(String name);
+
+  /// No description provided for @teamApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by {name}'**
+  String teamApprovedBy(String name);
+
+  /// No description provided for @teamSentMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {count} people'**
+  String teamSentMany(int count);
+
+  /// No description provided for @teamNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t do that in this team.'**
+  String get teamNotAllowed;
+
+  /// No description provided for @teamChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This task changed meanwhile. Pull down to refresh.'**
+  String get teamChanged;
 }
 
 class _AppLocalizationsDelegate

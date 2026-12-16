@@ -16,10 +16,12 @@ import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/team_service.dart';
 import 'assign_task_sheet.dart';
+import 'assignment_sheet.dart';
 import 'team_performance.dart';
 import 'team_sign_in.dart';
+import 'team_ui.dart';
 
-/// Team mode: set up (create or join), then the manager's board or the
+/// Team mode: set up (create or join), then the admins' board or the
 /// member's own list. Used as a tab once in a team, and from Settings.
 class TeamScreen extends ConsumerStatefulWidget {
   const TeamScreen({super.key});
@@ -69,21 +71,10 @@ class _TeamScreenState extends ConsumerState<TeamScreen>
   }
 
   /// Runs a server action with a spinner and a friendly error.
-  Future<T?> _run<T>(Future<T> Function() action) async {
-    final l = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+  Future<T?> _run<T>(Future<T> Function() action, {bool joining = false}) async {
     setState(() => _busy = true);
     try {
-      return await action();
-    } on RelayException catch (e) {
-      messenger.showSnackBar(SnackBar(
-          content: Text(e.status == 404 || e.status == 429
-              ? l.teamBadCode
-              : l.teamOffline)));
-      return null;
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l.teamOffline)));
-      return null;
+      return await runTeamAction(context, action, joining: joining);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,14 +98,15 @@ class _TeamScreenState extends ConsumerState<TeamScreen>
         busy: _busy,
         onCreate: (name, you) =>
             _run(() => service.createTeam(name, displayName: you)),
-        onJoin: (code, you) =>
-            _run(() => service.joinTeam(code, displayName: you)),
+        onJoin: (code, you) => _run(
+            () => service.joinTeam(code, displayName: you),
+            joining: true),
       );
     } else {
       body = RefreshIndicator(
         onRefresh: () => _run(service.sync),
-        child: team.role == 'manager'
-            ? _ManagerView(
+        child: team.isAdmin
+            ? _AdminView(
                 team: team,
                 showFinished: _showFinished,
                 onShowFinished: (v) => setState(() => _showFinished = v),
@@ -124,7 +116,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen>
       );
     }
 
-    final manager = team?.role == 'manager';
+    final manager = team?.isAdmin ?? false;
     return Scaffold(
       appBar: AppBar(
         title: Text(team?.name ?? l.teamTitle),
@@ -342,12 +334,12 @@ class _SetupDialogState extends State<_SetupDialog> {
   }
 }
 
-// ----------------------------------------------------------------- manager
+// ------------------------------------------------------------------- admin
 
-typedef _Run = Future<T?> Function<T>(Future<T> Function() action);
+typedef _Run = Future<T?> Function<T>(Future<T> Function() action, {bool joining});
 
-class _ManagerView extends ConsumerWidget {
-  const _ManagerView({
+class _AdminView extends ConsumerWidget {
+  const _AdminView({
     required this.team,
     required this.showFinished,
     required this.onShowFinished,
@@ -362,12 +354,14 @@ class _ManagerView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final service = ref.read(teamServiceProvider);
     final all = ref.watch(teamAssignmentsProvider).value ?? const [];
-    final open = [for (final a in all) if (a.status == 'assigned') a];
-    final finished = [for (final a in all) if (a.status != 'assigned') a];
+    final toReview = [
+      for (final a in all)
+        if (a.state == AssignmentStatus.submitted) a
+    ];
+    final open = [for (final a in all) if (a.state.isOpen) a];
+    final finished = [for (final a in all) if (a.state.isClosed) a];
     final shown = showFinished ? finished : open;
 
     return ListView(
@@ -378,6 +372,30 @@ class _ManagerView extends ConsumerWidget {
         if (!team.telegramLinked) ...[
           const SizedBox(height: 10),
           _TelegramCard(run: run),
+        ],
+        if (trackieServerUrl.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          const _ConsoleCard(),
+        ],
+        if (toReview.isNotEmpty) ...[
+          SectionLabel('${l.teamToReview} · ${toReview.length}'),
+          for (final a in toReview)
+            _AssignmentCard(
+              assignment: a,
+              showAssignee: true,
+              actions: [
+                TextButton(
+                  onPressed: () => sendBackWork(context, service, a),
+                  child: Text(l.teamSendBack),
+                ),
+                FilledButton.icon(
+                  key: Key('team-approve-${a.id}'),
+                  onPressed: () => approveWork(context, service, a),
+                  icon: const Icon(Icons.verified_rounded, size: 18),
+                  label: Text(l.teamApprove),
+                ),
+              ],
+            ),
         ],
         SectionLabel(l.tabTeam),
         PillToggle<bool>(
@@ -401,28 +419,10 @@ class _ManagerView extends ConsumerWidget {
             ),
           ),
         for (final a in shown)
-          _AssignmentCard(
-            assignment: a,
-            showAssignee: true,
-            actions: [
-              if (a.status == 'assigned')
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: scheme.error),
-                  onPressed: () => run(() => service.setManagerStatus(
-                      a.id, AssignmentStatus.cancelled)),
-                  child: Text(l.teamCancelTask),
-                )
-              else
-                TextButton(
-                  onPressed: () => run(() => service.setManagerStatus(
-                      a.id, AssignmentStatus.assigned)),
-                  child: Text(l.teamReopen),
-                ),
-            ],
-          ),
+          _AssignmentCard(assignment: a, showAssignee: true, actions: const []),
         TeamPerformance(
           onRemove: (id, name) async {
-            final ok = await _confirm(
+            final ok = await confirmTeamAction(
                 context, l.teamRemoveConfirm(name), l.teamRemove);
             if (ok) await run(() => service.removeMember(id));
           },
@@ -432,6 +432,25 @@ class _ManagerView extends ConsumerWidget {
         _AccountFooter(run: run),
       ],
     );
+  }
+}
+
+/// Company-wide management lives in the web console.
+class _ConsoleCard extends StatelessWidget {
+  const _ConsoleCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return GroupedSection(children: [
+      SettingRow(
+        icon: Icons.dashboard_customize_outlined,
+        title: l.teamConsole,
+        subtitle: l.teamConsoleBody,
+        onTap: () => launchUrl(Uri.parse('$trackieServerUrl/console'),
+            mode: LaunchMode.externalApplication),
+      ),
+    ]);
   }
 }
 
@@ -507,20 +526,8 @@ class _MemberView extends ConsumerWidget {
     final all = ref.watch(teamAssignmentsProvider).value ?? const [];
     final mine = [
       for (final a in all)
-        if (a.assigneeId == team.memberId && a.status != 'cancelled') a
+        if (a.assigneeId == team.memberId && a.state != AssignmentStatus.cancelled) a
     ];
-
-    Future<void> respond(AssignmentRow a, AssignmentStatus status) async {
-      String? note;
-      if (status != AssignmentStatus.assigned) {
-        note = await _askNote(context,
-            status == AssignmentStatus.done ? l.teamMarkDone : l.teamDecline);
-        if (note == null) return; // dialog dismissed
-      }
-      // Saved locally first; sent now or on the next sync.
-      await run(() => service.respond(a.id, status,
-          note: note == null || note.isEmpty ? null : note));
-    }
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -539,21 +546,12 @@ class _MemberView extends ConsumerWidget {
             assignment: a,
             showAssignee: false,
             actions: [
-              if (a.status == 'assigned') ...[
-                TextButton(
-                  onPressed: () => respond(a, AssignmentStatus.declined),
-                  child: Text(l.teamDecline),
-                ),
+              if (a.state.isOpen)
                 FilledButton.icon(
                   key: Key('team-done-${a.id}'),
-                  onPressed: () => respond(a, AssignmentStatus.done),
-                  icon: const Icon(Icons.check_rounded, size: 18),
-                  label: Text(l.teamMarkDone),
-                ),
-              ] else
-                TextButton(
-                  onPressed: () => respond(a, AssignmentStatus.assigned),
-                  child: Text(l.teamReopen),
+                  onPressed: () => submitWithReport(context, service, a),
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: Text(l.teamSubmit),
                 ),
             ],
           ),
@@ -585,6 +583,7 @@ class _AssignmentCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final a = assignment;
+    final state = a.state;
     final ethiopian =
         ref.watch(userProvider).value?.calendarType == 'ethiopian';
     final location = ref.watch(locationProvider);
@@ -592,31 +591,35 @@ class _AssignmentCard extends ConsumerWidget {
     final due = LocalDate.parse(a.dueDate);
     final today = LocalDate.fromDateTime(now);
     final nowMinute = now.hour * 60 + now.minute;
-    final overdue = a.status == 'assigned' &&
+    final overdue = state.isOpen &&
         (due.compareTo(today) < 0 ||
             (due == today &&
                 a.dueMinute != null &&
                 a.dueMinute! + a.durationMin < nowMinute));
 
-    final (statusText, statusColor, statusIcon) = switch (a.status) {
-      'done' => (l.teamStatusDone, scheme.secondary, Icons.check_circle_rounded),
-      'declined' => (l.teamStatusDeclined, scheme.error, Icons.block_rounded),
-      'cancelled' => (l.teamStatusCancelled, scheme.outline, Icons.cancel_outlined),
-      _ => overdue
-          ? (l.teamOverdue, scheme.error, Icons.schedule_rounded)
-          : (l.teamStatusAssigned, scheme.primary, Icons.radio_button_unchecked),
-    };
+    final (statusText, statusColor, statusIcon) =
+        statusLook(context, state, overdue: overdue);
     final when = [
       formatShortDate(context, due, ethiopian: ethiopian),
       a.dueMinute == null
           ? l.teamAnyTime
           : formatMinuteOfDay(context, a.dueMinute!),
     ].join(' · ');
+    final checklist = a.checklistItems;
+    final photos = a.photoRefs.length;
+    final quote = switch (state) {
+      AssignmentStatus.submitted || AssignmentStatus.approved => a.report,
+      AssignmentStatus.returned => a.reviewNote,
+      AssignmentStatus.declined => a.note,
+      _ => null,
+    };
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SurfaceCard(
+        key: Key('team-card-${a.id}'),
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
+        onTap: () => AssignmentSheet.show(context, a.id),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -624,7 +627,7 @@ class _AssignmentCard extends ConsumerWidget {
               Expanded(
                 child: Text(a.title,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      decoration: a.status == 'done'
+                      decoration: state == AssignmentStatus.approved
                           ? TextDecoration.lineThrough
                           : null,
                     )),
@@ -640,13 +643,11 @@ class _AssignmentCard extends ConsumerWidget {
               showAssignee ? l.teamTo(a.assigneeName) : l.teamFrom(a.creatorName),
               style: theme.textTheme.bodySmall,
             ),
-            if (a.notes != null && a.notes!.isNotEmpty) ...[
+            if (quote != null && quote.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(a.notes!, style: theme.textTheme.bodyMedium),
-            ],
-            if (a.note != null && a.note!.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text('“${a.note!}”',
+              Text('“$quote”',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(fontStyle: FontStyle.italic)),
             ],
@@ -654,7 +655,19 @@ class _AssignmentCard extends ConsumerWidget {
             Wrap(spacing: 8, runSpacing: 8, children: [
               Pill(label: statusText, icon: statusIcon, color: statusColor),
               Pill(label: when, icon: Icons.event_rounded),
-              if (a.pendingStatus != null)
+              if (checklist.isNotEmpty)
+                Pill(
+                    label: l.teamChecklistProgress(
+                        checklist.where((i) => i.done).length, checklist.length),
+                    icon: Icons.checklist_rounded),
+              if (photos > 0)
+                Pill(label: '$photos', icon: Icons.photo_outlined),
+              if (a.needsReport && state.isOpen)
+                Pill(
+                    label: l.teamNeedsReport,
+                    icon: Icons.edit_note_rounded,
+                    color: scheme.tertiary),
+              if (a.hasPendingChanges)
                 Pill(
                     label: l.teamWaitingToSend,
                     icon: Icons.cloud_upload_outlined),
@@ -665,7 +678,9 @@ class _AssignmentCard extends ConsumerWidget {
                   const SizedBox(width: 4),
                   action,
                 ],
-              ]),
+              ])
+            else
+              const SizedBox(height: 6),
           ],
         ),
       ),
@@ -731,18 +746,19 @@ class _LeaveButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final manager = team.role == 'manager';
-    final label = manager ? l.teamDelete : l.teamLeave;
+    // The owner closes the team; everyone else leaves it.
+    final owner = team.isOwner;
+    final label = owner ? l.teamDelete : l.teamLeave;
     return Center(
       child: TextButton.icon(
         style: TextButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error),
-        icon: Icon(manager ? Icons.delete_outline : Icons.logout_rounded),
+        icon: Icon(owner ? Icons.delete_outline : Icons.logout_rounded),
         label: Text(label),
         onPressed: () async {
-          final ok = await _confirm(
+          final ok = await confirmTeamAction(
               context,
-              manager
+              owner
                   ? l.teamDeleteConfirm(team.name)
                   : l.teamLeaveConfirm(team.name),
               label);
@@ -773,7 +789,7 @@ class _AccountFooter extends ConsumerWidget {
       Wrap(alignment: WrapAlignment.center, children: [
         TextButton(
           onPressed: () async {
-            final ok = await _confirm(context,
+            final ok = await confirmTeamAction(context,
                 l.teamSignOutConfirm(account.email), l.teamSignOut);
             if (ok) await run(service.signOut);
           },
@@ -782,7 +798,7 @@ class _AccountFooter extends ConsumerWidget {
         TextButton(
           style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
           onPressed: () async {
-            final ok = await _confirm(context,
+            final ok = await confirmTeamAction(context,
                 l.teamDeleteAccountConfirm(account.email), l.teamDeleteAccount);
             if (ok) await run(service.deleteAccount);
           },
@@ -791,56 +807,4 @@ class _AccountFooter extends ConsumerWidget {
       ]),
     ]);
   }
-}
-
-Future<bool> _confirm(BuildContext context, String message, String action) async {
-  final l = AppLocalizations.of(context);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      content: Text(message),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error),
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(action),
-        ),
-      ],
-    ),
-  );
-  return ok ?? false;
-}
-
-/// Asks for an optional note; null when dismissed, '' when left empty.
-Future<String?> _askNote(BuildContext context, String action) async {
-  final l = AppLocalizations.of(context);
-  final controller = TextEditingController();
-  final note = await showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(action),
-      content: TextField(
-        key: const Key('team-note-field'),
-        controller: controller,
-        autofocus: true,
-        maxLines: 3,
-        minLines: 1,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: l.teamNoteHint),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
-        FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(action)),
-      ],
-    ),
-  );
-  controller.dispose();
-  return note;
 }

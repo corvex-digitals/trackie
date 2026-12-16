@@ -14,17 +14,23 @@ enum StatsPeriod {
 }
 
 /// One person's record over a period: assignments due in it (cancelled ones
-/// do not count).
+/// do not count). On-time is judged by when the work was handed in, not
+/// when an admin got round to approving it.
 class MemberStats {
   MemberStats(this.memberId, this.name);
 
   final String memberId;
   final String name;
   int total = 0;
+
+  /// Approved: only approved work counts as done.
   int done = 0;
 
-  /// Done by the due time (end of the due day when no time was set).
+  /// Handed in by the due time (end of the due day when no time was set).
   int onTime = 0;
+
+  /// Handed in and waiting for an admin.
+  int inReview = 0;
   int declined = 0;
 
   /// Past due and still not done.
@@ -33,8 +39,8 @@ class MemberStats {
   /// Not due yet.
   int upcoming = 0;
 
-  /// Assignments whose outcome is known: finished, declined or overdue.
-  int get due => total - upcoming;
+  /// Assignments whose outcome is known: approved, declined or overdue.
+  int get due => total - upcoming - inReview;
 
   /// Share of due assignments that were done, or null with none due.
   double? get completionRate => due == 0 ? null : done / due;
@@ -75,10 +81,12 @@ List<MemberStats> computeTeamStats(
     final deadline = dueAt(a, location);
     s.total++;
     switch (a.status) {
-      case 'done':
+      case 'approved':
         s.done++;
-        final completed = a.completedAt;
-        if (completed == null || !completed.isAfter(deadline)) s.onTime++;
+        final handedIn = a.completedAt;
+        if (handedIn == null || !handedIn.isAfter(deadline)) s.onTime++;
+      case 'submitted':
+        s.inReview++;
       case 'declined':
         s.declined++;
       default:
