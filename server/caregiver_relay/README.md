@@ -25,11 +25,19 @@ A small self-hosted server with two jobs:
   an audit log. Phones pull changes and push theirs; people who link
   Telegram get instant messages. Finished tasks and audit entries are kept
   for 400 days, for yearly reviews.
-- **Web console sign-in**: the same email code, but the browser gets an
-  `HttpOnly`, `SameSite=Strict` session cookie (7 days) instead of a
-  device token. Requests that change something must also carry the
-  `X-Trackie-Console: 1` header, which other sites cannot add. Serve the
-  console from the same origin as the API (it is built in a later step).
+- **Web console** (`web/console/`, served at `/console`): where owners and
+  admins work at a desk: review reports (with checklist and photos) and
+  approve or send back; the task pool (add one task or many, assign
+  people, edit, cancel); all assignments; people (add by email, edit
+  name, department and role, hand ownership over, remove); performance
+  per person with a CSV download; the organization's profile, logo and
+  invite code; the audit log. It signs in with the same email code, but
+  the browser gets an `HttpOnly`, `SameSite=Strict` session cookie (7
+  days) instead of a device token. Requests that change something must
+  also carry the `X-Trackie-Console: 1` header, which other sites cannot
+  add. It is plain JavaScript with no third-party code, served with a
+  strict Content-Security-Policy, and draws everything with DOM methods
+  so text people type is never parsed as HTML.
 
 The phone never holds the bot token. Everything is kept in one JSON file
 (`DATA_FILE`), written atomically, which is fine for one company of a few
@@ -39,7 +47,9 @@ serving many companies. A data file from before Trackie Pro is converted on
 load: teams become organizations (the first manager to join becomes the
 owner, other managers admins) and tasks marked `done` become `approved`.
 
-1. Create a bot with @BotFather and note its token and username.
+1. Create a bot with @BotFather and note its token and username. (Without
+   `TELEGRAM_BOT_TOKEN` the server still runs, with caregiver alerts and
+   Telegram updates off; fine for trying it out.)
 2. Run it, behind HTTPS:
    ```bash
    TELEGRAM_BOT_TOKEN=… TELEGRAM_BOT_USERNAME=TrackieBot dart run bin/server.dart
@@ -58,5 +68,18 @@ owner, other managers admins) and tasks marked `done` become `approved`.
    (e.g. "1 January 2027") when you publish it. The server deletes data past its
    retention period once a day.
 3. Build the app with `--dart-define=TRACKIE_SERVER_URL=https://your-server`.
+4. Admins open `https://your-server/console`.
+
+## Trying it locally
+
+```bash
+MAIL_LOG_CODES=1 PORT=8080 dart run bin/server.dart
+```
+
+Sign-in codes are printed in the log. Open http://localhost:8080/console
+in a browser. Phones need HTTPS (Android refuses plain HTTP), so expose
+the port with a tunnel, for example `cloudflared tunnel --url
+http://localhost:8080`, and build the app with
+`--dart-define=TRACKIE_SERVER_URL=https://<the tunnel's address>`.
 
 Tests: `dart test`.

@@ -229,6 +229,7 @@ class RelayConfig {
     this.maxLoginEmailsPerAddressPerHour = 5,
     this.maxLoginEmailsPerIpPerHour = 20,
     this.privacyPolicyHtml,
+    this.consoleFiles = const {},
   });
 
   /// The bot's @username without the @, for `https://t.me/<bot>?start=…`.
@@ -266,12 +267,39 @@ class RelayConfig {
 
   /// Served at `GET /privacy`, so the app and store listings can link to it.
   final String? privacyPolicyHtml;
+
+  /// The admins' web console, served under `/console/` by file name
+  /// (`index.html` at `/console`). Empty: no console.
+  final Map<String, StaticFile> consoleFiles;
 }
 
 /// A whole HTML page to answer with instead of JSON.
 class _Page implements Exception {
   const _Page(this.html);
   final String html;
+}
+
+/// A file of the web console.
+class StaticFile {
+  const StaticFile(this.contentType, this.bytes);
+  final String contentType;
+  final List<int> bytes;
+
+  static const _types = {
+    'html': 'text/html; charset=utf-8',
+    'js': 'text/javascript; charset=utf-8',
+    'css': 'text/css; charset=utf-8',
+    'svg': 'image/svg+xml',
+    'png': 'image/png',
+  };
+
+  /// The content type for a file name, or null for one not to serve.
+  static String? typeFor(String name) => _types[name.split('.').last.toLowerCase()];
+}
+
+class _Static implements Exception {
+  const _Static(this.file);
+  final StaticFile file;
 }
 
 /// A file (a proof photo) to answer with instead of JSON.
@@ -344,6 +372,20 @@ class Relay {
       response.statusCode = HttpStatus.ok;
       response.headers.contentType = ContentType.html;
       response.write(page.html);
+    } on _Static catch (s) {
+      response.statusCode = HttpStatus.ok;
+      response.headers.contentType = ContentType.parse(s.file.contentType);
+      // Everything the console loads comes from this server; nothing may
+      // frame it, and it holds no secrets for a referrer to leak.
+      response.headers.set('content-security-policy',
+          "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; "
+          "object-src 'none'; "
+          "base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+      response.headers.set('x-frame-options', 'DENY');
+      response.headers.set('referrer-policy', 'no-referrer');
+      response.headers.set('x-content-type-options', 'nosniff');
+      response.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
+      response.add(s.file.bytes);
     } on _Bytes catch (file) {
       response.statusCode = HttpStatus.ok;
       response.headers.contentType = ContentType.parse(file.contentType);
@@ -370,6 +412,13 @@ class Relay {
       final html = _config.privacyPolicyHtml;
       if (html == null) throw const _HttpError(404, 'Not found');
       throw _Page(html);
+    }
+    if (path.isNotEmpty && path[0] == 'console' && method == 'GET') {
+      await _drain(request);
+      final name = path.length == 1 || path[1].isEmpty ? 'index.html' : path.sublist(1).join('/');
+      final file = _config.consoleFiles[name];
+      if (file == null) throw const _HttpError(404, 'Not found');
+      throw _Static(file);
     }
     if (path.length < 2 || path[0] != 'v1') throw const _HttpError(404, 'Not found');
 

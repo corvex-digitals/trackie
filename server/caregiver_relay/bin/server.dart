@@ -7,8 +7,9 @@ import 'package:caregiver_relay/relay.dart';
 /// Runs the Trackie server (caregiver relay and teams).
 ///
 /// Environment:
-///   TELEGRAM_BOT_TOKEN     token from @BotFather (required)
-///   TELEGRAM_BOT_USERNAME  the bot's username, without @ (required)
+///   TELEGRAM_BOT_TOKEN     token from @BotFather (without it, caregiver
+///                          alerts and Telegram updates are off)
+///   TELEGRAM_BOT_USERNAME  the bot's username, without @
 ///   PORT                   default 8080
 ///   DATA_FILE              default relay-data.json
 ///   PHOTO_DIR              where proof photos are kept, default photos
@@ -21,6 +22,9 @@ import 'package:caregiver_relay/relay.dart';
 ///   MAIL_LOG_CODES=1 prints emails instead of sending them (development
 ///   only: anyone could then sign in as anyone who can read the log)
 ///
+/// Web console for admins, served at /console:
+///   CONSOLE_DIR            default web/console
+///
 /// Privacy policy, served at /privacy:
 ///   PRIVACY_EFFECTIVE_DATE e.g. "1 January 2027" (default: file's date)
 ///   PRIVACY_FILE           default web/privacy.html
@@ -29,10 +33,17 @@ import 'package:caregiver_relay/relay.dart';
 /// the app sends its relay secret in every request.
 Future<void> main() async {
   final env = Platform.environment;
-  final token = env['TELEGRAM_BOT_TOKEN'];
-  final username = env['TELEGRAM_BOT_USERNAME'];
-  if (token == null || token.isEmpty || username == null || username.isEmpty) {
-    stderr.writeln('Set TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME.');
+  final token = env['TELEGRAM_BOT_TOKEN'] ?? '';
+  var username = env['TELEGRAM_BOT_USERNAME'] ?? '';
+  final telegram = token.isNotEmpty;
+  if (!telegram) {
+    // Fine for trying the server out; caregiver alerts and Telegram updates
+    // need the bot.
+    stdout.writeln('WARNING: no TELEGRAM_BOT_TOKEN: caregiver alerts and Telegram '
+        'updates are off.');
+    username = username.isEmpty ? 'TrackieBot' : username;
+  } else if (username.isEmpty) {
+    stderr.writeln('Set TELEGRAM_BOT_USERNAME too.');
     exitCode = 64;
     return;
   }
@@ -44,14 +55,17 @@ Future<void> main() async {
   }
   final relay = Relay(
       store,
-      HttpTelegramApi(token),
-      RelayConfig(botUsername: username, privacyPolicyHtml: await _privacyPolicy(env)),
+      telegram ? HttpTelegramApi(token) : const _NoTelegram(),
+      RelayConfig(
+          botUsername: username,
+          privacyPolicyHtml: await _privacyPolicy(env),
+          consoleFiles: await _console(env)),
       mailer: mailer,
       photos: DirectoryPhotoStore(Directory(env['PHOTO_DIR'] ?? 'photos')));
 
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
   stdout.writeln('Caregiver relay listening on :$port');
-  unawaited(relay.pollTelegram());
+  if (telegram) unawaited(relay.pollTelegram());
   await relay.housekeeping();
   Timer.periodic(const Duration(hours: 24), (_) => relay.housekeeping());
 
@@ -92,6 +106,21 @@ Mailer? _mailer(Map<String, String> env) {
   return null;
 }
 
+/// The web console's files, read once at start.
+Future<Map<String, StaticFile>> _console(Map<String, String> env) async {
+  final dir = Directory(env['CONSOLE_DIR'] ?? 'web/console');
+  if (!await dir.exists()) {
+    stderr.writeln('No console at ${dir.path}: /console will be 404.');
+    return const {};
+  }
+  return {
+    await for (final entry in dir.list())
+      if (entry is File && StaticFile.typeFor(entry.path) != null)
+        entry.uri.pathSegments.last:
+            StaticFile(StaticFile.typeFor(entry.path)!, await entry.readAsBytes()),
+  };
+}
+
 /// The policy page with its effective date filled in.
 Future<String?> _privacyPolicy(Map<String, String> env) async {
   final file = File(env['PRIVACY_FILE'] ?? 'web/privacy.html');
@@ -106,4 +135,15 @@ Future<String?> _privacyPolicy(Map<String, String> env) async {
   return (await file.readAsString())
       .replaceAll('{{EFFECTIVE_DATE}}', escape(env['PRIVACY_EFFECTIVE_DATE'] ??
           '${modified.day} ${months[modified.month - 1]} ${modified.year}'));
+}
+
+/// Telegram switched off: messages are dropped.
+class _NoTelegram implements TelegramApi {
+  const _NoTelegram();
+
+  @override
+  Future<List<TelegramMessage>> getUpdates(int offset) async => const [];
+
+  @override
+  Future<void> sendMessage(int chatId, String text) async {}
 }
