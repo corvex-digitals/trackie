@@ -166,6 +166,35 @@ void main() {
     expect((await call('POST', 'v1/devices', body: {})).$1, 429);
   });
 
+  test('housekeeping clears expired rate-limit entries', () async {
+    var now = DateTime.utc(2026, 12, 1, 12);
+    final timedRelay = Relay(
+      await RelayStore.open(null),
+      telegram,
+      const RelayConfig(botUsername: 'TrackieBot', maxRegistrationsPerIpPerHour: 1),
+      clock: () => now,
+    );
+    final timedServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    timedServer.listen(timedRelay.handle);
+    addTearDown(() => timedServer.close(force: true));
+    final timedBase = Uri.parse('http://127.0.0.1:${timedServer.port}/');
+
+    Future<int> tryRegister() async {
+      final req = await client.openUrl('POST', timedBase.resolve('v1/devices'));
+      req.headers.contentType = ContentType.json;
+      req.write('{}');
+      final res = await req.close();
+      await res.drain<void>();
+      return res.statusCode;
+    }
+
+    expect(await tryRegister(), 200);
+    expect(await tryRegister(), 429);
+    now = now.add(const Duration(hours: 2));
+    await timedRelay.housekeeping();
+    expect(await tryRegister(), 200);
+  });
+
   test('state survives a restart', () async {
     final dir = await Directory.systemTemp.createTemp('relay');
     addTearDown(() => dir.delete(recursive: true));

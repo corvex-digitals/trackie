@@ -1157,7 +1157,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String teamDeleteAccountConfirm(String email) {
-    return 'የ$email መለያ ይሰረዝ? ከቡድንዎ ይወጣሉ፣ የሚያስተዳድሯቸው ቡድኖች ለሁሉም ይዘጋሉ፣ ሪከርድዎም ይጠፋል። ይህ ሊመለስ አይችልም።';
+    return 'የ$email መለያ ይሰረዝ? ከቡድንዎ ይወጣሉ፣ ሪከርድዎም ይጠፋል። የቡድኑ ባለቤት ከሆኑ፣ ሌላ የገባ አስተዳዳሪ ካለ ባለቤትነቱ ይተላለፋል፤ ከሌለ ግን ቡድኑ ለሁሉም ይዘጋል። ይህ ሊመለስ አይችልም።';
   }
 
   @override

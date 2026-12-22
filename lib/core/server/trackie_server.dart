@@ -4,21 +4,29 @@ import 'dart:typed_data';
 
 import '../database/app_database.dart';
 
-/// The Trackie server's base URL, set at build time:
-/// `--dart-define=TRACKIE_SERVER_URL=https://server.example.com`. The older
-/// `CAREGIVER_RELAY_URL` name still works. Empty means the online features
-/// (teams, caregiver alerts) are unavailable in this build.
-const trackieServerUrl = String.fromEnvironment(
+const _rawTrackieServerUrl = String.fromEnvironment(
   'TRACKIE_SERVER_URL',
   defaultValue: String.fromEnvironment('CAREGIVER_RELAY_URL'),
 );
 
+String _normalizeBaseUrl(String url) =>
+    url.trim().replaceFirst(RegExp(r'/+$'), '');
+
+/// The Trackie server's base URL (without trailing slashes), set at build time:
+/// `--dart-define=TRACKIE_SERVER_URL=https://server.example.com`. The older
+/// `CAREGIVER_RELAY_URL` name still works. Empty means the online features
+/// (teams, caregiver alerts) are unavailable in this build.
+final String trackieServerUrl = _normalizeBaseUrl(_rawTrackieServerUrl);
+
+const _rawTrackiePrivacyUrl = String.fromEnvironment('TRACKIE_PRIVACY_URL');
+
 /// The privacy policy page: `--dart-define=TRACKIE_PRIVACY_URL=…`, or the
 /// server's own `/privacy` page. Empty when the build has neither.
-const trackiePrivacyUrl = String.fromEnvironment(
-  'TRACKIE_PRIVACY_URL',
-  defaultValue: trackieServerUrl == '' ? '' : '$trackieServerUrl/privacy',
-);
+final String trackiePrivacyUrl = _rawTrackiePrivacyUrl.trim().isNotEmpty
+    ? _rawTrackiePrivacyUrl.trim()
+    : trackieServerUrl.isEmpty
+        ? ''
+        : '$trackieServerUrl/privacy';
 
 /// Credentials the server issued to this phone.
 class RelayDevice {

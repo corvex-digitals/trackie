@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -174,5 +174,18 @@ void main() {
     await linkAbebe();
     await caregiver.process();
     expect(relay.sent, isEmpty);
+  });
+
+  test('refreshLinks ignores offline device registration errors', () async {
+    await db.into(db.caregiverContacts).insert(
+          CaregiverContactsCompanion.insert(
+            name: 'Abebe',
+            relayContactId: const Value('c-Abebe'),
+          ),
+        );
+    relay.online = false;
+    await caregiver.refreshLinks();
+    final contacts = await caregiver.watchContacts().first;
+    expect(contacts.single.linked, isFalse);
   });
 }

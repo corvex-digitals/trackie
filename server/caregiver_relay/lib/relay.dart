@@ -745,8 +745,9 @@ class Relay {
   void stopPolling() => _polling = false;
 
   /// Deletes what has outlived its retention period (expired invite links,
-  /// alert delivery records, old finished assignments). Run daily, so the
-  /// periods hold even for orgs with no activity.
+  /// alert delivery records, old finished assignments, stale rate-limit
+  /// counters and login codes). Run daily, so the periods hold even for
+  /// orgs with no activity.
   Future<void> housekeeping() async {
     _expirePairings();
     _pruneAlerts();
@@ -754,7 +755,28 @@ class Relay {
     _pruneTasks();
     _pruneAudit();
     _pruneSessions();
+    _pruneRateLimits();
     await _store.save();
+  }
+
+  /// Drops expired in-memory rate-limit windows and login codes so they do
+  /// not grow without bound over the server's lifetime.
+  void _pruneRateLimits() {
+    final now = _clock();
+    void prune(Map<String, List<DateTime>> map, Duration window) {
+      map.removeWhere((_, times) {
+        times.removeWhere((t) => now.difference(t) > window);
+        return times.isEmpty;
+      });
+    }
+
+    prune(_registrations, const Duration(hours: 1));
+    prune(_joinAttempts, const Duration(hours: 1));
+    prune(_codeSendsByEmail, const Duration(hours: 1));
+    prune(_codeSendsByIp, const Duration(hours: 1));
+    prune(_alertCounts, const Duration(days: 1));
+    prune(_assignCounts, const Duration(days: 1));
+    _loginCodes.removeWhere((_, code) => now.isAfter(code.expiresAt));
   }
 
   // ---------------------------------------------------------------- helpers

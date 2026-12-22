@@ -331,7 +331,7 @@ extension TasksApi on Relay {
       }
       if (changes['dueDate'] != null) {
         a['dueDate'] = changes['dueDate'];
-        a['dueMinute'] = changes['dueMinute'] ?? a['dueMinute'];
+        if (changes.containsKey('dueMinute')) a['dueMinute'] = changes['dueMinute'];
       } else if (changes.containsKey('dueMinute') && !changes.containsKey('dueDate')) {
         a['dueMinute'] = changes['dueMinute'];
       }

@@ -1183,7 +1183,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String teamDeleteAccountConfirm(String email) {
-    return 'Delete the account $email? You leave your team, teams you own are closed for everyone, and your record is erased. This cannot be undone.';
+    return 'Delete the account $email? You leave your team and your record is erased. If you own a team, ownership passes to another signed-in admin, or the team is closed if there is none. This cannot be undone.';
   }
 
   @override

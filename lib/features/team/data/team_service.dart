@@ -125,7 +125,9 @@ class TeamService {
     await _forgetAccount();
   }
 
-  /// Deletes the account on the server. An owner's organization is closed.
+  /// Deletes the account on the server. Where it owns an organization, the
+  /// longest-serving signed-in admin takes over, or the organization is
+  /// closed if there is none.
   Future<void> deleteAccount() async {
     final client = _requireClient();
     await client.deleteAccount(await _device(client));

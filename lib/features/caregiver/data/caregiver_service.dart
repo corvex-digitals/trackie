@@ -69,7 +69,13 @@ class CaregiverService {
               c.relayContactId.isNotNull()))
         .get();
     if (pending.isEmpty) return;
-    final device = await _device(relay);
+    final RelayDevice device;
+    try {
+      device = await _device(relay);
+    } on RelayException {
+      // Offline: leave links pending and let the rest of maintenance proceed.
+      return;
+    }
     for (final c in pending) {
       try {
         if (await relay.isLinked(device, c.relayContactId!)) {

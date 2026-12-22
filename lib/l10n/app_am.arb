@@ -341,7 +341,7 @@
   "teamSignOut": "ውጣ",
   "teamSignOutConfirm": "ከ{email} በዚህ ስልክ ልውጣ? ተግባሮችዎ እዚህ ይቀራሉ፤ የቡድን ዝማኔዎችን ለማግኘት እንደገና ይግቡ።",
   "teamDeleteAccount": "መለያ ሰርዝ",
-  "teamDeleteAccountConfirm": "የ{email} መለያ ይሰረዝ? ከቡድንዎ ይወጣሉ፣ የሚያስተዳድሯቸው ቡድኖች ለሁሉም ይዘጋሉ፣ ሪከርድዎም ይጠፋል። ይህ ሊመለስ አይችልም።",
+  "teamDeleteAccountConfirm": "የ{email} መለያ ይሰረዝ? ከቡድንዎ ይወጣሉ፣ ሪከርድዎም ይጠፋል። የቡድኑ ባለቤት ከሆኑ፣ ሌላ የገባ አስተዳዳሪ ካለ ባለቤትነቱ ይተላለፋል፤ ከሌለ ግን ቡድኑ ለሁሉም ይዘጋል። ይህ ሊመለስ አይችልም።",
   "teamPerformance": "አፈጻጸም",
   "teamMyRecord": "የእኔ ሪከርድ",
   "teamPeriodWeek": "7 ቀናት",

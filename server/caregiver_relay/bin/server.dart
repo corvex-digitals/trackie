@@ -70,14 +70,27 @@ Future<void> main() async {
   stdout.writeln('Caregiver relay listening on :$port');
   if (telegram) unawaited(relay.pollTelegram());
   await relay.housekeeping();
-  Timer.periodic(const Duration(hours: 24), (_) => relay.housekeeping());
+  final housekeepingTimer = Timer.periodic(const Duration(hours: 24), (_) async {
+    try {
+      await relay.housekeeping();
+    } catch (e, st) {
+      stderr.writeln('Housekeeping failed: $e\n$st');
+    }
+  });
 
-  ProcessSignal.sigterm.watch().listen((_) async {
+  var shuttingDown = false;
+  Future<void> shutdown(ProcessSignal signal) async {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    housekeepingTimer.cancel();
     relay.stopPolling();
     await server.close();
     await store.save();
     exit(0);
-  });
+  }
+
+  ProcessSignal.sigterm.watch().listen(shutdown);
+  ProcessSignal.sigint.watch().listen(shutdown);
 
   await for (final request in server) {
     unawaited(relay.handle(request));
