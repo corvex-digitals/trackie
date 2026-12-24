@@ -8,11 +8,14 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/providers.dart';
 import '../../../app/ui/widgets.dart';
+import '../../../core/utils/calendar_month.dart';
 import '../../../core/utils/date_display.dart';
 import '../../../core/utils/ethiopian_calendar.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../goals/presentation/plans_screen.dart';
+import '../../insights/domain/monthly_achievements.dart';
+import '../../insights/presentation/monthly_recap_screen.dart';
 import '../../observances/presentation/observance_strip.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/scheduling.dart';
@@ -79,6 +82,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final items = occurrences.value ?? const <OccurrenceView>[];
     final tracked = items.where((i) => !i.isProjected).toList();
     final done = tracked.where((i) => i.status == OccurrenceStatus.done).length;
+    final currentMonth = CalendarMonth.containing(today, ethiopian: ethiopian);
+    final monthSlug = monthlyRecapFileSlug(currentMonth);
+    final dismissedSlug = ref.watch(monthlyRecapDismissedProvider).value;
+    final showRecapPrompt = day == today &&
+        isEndOfMonthWindow(today, ethiopian: ethiopian) &&
+        dismissedSlug != monthSlug;
 
     return Scaffold(
       floatingActionButton: Column(
@@ -136,6 +145,51 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             ),
             ObservanceStrip(day: day),
             GoalsSummaryStrip(day: day),
+            if (showRecapPrompt)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+                child: SurfaceCard(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                  onTap: () async {
+                    await ref
+                        .read(goalsRepositoryProvider)
+                        .dismissRecapPrompt(monthSlug);
+                    if (context.mounted) {
+                      await MonthlyRecapScreen.open(context,
+                          initialAnchor: currentMonth.first);
+                    }
+                  },
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.asset(
+                          'assets/branding/trackie-icon-1024.png',
+                          width: 28,
+                          height: 28,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l.recapEndOfMonthTitle(
+                              formatMonthTitle(context, currentMonth)),
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l.cancel,
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () => ref
+                            .read(goalsRepositoryProvider)
+                            .dismissRecapPrompt(monthSlug),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 6),
             Expanded(
               child: switch (occurrences) {

@@ -47,12 +47,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final l = AppLocalizations.of(context);
     final location = ref.watch(locationProvider);
     final ethiopian = ref.watch(userProvider).value?.calendarType == 'ethiopian';
+    final showBoth = ref.watch(dualCalendarProvider).value ?? true;
     final today = _today(location);
     final selected = _selected ?? today;
 
     late final LocalDate from;
     late final LocalDate to;
     late final String title;
+    late final String? subtitle;
     late final LocalDate Function(int step) shift;
     CalendarMonth? month;
 
@@ -61,12 +63,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       to = from.addDays(6);
       title = '${formatShortDate(context, from, ethiopian: ethiopian)} – '
           '${formatShortDate(context, to, ethiopian: ethiopian)}';
+      subtitle = showBoth
+          ? '${formatShortDate(context, from, ethiopian: !ethiopian)} – '
+              '${formatShortDate(context, to, ethiopian: !ethiopian)}'
+          : null;
       shift = (step) => selected.addDays(7 * step);
     } else {
       month = CalendarMonth.containing(selected, ethiopian: ethiopian);
       from = month.first;
       to = month.last;
       title = formatMonthTitle(context, month);
+      subtitle = showBoth
+          ? formatSecondaryMonthRange(
+              context,
+              from,
+              to,
+              primaryEthiopian: ethiopian,
+            )
+          : null;
       shift = (step) {
         final target = step < 0 ? month!.previous : month!.next;
         // Keep today selected when moving back to its month.
@@ -100,6 +114,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ScreenHeader(
               eyebrow: l.tabCalendar,
               title: title,
+              subtitle: subtitle,
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 _RoundIconButton(
                   tooltip: l.plansTitle,
@@ -146,6 +161,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           today: today,
                           byDay: byDay,
                           ethiopian: ethiopian,
+                          showBoth: showBoth,
                           location: location,
                         )
                       : _MonthView(
@@ -154,6 +170,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           today: today,
                           selected: selected,
                           byDay: byDay,
+                          showBoth: showBoth,
                           location: location,
                           onSelect: (d) => d == selected
                               ? DayScreen.open(context, d)
@@ -260,6 +277,7 @@ class _WeekView extends StatelessWidget {
     required this.today,
     required this.byDay,
     required this.ethiopian,
+    required this.showBoth,
     required this.location,
   });
 
@@ -267,6 +285,7 @@ class _WeekView extends StatelessWidget {
   final LocalDate today;
   final Map<LocalDate, List<OccurrenceView>> byDay;
   final bool ethiopian;
+  final bool showBoth;
   final tz.Location location;
 
   @override
@@ -285,6 +304,8 @@ class _WeekView extends StatelessWidget {
         final isToday = day == today;
         final number =
             ethiopian ? EthiopianDate.fromGregorian(day).day : day.day;
+        final otherNumber =
+            showBoth ? secondaryDayNumber(day, primaryEthiopian: ethiopian) : null;
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
@@ -292,13 +313,16 @@ class _WeekView extends StatelessWidget {
             children: [
               Semantics(
                 button: true,
-                label: formatLongDate(context, day, ethiopian: ethiopian),
+                label: showBoth
+                    ? '${formatLongDate(context, day, ethiopian: ethiopian)}, '
+                        '${formatShortDate(context, day, ethiopian: !ethiopian)}'
+                    : formatLongDate(context, day, ethiopian: ethiopian),
                 child: ExcludeSemantics(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
                     onTap: () => DayScreen.open(context, day),
                     child: Container(
-                      width: 52,
+                      width: showBoth ? 56 : 52,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
                         color: isToday ? scheme.primary : Colors.transparent,
@@ -317,8 +341,20 @@ class _WeekView extends StatelessWidget {
                         Text('$number',
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
+                              height: 1.05,
                               color: isToday ? scheme.onPrimary : null,
                             )),
+                        if (otherNumber != null)
+                          Text(
+                            '$otherNumber',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: isToday
+                                  ? scheme.onPrimary.withValues(alpha: 0.78)
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
                       ]),
                     ),
                   ),
@@ -361,6 +397,7 @@ class _MonthView extends StatelessWidget {
     required this.today,
     required this.selected,
     required this.byDay,
+    required this.showBoth,
     required this.location,
     required this.onSelect,
   });
@@ -370,6 +407,7 @@ class _MonthView extends StatelessWidget {
   final LocalDate today;
   final LocalDate selected;
   final Map<LocalDate, List<OccurrenceView>> byDay;
+  final bool showBoth;
   final tz.Location location;
   final ValueChanged<LocalDate> onSelect;
 
@@ -406,9 +444,9 @@ class _MonthView extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 7,
-                childAspectRatio: 0.9,
+                childAspectRatio: showBoth ? 0.76 : 0.9,
               ),
               itemCount: cells.length,
               itemBuilder: (context, i) {
@@ -420,19 +458,30 @@ class _MonthView extends StatelessWidget {
                       observances.any((o) => o.kind == ObservanceKind.holiday),
                   fast: observances.any((o) => o.kind == ObservanceKind.fast),
                   dayNumber: month.dayOf(day),
+                  secondaryDayNumber: showBoth
+                      ? secondaryDayNumber(
+                          day,
+                          primaryEthiopian: month.ethiopian,
+                        )
+                      : null,
                   isToday: day == today,
                   isSelected: day == selected,
                   items: byDay[day] ?? const [],
                   onTap: () => onSelect(day),
-                  semanticDate:
-                      formatLongDate(context, day, ethiopian: month.ethiopian),
+                  semanticDate: showBoth
+                      ? '${formatLongDate(context, day, ethiopian: month.ethiopian)}, '
+                          '${formatShortDate(context, day, ethiopian: !month.ethiopian)}'
+                      : formatLongDate(context, day, ethiopian: month.ethiopian),
                 );
               },
             ),
           ]),
         ),
         SectionLabel(
-          formatLongDate(context, selected, ethiopian: month.ethiopian),
+          showBoth
+              ? '${formatLongDate(context, selected, ethiopian: month.ethiopian)}\n'
+                  '${formatShortDate(context, selected, ethiopian: !month.ethiopian)}'
+              : formatLongDate(context, selected, ethiopian: month.ethiopian),
           padding: const EdgeInsets.fromLTRB(4, 20, 0, 8),
           trailing: TextButton(
             onPressed: () => DayScreen.open(context, selected),
@@ -466,6 +515,7 @@ class _DayCell extends StatelessWidget {
     this.holiday = false,
     this.fast = false,
     required this.dayNumber,
+    required this.secondaryDayNumber,
     required this.isToday,
     required this.isSelected,
     required this.items,
@@ -480,6 +530,7 @@ class _DayCell extends StatelessWidget {
   /// Fasting day: a short bar under the number.
   final bool fast;
   final int dayNumber;
+  final int? secondaryDayNumber;
   final bool isToday;
   final bool isSelected;
   final List<OccurrenceView> items;
@@ -515,22 +566,49 @@ class _DayCell extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 34,
-                height: 34,
+                width: secondaryDayNumber != null ? 38 : 34,
+                height: secondaryDayNumber != null ? 40 : 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: bg,
-                  shape: BoxShape.circle,
+                  borderRadius: secondaryDayNumber != null
+                      ? BorderRadius.circular(12)
+                      : null,
+                  shape: secondaryDayNumber != null
+                      ? BoxShape.rectangle
+                      : BoxShape.circle,
                   border: isToday && !isSelected
                       ? Border.all(color: scheme.primary, width: 1.5)
                       : null,
                 ),
-                child: Text(
-                  '$dayNumber',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: fg,
-                    fontWeight: isToday || isSelected ? FontWeight.w800 : FontWeight.w600,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$dayNumber',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.0,
+                        color: fg,
+                        fontWeight: isToday || isSelected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                      ),
+                    ),
+                    if (secondaryDayNumber != null) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        '$secondaryDayNumber',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 9.5,
+                          height: 1.0,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected
+                              ? scheme.surface.withValues(alpha: 0.72)
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               Container(

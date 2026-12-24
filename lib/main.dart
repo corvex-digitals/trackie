@@ -13,6 +13,7 @@ Future<void> main() async {
   await startCrashReporting(); // only with --dart-define=SENTRY_DSN=…
   // Draw behind the status and navigation bars; screens pad with SafeArea.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   final Services services;
   try {

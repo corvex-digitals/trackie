@@ -3,7 +3,9 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/notifications/notification_gateway.dart';
+import '../../../core/utils/calendar_month.dart';
 import '../../../core/utils/local_date.dart';
+import '../../insights/domain/monthly_achievements.dart';
 import '../../tasks/domain/scheduling.dart' show wallClockToUtc;
 import '../domain/period_key.dart';
 import '../domain/special_day_math.dart';
@@ -265,5 +267,46 @@ class GoalsRepository {
   static String? _cleanOptional(String? text) {
     final trimmed = text?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  // ------------------------------------------------------- monthly recap prompt
+
+  static const _dismissedRecapKey = 'monthly_recap_dismissed_month';
+
+  Stream<String?> watchDismissedRecapMonth() => (_db.select(_db.localPrefs)
+        ..where((p) => p.key.equals(_dismissedRecapKey)))
+      .watchSingleOrNull()
+      .map((r) => r?.value);
+
+  Future<void> dismissRecapPrompt(String slug) =>
+      _db.into(_db.localPrefs).insertOnConflictUpdate(
+            LocalPrefsCompanion.insert(key: _dismissedRecapKey, value: slug),
+          );
+
+  /// Schedules a single end-of-month reminder at 20:00 on the last day of the
+  /// active calendar month so users are prompted to view & share their wrap.
+  Future<void> syncMonthlyRecapReminder(tz.Location location) async {
+    await _notifications.cancel(monthlyRecapNotificationId);
+    final nowUtc = _clock();
+    final today = LocalDate.fromDateTime(tz.TZDateTime.from(nowUtc, location));
+    final user = await (_db.select(_db.users)..limit(1)).getSingleOrNull();
+    final ethiopian = user?.calendarType == 'ethiopian';
+    final am = user?.language == 'am';
+
+    var month = CalendarMonth.containing(today, ethiopian: ethiopian);
+    var fire = wallClockToUtc(month.last, 20 * 60, location);
+    if (!fire.isAfter(nowUtc)) {
+      month = month.next;
+      fire = wallClockToUtc(month.last, 20 * 60, location);
+    }
+    await _notifications.schedule(
+      id: monthlyRecapNotificationId,
+      fireAtUtc: fire,
+      title: am ? 'የወሩ ስኬቶችዎ ዝግጁ ናቸው!' : 'Your monthly achievements are ready!',
+      body: am
+          ? 'ለማየት እና በInstagram Story ለማጋራት ይንኩ።'
+          : 'Tap to view your wrap and share it to Instagram Stories.',
+      payload: '$monthlyRecapPayloadPrefix${monthlyRecapFileSlug(month)}',
+    );
   }
 }

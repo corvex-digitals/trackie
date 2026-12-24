@@ -34,6 +34,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
     final locale = Localizations.localeOf(context).languageCode;
     final location = ref.watch(locationProvider);
     final ethiopian = ref.watch(userProvider).value?.calendarType == 'ethiopian';
+    final showBoth = ref.watch(dualCalendarProvider).value ?? true;
     final occurrences = ref.watch(dayOccurrencesProvider(_date));
 
     return Scaffold(
@@ -62,7 +63,9 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         children: [
           ScreenHeader(
             padding: const EdgeInsets.fromLTRB(20, 0, 16, 12),
-            eyebrow: formatShortDate(context, _date, ethiopian: ethiopian),
+            eyebrow: showBoth
+                ? formatDualShortDate(context, _date, ethiopian: ethiopian)
+                : formatShortDate(context, _date, ethiopian: ethiopian),
             title: DateFormat.EEEE(locale)
                 .format(DateTime(_date.year, _date.month, _date.day)),
           ),

@@ -3,6 +3,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../core/database/app_database.dart';
 import '../core/notifications/local_notification_gateway.dart';
+import '../core/utils/calendar_month.dart';
 import '../core/utils/local_date.dart';
 import '../features/backup/data/backup_service.dart';
 import '../features/caregiver/data/caregiver_service.dart';
@@ -11,6 +12,7 @@ import '../features/categories/data/category_repository.dart';
 import '../features/goals/data/goals_repository.dart';
 import '../features/goals/domain/period_key.dart';
 import '../features/insights/domain/insights.dart';
+import '../features/insights/domain/monthly_achievements.dart';
 import '../features/observances/domain/cities.dart';
 import '../features/observances/domain/observances.dart';
 import '../features/routines/data/routine_repository.dart';
@@ -47,6 +49,33 @@ final periodGoalsProvider = StreamProvider.family<List<PeriodGoal>,
 
 final specialDaysProvider = StreamProvider<List<SpecialDay>>(
     (ref) => ref.watch(goalsRepositoryProvider).watchSpecialDays());
+
+/// Monthly achievement wrap for one Gregorian or Ethiopian [CalendarMonth],
+/// combining tracked task records and that month's goals.
+final monthlyAchievementProvider =
+    StreamProvider.family<MonthlyAchievement, CalendarMonth>((ref, month) {
+  final location = ref.watch(locationProvider);
+  final recordsStream = ref
+      .watch(taskRepositoryProvider)
+      .watchInsightRecords(month.first, month.last, location);
+  final monthKey =
+      PeriodKeys.monthKey(month.first, ethiopian: month.ethiopian);
+  final goalsStream = ref
+      .watch(goalsRepositoryProvider)
+      .watchGoals(GoalPeriod.month, monthKey);
+  return recordsStream.asyncMap((records) async {
+    final goals = await goalsStream.first;
+    return computeMonthlyAchievement(
+      month: month,
+      records: records,
+      goals: goals,
+    );
+  });
+});
+
+/// Slug of the month whose end-of-month recap prompt the user dismissed.
+final monthlyRecapDismissedProvider = StreamProvider<String?>(
+    (ref) => ref.watch(goalsRepositoryProvider).watchDismissedRecapMonth());
 
 final userProvider = StreamProvider<User?>(
     (ref) => ref.watch(settingsRepositoryProvider).watchUser());
@@ -96,6 +125,10 @@ final insightsProvider =
       .map((records) =>
           computeInsights(records, today: today, periodDays: periodDays));
 });
+
+/// Whether Calendar shows both Ethiopian and Gregorian dates at once.
+final dualCalendarProvider = StreamProvider<bool>(
+    (ref) => ref.watch(settingsRepositoryProvider).watchDualCalendar());
 
 /// Calendar layers (holidays, fasts, prayer times) the user turned on.
 final calendarLayersProvider = Provider<Set<CalendarLayer>>((ref) =>

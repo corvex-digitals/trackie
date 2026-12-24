@@ -68,6 +68,54 @@ String formatShortDate(BuildContext context, LocalDate date,
   return DateFormat.MMMd(locale).format(DateTime(date.year, date.month, date.day));
 }
 
+/// "Nov 12 · Hidar 3" (primary calendar first, secondary second).
+String formatDualShortDate(BuildContext context, LocalDate date,
+    {required bool ethiopian}) {
+  final primary = formatShortDate(context, date, ethiopian: ethiopian);
+  final secondary = formatShortDate(context, date, ethiopian: !ethiopian);
+  return '$primary · $secondary';
+}
+
+/// Secondary calendar month range spanned by [first]..[last], e.g.
+/// "Hidar – Tahsas 2019" or "Dec 2026 – Jan 2027".
+String formatSecondaryMonthRange(
+  BuildContext context,
+  LocalDate first,
+  LocalDate last, {
+  required bool primaryEthiopian,
+}) {
+  final locale = Localizations.localeOf(context).languageCode;
+  final showEt = !primaryEthiopian;
+  if (showEt) {
+    final names =
+        locale == 'am' ? EthiopianDate.monthNamesAm : EthiopianDate.monthNamesEn;
+    final a = EthiopianDate.fromGregorian(first);
+    final b = EthiopianDate.fromGregorian(last);
+    if (a.month == b.month && a.year == b.year) {
+      return '${names[a.month - 1]} ${a.year}';
+    }
+    if (a.year == b.year) {
+      return '${names[a.month - 1]} – ${names[b.month - 1]} ${a.year}';
+    }
+    return '${names[a.month - 1]} ${a.year} – ${names[b.month - 1]} ${b.year}';
+  }
+  final firstDt = DateTime(first.year, first.month, first.day);
+  final lastDt = DateTime(last.year, last.month, last.day);
+  if (first.month == last.month && first.year == last.year) {
+    return DateFormat.yMMMM(locale).format(firstDt);
+  }
+  if (first.year == last.year) {
+    return '${DateFormat.MMM(locale).format(firstDt)} – '
+        '${DateFormat.MMM(locale).format(lastDt)} ${first.year}';
+  }
+  return '${DateFormat.yMMM(locale).format(firstDt)} – '
+      '${DateFormat.yMMM(locale).format(lastDt)}';
+}
+
+/// Day-of-month number in the other calendar.
+int secondaryDayNumber(LocalDate day, {required bool primaryEthiopian}) =>
+    primaryEthiopian ? day.day : EthiopianDate.fromGregorian(day).day;
+
 /// Month and year title for the month view.
 String formatMonthTitle(BuildContext context, CalendarMonth month) {
   final locale = Localizations.localeOf(context).languageCode;

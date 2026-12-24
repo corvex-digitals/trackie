@@ -1466,4 +1466,90 @@ class AppLocalizationsAm extends AppLocalizations {
   String specialDayOtherYear(int years) {
     return '$yearsኛ ዓመት';
   }
+
+  @override
+  String get recapTitle => 'የወሩ ስኬቶች';
+
+  @override
+  String get recapMonthlyLabel => 'የወሩ ማጠቃለያ';
+
+  @override
+  String recapCardTitle(String month) {
+    return 'የ$month ስኬቶች';
+  }
+
+  @override
+  String recapEndOfMonthTitle(String month) {
+    return 'የ$month ማጠቃለያ ዝግጁ ነው!';
+  }
+
+  @override
+  String recapCardSummary(int done, int streak) {
+    return '$done ተግባራት · ምርጥ ተከታታይ $streak ቀናት';
+  }
+
+  @override
+  String get recapCardEmpty => 'የወሩን የስኬት ካርድ ይመልከቱ እና ያጋሩ።';
+
+  @override
+  String get recapShareShort => 'አጋራ';
+
+  @override
+  String get recapShare => 'ለStory አጋራ';
+
+  @override
+  String get recapDownload => 'PNG አውርድ';
+
+  @override
+  String get recapSaved => 'ምስሉ ተቀምጧል';
+
+  @override
+  String get recapShareCaption => 'የወሩ ስኬቶቼ በTrackie።';
+
+  @override
+  String recapTasksDone(int count) {
+    return '$count ተግባራት ተጠናቀዋል';
+  }
+
+  @override
+  String recapActiveDays(int days) {
+    return '$days ንቁ ቀናት';
+  }
+
+  @override
+  String get recapFocusTime => 'የትኩረት ጊዜ';
+
+  @override
+  String get recapMonthlyGoals => 'ወርሃዊ ግቦች';
+
+  @override
+  String get recapTopCategory => 'ዋና ምድብ';
+
+  @override
+  String get recapBadgeStrong => 'ጠንካራ አፈጻጸም';
+
+  @override
+  String get recapBadgeStreak => '7 ቀን ተከታታይ';
+
+  @override
+  String get recapBadgeGoals => 'ግቦች ተሳክተዋል';
+
+  @override
+  String get recapBadgeFocus => 'ጥልቅ ትኩረት';
+
+  @override
+  String get recapBadgeConsistent => 'ቀጣይነት';
+
+  @override
+  String get recapFooterTitle => 'በTrackie የተዘጋጀ';
+
+  @override
+  String get recapFooterSubtitle => 'ዕለታዊ ተግባራት · ግቦች · ማሳሰቢያዎች';
+
+  @override
+  String get settingDualCalendar => 'ሁለቱንም የቀን መቁጠሪያዎች አሳይ';
+
+  @override
+  String get settingDualCalendarBody =>
+      'በቀን መቁጠሪያ ውስጥ የኢትዮጵያና የግሪጎሪያን ቀናትን በአንድ ላይ አሳይ።';
 }

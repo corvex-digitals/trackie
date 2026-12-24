@@ -85,6 +85,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/branding/trackie-icon-1024.png
+
   # Manrope, SIL Open Font License 1.1 (assets/fonts/manrope/OFL.txt).
   # Amharic text falls back to the system's Ethiopic font.
   fonts:

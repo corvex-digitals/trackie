@@ -1496,4 +1496,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String specialDayOtherYear(int years) {
     return 'Year $years';
   }
+
+  @override
+  String get recapTitle => 'Monthly achievements';
+
+  @override
+  String get recapMonthlyLabel => 'Monthly wrap';
+
+  @override
+  String recapCardTitle(String month) {
+    return '$month achievements';
+  }
+
+  @override
+  String recapEndOfMonthTitle(String month) {
+    return '$month wrap is ready!';
+  }
+
+  @override
+  String recapCardSummary(int done, int streak) {
+    return '$done tasks done · $streak-day best streak';
+  }
+
+  @override
+  String get recapCardEmpty => 'Preview and share your monthly story card.';
+
+  @override
+  String get recapShareShort => 'Share';
+
+  @override
+  String get recapShare => 'Share story';
+
+  @override
+  String get recapDownload => 'Download PNG';
+
+  @override
+  String get recapSaved => 'Image saved';
+
+  @override
+  String get recapShareCaption =>
+      'My monthly achievements tracked with Trackie.';
+
+  @override
+  String recapTasksDone(int count) {
+    return '$count tasks completed';
+  }
+
+  @override
+  String recapActiveDays(int days) {
+    return '$days active days';
+  }
+
+  @override
+  String get recapFocusTime => 'Focus time';
+
+  @override
+  String get recapMonthlyGoals => 'Monthly goals';
+
+  @override
+  String get recapTopCategory => 'Top category';
+
+  @override
+  String get recapBadgeStrong => 'Strong finish';
+
+  @override
+  String get recapBadgeStreak => '7-day streak';
+
+  @override
+  String get recapBadgeGoals => 'Goal crusher';
+
+  @override
+  String get recapBadgeFocus => 'Deep focus';
+
+  @override
+  String get recapBadgeConsistent => 'Consistent';
+
+  @override
+  String get recapFooterTitle => 'Made with Trackie';
+
+  @override
+  String get recapFooterSubtitle => 'Daily tasks · Goals · Reminders';
+
+  @override
+  String get settingDualCalendar => 'Show both calendars';
+
+  @override
+  String get settingDualCalendarBody =>
+      'Display Ethiopian and Gregorian dates together in Calendar.';
 }

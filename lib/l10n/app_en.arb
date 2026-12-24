@@ -883,5 +883,68 @@
         "type": "int"
       }
     }
-  }
+  },
+  "recapTitle": "Monthly achievements",
+  "recapMonthlyLabel": "Monthly wrap",
+  "recapCardTitle": "{month} achievements",
+  "@recapCardTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "recapEndOfMonthTitle": "{month} wrap is ready!",
+  "@recapEndOfMonthTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "recapCardSummary": "{done} tasks done · {streak}-day best streak",
+  "@recapCardSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "streak": {
+        "type": "int"
+      }
+    }
+  },
+  "recapCardEmpty": "Preview and share your monthly story card.",
+  "recapShareShort": "Share",
+  "recapShare": "Share story",
+  "recapDownload": "Download PNG",
+  "recapSaved": "Image saved",
+  "recapShareCaption": "My monthly achievements tracked with Trackie.",
+  "recapTasksDone": "{count} tasks completed",
+  "@recapTasksDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapActiveDays": "{days} active days",
+  "@recapActiveDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recapFocusTime": "Focus time",
+  "recapMonthlyGoals": "Monthly goals",
+  "recapTopCategory": "Top category",
+  "recapBadgeStrong": "Strong finish",
+  "recapBadgeStreak": "7-day streak",
+  "recapBadgeGoals": "Goal crusher",
+  "recapBadgeFocus": "Deep focus",
+  "recapBadgeConsistent": "Consistent",
+  "recapFooterTitle": "Made with Trackie",
+  "recapFooterSubtitle": "Daily tasks · Goals · Reminders",
+  "settingDualCalendar": "Show both calendars",
+  "settingDualCalendarBody": "Display Ethiopian and Gregorian dates together in Calendar."
 }

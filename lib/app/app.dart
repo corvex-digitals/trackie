@@ -12,6 +12,8 @@ import '../core/platform/home_widget_sync.dart';
 import '../core/utils/date_display.dart';
 import '../features/goals/domain/special_day_math.dart';
 import '../features/goals/presentation/plans_screen.dart';
+import '../features/insights/domain/monthly_achievements.dart';
+import '../features/insights/presentation/monthly_recap_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/tasks/presentation/occurrence_sheet.dart';
 import '../features/team/domain/assignment.dart';
@@ -101,6 +103,12 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
   /// it is about.
   Future<void> _openOccurrence(String occurrenceId) async {
     if (ref.read(userProvider).value?.onboardingCompleted != true) return;
+    if (occurrenceId.startsWith(monthlyRecapPayloadPrefix)) {
+      final context = _navigatorKey.currentState?.overlay?.context;
+      if (context == null || !context.mounted) return;
+      await MonthlyRecapScreen.open(context);
+      return;
+    }
     if (occurrenceId.startsWith(specialDayPayloadPrefix)) {
       final context = _navigatorKey.currentState?.overlay?.context;
       if (context == null || !context.mounted) return;

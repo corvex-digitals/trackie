@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/providers.dart';
 import '../../../app/ui/widgets.dart';
+import '../../../core/utils/calendar_month.dart';
+import '../../../core/utils/date_display.dart';
+import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../categories/domain/category_style.dart';
 import '../domain/insights.dart';
+import '../domain/monthly_achievements.dart';
+import 'monthly_recap_screen.dart';
 
 /// Completion rate, streaks, time per category and most-missed tasks
 /// (FR-17), computed from the tracked history on this device.
@@ -24,6 +30,13 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final insights = ref.watch(insightsProvider(_periodDays));
+    final location = ref.watch(locationProvider);
+    final ethiopian =
+        ref.watch(userProvider).value?.calendarType == 'ethiopian';
+    final today = LocalDate.fromDateTime(tz.TZDateTime.now(location));
+    final currentMonth = CalendarMonth.containing(today, ethiopian: ethiopian);
+    final recap = ref.watch(monthlyAchievementProvider(currentMonth)).value;
+    final endOfMonth = isEndOfMonthWindow(today, ethiopian: ethiopian);
 
     return Scaffold(
       body: SafeArea(
@@ -35,6 +48,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               title: l.tabInsights,
               padding: const EdgeInsets.fromLTRB(4, 12, 0, 12),
             ),
+            _MonthlyRecapCard(
+              month: currentMonth,
+              achievement: recap,
+              highlight: endOfMonth,
+            ),
+            const SizedBox(height: 14),
             PillToggle<int>(
               expand: true,
               options: {7: l.insightsWeek, 30: l.insightsMonth},
@@ -157,6 +176,83 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         ),
       ],
     ];
+  }
+}
+
+class _MonthlyRecapCard extends StatelessWidget {
+  const _MonthlyRecapCard({
+    required this.month,
+    required this.achievement,
+    required this.highlight,
+  });
+
+  final CalendarMonth month;
+  final MonthlyAchievement? achievement;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final a = achievement;
+    final monthName = formatMonthTitle(context, month);
+    final subtitle = a == null || a.isEmpty
+        ? l.recapCardEmpty
+        : l.recapCardSummary(a.done, a.bestStreak);
+
+    final bg = highlight ? scheme.primaryContainer : scheme.surfaceContainerLow;
+    final titleColor = highlight ? scheme.onPrimaryContainer : scheme.onSurface;
+    final bodyColor = highlight
+        ? scheme.onPrimaryContainer.withValues(alpha: 0.8)
+        : scheme.onSurfaceVariant;
+
+    return SurfaceCard(
+      color: bg,
+      padding: const EdgeInsets.all(14),
+      onTap: () => MonthlyRecapScreen.open(context, initialAnchor: month.first),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              'assets/branding/trackie-icon-1024.png',
+              width: 44,
+              height: 44,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  highlight
+                      ? l.recapEndOfMonthTitle(monthName)
+                      : l.recapCardTitle(monthName),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: titleColor,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(color: bodyColor),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Pill(
+            label: l.recapShareShort,
+            color: highlight ? scheme.onPrimary : scheme.primary,
+            background: highlight ? scheme.primary : scheme.primaryContainer,
+          ),
+        ],
+      ),
+    );
   }
 }
 

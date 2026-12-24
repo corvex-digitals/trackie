@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../app/bootstrap.dart';
 import '../../features/goals/domain/special_day_math.dart';
+import '../../features/insights/domain/monthly_achievements.dart';
 import '../../features/tasks/domain/scheduling.dart';
 import 'notification_gateway.dart';
 
@@ -31,8 +32,9 @@ Future<bool> handleNotificationAction(
 ) async {
   final occurrenceId = response.payload;
   if (occurrenceId == null || occurrenceId.isEmpty) return true;
-  if (occurrenceId.startsWith(specialDayPayloadPrefix)) {
-    // Tapping opens the Special Days tab; ignore task action buttons.
+  if (occurrenceId.startsWith(specialDayPayloadPrefix) ||
+      occurrenceId.startsWith(monthlyRecapPayloadPrefix)) {
+    // Tapping opens the matching screen; ignore task action buttons.
     return response.actionId != null && response.actionId!.isNotEmpty;
   }
 

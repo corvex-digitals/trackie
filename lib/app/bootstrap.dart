@@ -103,12 +103,14 @@ class Services {
         gateway.labels = NotificationLabels.forLanguage(language);
         await scheduler.rebuildAll(DateTime.now().toUtc());
         await goals.syncSpecialDayReminders(tz.local);
+        await goals.syncMonthlyRecapReminder(tz.local);
         await homeWidget.refresh();
       },
       onRemindersChanged: () => scheduler.resync(DateTime.now().toUtc()),
       onNotificationTextChanged: () async {
         await scheduler.rebuildAll(DateTime.now().toUtc());
         await goals.syncSpecialDayReminders(tz.local);
+        await goals.syncMonthlyRecapReminder(tz.local);
         await homeWidget.refresh();
       },
     );
@@ -157,6 +159,7 @@ class Services {
     tz.setLocalLocation(tz.getLocation(zone));
     await tasks.runMaintenance(deviceZone: zone);
     await goals.syncSpecialDayReminders(tz.getLocation(zone));
+    await goals.syncMonthlyRecapReminder(tz.getLocation(zone));
     // Caregiver alerts for anything just marked missed, and a wake-up for
     // the next flagged task. Network errors leave alerts queued.
     if (caregiver.available) {

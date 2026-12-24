@@ -37,6 +37,23 @@ class SettingsRepository {
   Future<void> setCalendarType(String type) =>
       _write(UsersCompanion(calendarType: Value(type)));
 
+  static const _dualCalendarKey = 'show_dual_calendar';
+
+  /// Whether Calendar and Day views show both Ethiopian and Gregorian dates
+  /// together (defaults to true).
+  Stream<bool> watchDualCalendar() => (_db.select(_db.localPrefs)
+        ..where((p) => p.key.equals(_dualCalendarKey)))
+      .watchSingleOrNull()
+      .map((row) => row == null ? true : row.value == '1');
+
+  Future<void> setDualCalendar(bool showBoth) =>
+      _db.into(_db.localPrefs).insertOnConflictUpdate(
+            LocalPrefsCompanion.insert(
+              key: _dualCalendarKey,
+              value: showBoth ? '1' : '0',
+            ),
+          );
+
   /// `standard` or `ethiopian` (hours counted from 6:00 and 18:00).
   Future<void> setClockStyle(String style) async {
     await _write(UsersCompanion(clockStyle: Value(style)));

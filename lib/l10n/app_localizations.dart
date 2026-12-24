@@ -2701,6 +2701,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Year {years}'**
   String specialDayOtherYear(int years);
+
+  /// No description provided for @recapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly achievements'**
+  String get recapTitle;
+
+  /// No description provided for @recapMonthlyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly wrap'**
+  String get recapMonthlyLabel;
+
+  /// No description provided for @recapCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} achievements'**
+  String recapCardTitle(String month);
+
+  /// No description provided for @recapEndOfMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} wrap is ready!'**
+  String recapEndOfMonthTitle(String month);
+
+  /// No description provided for @recapCardSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} tasks done · {streak}-day best streak'**
+  String recapCardSummary(int done, int streak);
+
+  /// No description provided for @recapCardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview and share your monthly story card.'**
+  String get recapCardEmpty;
+
+  /// No description provided for @recapShareShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get recapShareShort;
+
+  /// No description provided for @recapShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share story'**
+  String get recapShare;
+
+  /// No description provided for @recapDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PNG'**
+  String get recapDownload;
+
+  /// No description provided for @recapSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Image saved'**
+  String get recapSaved;
+
+  /// No description provided for @recapShareCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'My monthly achievements tracked with Trackie.'**
+  String get recapShareCaption;
+
+  /// No description provided for @recapTasksDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tasks completed'**
+  String recapTasksDone(int count);
+
+  /// No description provided for @recapActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} active days'**
+  String recapActiveDays(int days);
+
+  /// No description provided for @recapFocusTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get recapFocusTime;
+
+  /// No description provided for @recapMonthlyGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly goals'**
+  String get recapMonthlyGoals;
+
+  /// No description provided for @recapTopCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Top category'**
+  String get recapTopCategory;
+
+  /// No description provided for @recapBadgeStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong finish'**
+  String get recapBadgeStrong;
+
+  /// No description provided for @recapBadgeStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day streak'**
+  String get recapBadgeStreak;
+
+  /// No description provided for @recapBadgeGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal crusher'**
+  String get recapBadgeGoals;
+
+  /// No description provided for @recapBadgeFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep focus'**
+  String get recapBadgeFocus;
+
+  /// No description provided for @recapBadgeConsistent.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistent'**
+  String get recapBadgeConsistent;
+
+  /// No description provided for @recapFooterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Made with Trackie'**
+  String get recapFooterTitle;
+
+  /// No description provided for @recapFooterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily tasks · Goals · Reminders'**
+  String get recapFooterSubtitle;
+
+  /// No description provided for @settingDualCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show both calendars'**
+  String get settingDualCalendar;
+
+  /// No description provided for @settingDualCalendarBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Display Ethiopian and Gregorian dates together in Calendar.'**
+  String get settingDualCalendarBody;
 }
 
 class _AppLocalizationsDelegate

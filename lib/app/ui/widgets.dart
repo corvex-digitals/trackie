@@ -289,6 +289,7 @@ class ProgressRing extends StatelessWidget {
     this.size = 56,
     this.stroke = 6,
     this.color,
+    this.trackColor,
     this.child,
   });
 
@@ -296,6 +297,7 @@ class ProgressRing extends StatelessWidget {
   final double size;
   final double stroke;
   final Color? color;
+  final Color? trackColor;
   final Widget? child;
 
   @override
@@ -312,7 +314,7 @@ class ProgressRing extends StatelessWidget {
           painter: _RingPainter(
             value: v,
             stroke: stroke,
-            track: scheme.surfaceContainerHigh,
+            track: trackColor ?? scheme.surfaceContainerHigh,
             color: color ?? scheme.primary,
           ),
           child: Center(child: child),

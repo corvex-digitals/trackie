@@ -137,6 +137,19 @@ class SettingsScreen extends ConsumerWidget {
                 },
                 onChanged: settings.setCalendarType,
               ),
+              SettingRow(
+                icon: Icons.calendar_view_day_rounded,
+                iconColor: const Color(0xFF2FB37A),
+                title: l.settingDualCalendar,
+                subtitle: l.settingDualCalendarBody,
+                trailing: Switch(
+                  value: ref.watch(dualCalendarProvider).value ?? true,
+                  onChanged: settings.setDualCalendar,
+                ),
+                onTap: () => settings.setDualCalendar(
+                  !(ref.read(dualCalendarProvider).value ?? true),
+                ),
+              ),
               _ToggleRow<String>(
                 icon: Icons.schedule_rounded,
                 color: const Color(0xFFE0883A),
