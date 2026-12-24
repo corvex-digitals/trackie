@@ -70,13 +70,15 @@ void main() {
       expect(i.bestStreak, 1);
     });
 
-    test('empty and skip-only days neither break nor extend it', () {
-      final i = compute([rec(4, done), rec(2, skipped), rec(1, done)]);
-      expect(i.currentStreak, 2);
+    test('empty and skip-only past days break the streak', () {
+      expect(compute([rec(4, done), rec(2, skipped), rec(1, done)]).currentStreak, 1);
+      expect(compute([rec(2, done)]).currentStreak, 0);
+      expect(compute([rec(2, done)]).bestStreak, 1);
     });
 
-    test('today with only pending tasks keeps yesterday\'s streak', () {
+    test('today with nothing done yet keeps yesterday\'s streak', () {
       expect(compute([rec(1, done), rec(0, pending)]).currentStreak, 1);
+      expect(compute([rec(2, done), rec(1, done)]).currentStreak, 2);
     });
 
     test('looks back beyond the period', () {

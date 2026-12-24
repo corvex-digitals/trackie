@@ -97,12 +97,12 @@ class Insights {
 /// [records] may reach further back than the period: streaks use all of
 /// them, everything else only the period. Pending records are ignored.
 ///
-/// Streak rule, per local day:
-/// * a day with a missed task breaks the streak;
-/// * a day with at least one task done and none missed extends it;
-/// * a day with nothing done and nothing missed (no tasks, or only skipped
-///   ones) neither breaks nor extends it. Today's pending tasks are not
-///   counted, so a day still under way only counts once something is done.
+/// Streak rule, per local calendar day:
+/// * a day with at least one task done and none missed extends the streak;
+/// * a day with a missed task breaks the streak (including today);
+/// * a past day with nothing done (empty or skipped-only) breaks the streak;
+/// * today with nothing done and nothing missed keeps yesterday's streak
+///   alive until the day ends.
 Insights computeInsights(
   Iterable<InsightRecord> records, {
   required LocalDate today,
@@ -152,7 +152,7 @@ Insights computeInsights(
     }
   }
 
-  // Streaks: walk every day from the earliest record to today.
+  // Streaks: walk every calendar day from the earliest record to today.
   var current = 0, best = 0, run = 0;
   final dates = totalByDay.keys.toList()..sort((a, b) => a.compareTo(b));
   if (dates.isNotEmpty) {
@@ -163,6 +163,8 @@ Insights computeInsights(
         run = 0;
       } else if (dn > 0) {
         run++;
+      } else if (d != today) {
+        run = 0;
       }
       if (run > best) best = run;
     }
