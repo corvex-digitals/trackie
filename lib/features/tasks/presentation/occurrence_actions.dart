@@ -30,6 +30,8 @@ Future<void> markOccurrence(
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(message),
+      duration: const Duration(seconds: 2),
+      persist: false,
       action: SnackBarAction(
         label: l.undo,
         onPressed: () => repo.setStatus(item.occurrence.id, previous),

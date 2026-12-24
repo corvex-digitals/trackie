@@ -25,11 +25,9 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final user = ref.watch(userProvider).value;
     final settings = ref.read(settingsRepositoryProvider);
-    final health = ref.watch(reminderHealthProvider).value;
 
     if (user == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -50,38 +48,6 @@ class SettingsScreen extends ConsumerWidget {
 
             // ---------------------------------------------------- reminders
             SectionLabel(l.sectionReminders),
-            if (health != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SurfaceCard(
-                  color: health.allGood
-                      ? scheme.secondaryContainer
-                      : scheme.errorContainer,
-                  padding: const EdgeInsets.all(14),
-                  child: Row(children: [
-                    Icon(
-                      health.allGood
-                          ? Icons.verified_rounded
-                          : Icons.warning_amber_rounded,
-                      color: health.allGood
-                          ? scheme.onSecondaryContainer
-                          : scheme.onErrorContainer,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        health.allGood ? l.remindersReady : l.remindersAttention,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: health.allGood
-                              ? scheme.onSecondaryContainer
-                              : scheme.onErrorContainer,
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
             const ReminderHealthPanel(),
             const SizedBox(height: 10),
             GroupedSection(children: [
@@ -96,6 +62,17 @@ class SettingsScreen extends ConsumerWidget {
                   if (picked != null) await settings.setDefaultReminderOffset(picked);
                 },
               ),
+              _QuietHoursRows(
+                start: user.quietStart,
+                end: user.quietEnd,
+                onChanged: (start, end) =>
+                    settings.setQuietHours(start: start, end: end),
+              ),
+            ]),
+
+            // ---------------------------------------------- people & teams
+            SectionLabel(l.sectionPeople),
+            GroupedSection(children: [
               SettingRow(
                 icon: Icons.family_restroom_rounded,
                 iconColor: const Color(0xFFE0533D),
@@ -110,16 +87,10 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: l.teamBody,
                 onTap: () => TeamScreen.open(context),
               ),
-              _QuietHoursRows(
-                start: user.quietStart,
-                end: user.quietEnd,
-                onChanged: (start, end) =>
-                    settings.setQuietHours(start: start, end: end),
-              ),
             ]),
 
-            // ------------------------------------------------------ general
-            SectionLabel(l.sectionGeneral),
+            // -------------------------------------------- tasks & planning
+            SectionLabel(l.sectionPlanning),
             GroupedSection(children: [
               SettingRow(
                 icon: Icons.label_rounded,
@@ -134,6 +105,11 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: l.routinesBody,
                 onTap: () => RoutinesScreen.open(context),
               ),
+            ]),
+
+            // ----------------------------------------- appearance & region
+            SectionLabel(l.sectionAppearance),
+            GroupedSection(children: [
               _ToggleRow<String>(
                 icon: Icons.translate_rounded,
                 color: const Color(0xFF22AFC4),

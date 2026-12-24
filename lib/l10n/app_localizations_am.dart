@@ -270,16 +270,16 @@ class AppLocalizationsAm extends AppLocalizations {
   String get sectionReminders => 'ማሳሰቢያዎች';
 
   @override
-  String get sectionGeneral => 'አጠቃላይ';
+  String get sectionPeople => 'ሰዎች እና ቡድኖች';
 
   @override
-  String get sectionData => 'የእርስዎ መረጃ';
+  String get sectionPlanning => 'ተግባራት እና እቅድ';
 
   @override
-  String get remindersReady => 'ማሳሰቢያዎች በሰዓቱ እንዲደርሱ ተዘጋጅተዋል።';
+  String get sectionAppearance => 'ገጽታ እና ክልል';
 
   @override
-  String get remindersAttention => 'አንዳንድ ቅንብሮች ማሳሰቢያዎችዎን ሊያዘገዩ ወይም ሊያግዱ ይችላሉ።';
+  String get sectionData => 'መረጃ እና ግላዊነት';
 
   @override
   String get permNotificationsTitle => 'ማሳወቂያዎች';

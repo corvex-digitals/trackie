@@ -193,6 +193,10 @@ void main() {
     expect(find.textContaining('· Done', findRichText: true), findsOneWidget);
     expect(find.text('Marked done'), findsOneWidget);
 
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Marked done'), findsNothing);
+
     final occ = await readAfter(tester, () => db.select(db.occurrences).getSingle());
     expect(occ.status, 'done');
   });
@@ -257,6 +261,15 @@ void main() {
   testWidgets('settings change the theme and default reminder', (tester) async {
     await tester.pumpWidget(host(const SettingsScreen()));
     await settle(tester);
+
+    expect(find.text('Reminders'), findsOneWidget);
+    expect(find.text('People & teams'), findsOneWidget);
+    expect(find.text('Tasks & planning'), findsOneWidget);
+    expect(find.text('Some settings may delay or block your reminders.'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('Appearance & region'), 100,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Appearance & region'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Dark'), 100,
         scrollable: find.byType(Scrollable).first);

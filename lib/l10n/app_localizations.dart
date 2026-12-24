@@ -584,29 +584,29 @@ abstract class AppLocalizations {
   /// **'Reminders'**
   String get sectionReminders;
 
-  /// No description provided for @sectionGeneral.
+  /// No description provided for @sectionPeople.
   ///
   /// In en, this message translates to:
-  /// **'General'**
-  String get sectionGeneral;
+  /// **'People & teams'**
+  String get sectionPeople;
+
+  /// No description provided for @sectionPlanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks & planning'**
+  String get sectionPlanning;
+
+  /// No description provided for @sectionAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance & region'**
+  String get sectionAppearance;
 
   /// No description provided for @sectionData.
   ///
   /// In en, this message translates to:
-  /// **'Your data'**
+  /// **'Data & privacy'**
   String get sectionData;
-
-  /// No description provided for @remindersReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Reminders are set up to arrive on time.'**
-  String get remindersReady;
-
-  /// No description provided for @remindersAttention.
-  ///
-  /// In en, this message translates to:
-  /// **'Some settings may delay or block your reminders.'**
-  String get remindersAttention;
 
   /// No description provided for @permNotificationsTitle.
   ///

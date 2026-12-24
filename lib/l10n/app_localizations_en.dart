@@ -271,17 +271,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionReminders => 'Reminders';
 
   @override
-  String get sectionGeneral => 'General';
+  String get sectionPeople => 'People & teams';
 
   @override
-  String get sectionData => 'Your data';
+  String get sectionPlanning => 'Tasks & planning';
 
   @override
-  String get remindersReady => 'Reminders are set up to arrive on time.';
+  String get sectionAppearance => 'Appearance & region';
 
   @override
-  String get remindersAttention =>
-      'Some settings may delay or block your reminders.';
+  String get sectionData => 'Data & privacy';
 
   @override
   String get permNotificationsTitle => 'Notifications';
