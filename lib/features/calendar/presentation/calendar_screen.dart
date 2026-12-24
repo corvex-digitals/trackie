@@ -11,6 +11,7 @@ import '../../../core/utils/date_display.dart';
 import '../../../core/utils/ethiopian_calendar.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../goals/presentation/plans_screen.dart';
 import '../../observances/domain/observances.dart';
 import '../../observances/presentation/observance_strip.dart';
 import '../../tasks/data/task_repository.dart';
@@ -100,6 +101,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               eyebrow: l.tabCalendar,
               title: title,
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                _RoundIconButton(
+                  tooltip: l.plansTitle,
+                  icon: Icons.flag_rounded,
+                  onPressed: () => PlansScreen.open(context),
+                ),
+                const SizedBox(width: 6),
                 _RoundIconButton(
                   tooltip: l.previous,
                   icon: Icons.chevron_left_rounded,

@@ -797,5 +797,91 @@
     }
   },
   "teamNotAllowed": "You can't do that in this team.",
-  "teamChanged": "This task changed meanwhile. Pull down to refresh."
+  "teamChanged": "This task changed meanwhile. Pull down to refresh.",
+  "plansTitle": "Goals & special days",
+  "plansSummaryTitle": "Weekly, monthly & special days",
+  "plansSummaryBody": "Check off week and month goals, and remember birthdays or anniversaries.",
+  "plansTabWeek": "Week",
+  "plansTabMonth": "Month",
+  "plansTabSpecialDays": "Special days",
+  "goalsWeekTitle": "This week",
+  "goalsMonthTitle": "This month",
+  "goalsAddHint": "Add something to achieve…",
+  "goalsAdd": "Add goal",
+  "goalsEdit": "Edit goal",
+  "goalsTitleLabel": "Goal",
+  "goalsEmptyWeekTitle": "No goals for this week",
+  "goalsEmptyWeekBody": "List the key things you want to achieve this week and check them off anytime.",
+  "goalsEmptyMonthTitle": "No goals for this month",
+  "goalsEmptyMonthBody": "Set bigger monthly milestones separate from your daily tasks.",
+  "goalsProgress": "{done} of {total} achieved",
+  "@goalsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalsOpenSection": "To achieve",
+  "goalsDoneSection": "Achieved",
+  "specialDayNew": "Add special day",
+  "specialDayEdit": "Edit special day",
+  "specialDayTitleLabel": "Title (e.g. Mom's birthday)",
+  "specialDayKindBirthday": "Birthday",
+  "specialDayKindAnniversary": "Anniversary",
+  "specialDayKindOther": "Other",
+  "specialDayDate": "Date",
+  "specialDayMonth": "Month",
+  "specialDayDay": "Day",
+  "specialDayYearOptional": "Year (optional, for age/years)",
+  "specialDayRemindLabel": "Remind me",
+  "specialDayRemindOnDay": "On the day",
+  "specialDayRemindBefore": "{days, plural, =1{1 day before} other{{days} days before}}",
+  "@specialDayRemindBefore": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDayRemindTime": "Reminder time",
+  "specialDayEmptyTitle": "No special days yet",
+  "specialDayEmptyBody": "Save birthdays, anniversaries and yearly dates so you never forget them.",
+  "specialDayToday": "Today!",
+  "specialDayTomorrow": "Tomorrow",
+  "specialDayInDays": "In {days} days",
+  "@specialDayInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDayTurns": "Turns {years}",
+  "@specialDayTurns": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDayAnniversaryYear": "{years} yr anniversary",
+  "@specialDayAnniversaryYear": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDayOtherYear": "Year {years}",
+  "@specialDayOtherYear": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  }
 }

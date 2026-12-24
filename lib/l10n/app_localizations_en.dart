@@ -1351,4 +1351,149 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get teamChanged =>
       'This task changed meanwhile. Pull down to refresh.';
+
+  @override
+  String get plansTitle => 'Goals & special days';
+
+  @override
+  String get plansSummaryTitle => 'Weekly, monthly & special days';
+
+  @override
+  String get plansSummaryBody =>
+      'Check off week and month goals, and remember birthdays or anniversaries.';
+
+  @override
+  String get plansTabWeek => 'Week';
+
+  @override
+  String get plansTabMonth => 'Month';
+
+  @override
+  String get plansTabSpecialDays => 'Special days';
+
+  @override
+  String get goalsWeekTitle => 'This week';
+
+  @override
+  String get goalsMonthTitle => 'This month';
+
+  @override
+  String get goalsAddHint => 'Add something to achieve…';
+
+  @override
+  String get goalsAdd => 'Add goal';
+
+  @override
+  String get goalsEdit => 'Edit goal';
+
+  @override
+  String get goalsTitleLabel => 'Goal';
+
+  @override
+  String get goalsEmptyWeekTitle => 'No goals for this week';
+
+  @override
+  String get goalsEmptyWeekBody =>
+      'List the key things you want to achieve this week and check them off anytime.';
+
+  @override
+  String get goalsEmptyMonthTitle => 'No goals for this month';
+
+  @override
+  String get goalsEmptyMonthBody =>
+      'Set bigger monthly milestones separate from your daily tasks.';
+
+  @override
+  String goalsProgress(int done, int total) {
+    return '$done of $total achieved';
+  }
+
+  @override
+  String get goalsOpenSection => 'To achieve';
+
+  @override
+  String get goalsDoneSection => 'Achieved';
+
+  @override
+  String get specialDayNew => 'Add special day';
+
+  @override
+  String get specialDayEdit => 'Edit special day';
+
+  @override
+  String get specialDayTitleLabel => 'Title (e.g. Mom\'s birthday)';
+
+  @override
+  String get specialDayKindBirthday => 'Birthday';
+
+  @override
+  String get specialDayKindAnniversary => 'Anniversary';
+
+  @override
+  String get specialDayKindOther => 'Other';
+
+  @override
+  String get specialDayDate => 'Date';
+
+  @override
+  String get specialDayMonth => 'Month';
+
+  @override
+  String get specialDayDay => 'Day';
+
+  @override
+  String get specialDayYearOptional => 'Year (optional, for age/years)';
+
+  @override
+  String get specialDayRemindLabel => 'Remind me';
+
+  @override
+  String get specialDayRemindOnDay => 'On the day';
+
+  @override
+  String specialDayRemindBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days before',
+      one: '1 day before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get specialDayRemindTime => 'Reminder time';
+
+  @override
+  String get specialDayEmptyTitle => 'No special days yet';
+
+  @override
+  String get specialDayEmptyBody =>
+      'Save birthdays, anniversaries and yearly dates so you never forget them.';
+
+  @override
+  String get specialDayToday => 'Today!';
+
+  @override
+  String get specialDayTomorrow => 'Tomorrow';
+
+  @override
+  String specialDayInDays(int days) {
+    return 'In $days days';
+  }
+
+  @override
+  String specialDayTurns(int years) {
+    return 'Turns $years';
+  }
+
+  @override
+  String specialDayAnniversaryYear(int years) {
+    return '$years yr anniversary';
+  }
+
+  @override
+  String specialDayOtherYear(int years) {
+    return 'Year $years';
+  }
 }

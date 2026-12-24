@@ -14,7 +14,7 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in GeneratedHelper.versions.where((v) => v < 5)) {
+  for (final from in GeneratedHelper.versions.where((v) => v < 6)) {
     test('v$from upgrades to the current schema', () async {
       final schema = await verifier.schemaAt(from);
       final db = AppDatabase(schema.newConnection());

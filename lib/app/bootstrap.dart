@@ -15,6 +15,7 @@ import '../core/background/maintenance_job.dart';
 import '../features/caregiver/data/caregiver_relay.dart';
 import '../features/caregiver/data/caregiver_service.dart';
 import '../features/categories/data/category_repository.dart';
+import '../features/goals/data/goals_repository.dart';
 import '../features/routines/data/routine_repository.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/tasks/data/task_repository.dart';
@@ -34,6 +35,7 @@ class Services {
     required this.categories,
     required this.settings,
     required this.routines,
+    required this.goals,
     required this.backup,
     required this.caregiver,
     required this.team,
@@ -47,6 +49,7 @@ class Services {
   final CategoryRepository categories;
   final SettingsRepository settings;
   final RoutineRepository routines;
+  final GoalsRepository goals;
   final BackupService backup;
   final CaregiverService caregiver;
   final TeamService team;
@@ -92,17 +95,20 @@ class Services {
     final tasks = TaskRepository(db, scheduler);
     final homeWidget = HomeWidgetSync(db, tasks);
     tasks.onChanged = homeWidget.refresh;
+    final goals = GoalsRepository(db, gateway);
     final settings = SettingsRepository(
       db,
       onLanguageChanged: (language) async {
         // Re-render pending notifications and their buttons in the new language.
         gateway.labels = NotificationLabels.forLanguage(language);
         await scheduler.rebuildAll(DateTime.now().toUtc());
+        await goals.syncSpecialDayReminders(tz.local);
         await homeWidget.refresh();
       },
       onRemindersChanged: () => scheduler.resync(DateTime.now().toUtc()),
       onNotificationTextChanged: () async {
         await scheduler.rebuildAll(DateTime.now().toUtc());
+        await goals.syncSpecialDayReminders(tz.local);
         await homeWidget.refresh();
       },
     );
@@ -122,6 +128,7 @@ class Services {
       categories: CategoryRepository(db),
       settings: settings,
       routines: RoutineRepository(db, tasks),
+      goals: goals,
       // Restoring replaces every alarm-bearing row: cancel what the OS
       // holds, then rebuild from the restored data.
       backup: BackupService(db, afterRestore: () async {
@@ -149,6 +156,7 @@ class Services {
     final zone = await deviceZone();
     tz.setLocalLocation(tz.getLocation(zone));
     await tasks.runMaintenance(deviceZone: zone);
+    await goals.syncSpecialDayReminders(tz.getLocation(zone));
     // Caregiver alerts for anything just marked missed, and a wake-up for
     // the next flagged task. Network errors leave alerts queued.
     if (caregiver.available) {

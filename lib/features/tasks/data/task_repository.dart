@@ -270,6 +270,8 @@ class TaskRepository {
         _db.recurrenceRules,
         _db.routineItems,
         _db.routines,
+        _db.periodGoals,
+        _db.specialDays,
         _db.tasks,
         _db.categories,
         _db.users,

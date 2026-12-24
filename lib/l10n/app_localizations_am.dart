@@ -1323,4 +1323,147 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get teamChanged => 'ይህ ተግባር በመሃል ተቀይሯል። ለማደስ ወደ ታች ይጎትቱ።';
+
+  @override
+  String get plansTitle => 'ግቦች እና ልዩ ቀናት';
+
+  @override
+  String get plansSummaryTitle => 'ሳምንታዊ፣ ወርሃዊ እና ልዩ ቀናት';
+
+  @override
+  String get plansSummaryBody =>
+      'የሳምንትና የወር ግቦችን ይከታተሉ፤ ልደቶችንና መታሰቢያዎችን እንዳይረሱ ያስቀምጡ።';
+
+  @override
+  String get plansTabWeek => 'ሳምንት';
+
+  @override
+  String get plansTabMonth => 'ወር';
+
+  @override
+  String get plansTabSpecialDays => 'ልዩ ቀናት';
+
+  @override
+  String get goalsWeekTitle => 'የዚህ ሳምንት';
+
+  @override
+  String get goalsMonthTitle => 'የዚህ ወር';
+
+  @override
+  String get goalsAddHint => 'ሊያሳኩት የሚፈልጉትን ያክሉ…';
+
+  @override
+  String get goalsAdd => 'ግብ ያክሉ';
+
+  @override
+  String get goalsEdit => 'ግብ ያስተካክሉ';
+
+  @override
+  String get goalsTitleLabel => 'ግብ';
+
+  @override
+  String get goalsEmptyWeekTitle => 'ለዚህ ሳምንት ግብ የለም';
+
+  @override
+  String get goalsEmptyWeekBody => 'በዚህ ሳምንት ሊያሳኩዋቸው የሚፈልጉትን ዋና ዋና ነገሮች ይመዝግቡ።';
+
+  @override
+  String get goalsEmptyMonthTitle => 'ለዚህ ወር ግብ የለም';
+
+  @override
+  String get goalsEmptyMonthBody => 'ከዕለታዊ ተግባራት ተለይተው ትላልቅ ወርሃዊ ግቦችን ያስቀምጡ።';
+
+  @override
+  String goalsProgress(int done, int total) {
+    return 'ከ$total $done ተሳክቷል';
+  }
+
+  @override
+  String get goalsOpenSection => 'የሚሳኩ';
+
+  @override
+  String get goalsDoneSection => 'የተሳኩ';
+
+  @override
+  String get specialDayNew => 'ልዩ ቀን ያክሉ';
+
+  @override
+  String get specialDayEdit => 'ልዩ ቀን ያስተካክሉ';
+
+  @override
+  String get specialDayTitleLabel => 'ርዕስ (ምሳሌ፦ የእናቴ ልደት)';
+
+  @override
+  String get specialDayKindBirthday => 'ልደት';
+
+  @override
+  String get specialDayKindAnniversary => 'መታሰቢያ';
+
+  @override
+  String get specialDayKindOther => 'ሌላ';
+
+  @override
+  String get specialDayDate => 'ቀን';
+
+  @override
+  String get specialDayMonth => 'ወር';
+
+  @override
+  String get specialDayDay => 'ቀን';
+
+  @override
+  String get specialDayYearOptional => 'ዓመት (አማራጭ፣ ዕድሜ/ዓመታት ለማሳየት)';
+
+  @override
+  String get specialDayRemindLabel => 'አስታውሰኝ';
+
+  @override
+  String get specialDayRemindOnDay => 'በዕለቱ';
+
+  @override
+  String specialDayRemindBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'ከ$days ቀናት በፊት',
+      one: 'ከ1 ቀን በፊት',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get specialDayRemindTime => 'የማስታወሻ ሰዓት';
+
+  @override
+  String get specialDayEmptyTitle => 'ልዩ ቀን የለም';
+
+  @override
+  String get specialDayEmptyBody =>
+      'ልደቶችን፣ መታሰቢያዎችን እና ዓመታዊ ቀናትን እንዳይረሱ ያስቀምጡ።';
+
+  @override
+  String get specialDayToday => 'ዛሬ!';
+
+  @override
+  String get specialDayTomorrow => 'ነገ';
+
+  @override
+  String specialDayInDays(int days) {
+    return 'በ$days ቀናት ውስጥ';
+  }
+
+  @override
+  String specialDayTurns(int years) {
+    return '$yearsኛ ዓመት ልደት';
+  }
+
+  @override
+  String specialDayAnniversaryYear(int years) {
+    return '$yearsኛ ዓመት መታሰቢያ';
+  }
+
+  @override
+  String specialDayOtherYear(int years) {
+    return '$yearsኛ ዓመት';
+  }
 }

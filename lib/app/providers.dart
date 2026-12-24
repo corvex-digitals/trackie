@@ -8,6 +8,8 @@ import '../features/backup/data/backup_service.dart';
 import '../features/caregiver/data/caregiver_service.dart';
 import '../features/team/data/team_service.dart';
 import '../features/categories/data/category_repository.dart';
+import '../features/goals/data/goals_repository.dart';
+import '../features/goals/domain/period_key.dart';
 import '../features/insights/domain/insights.dart';
 import '../features/observances/domain/cities.dart';
 import '../features/observances/domain/observances.dart';
@@ -35,6 +37,16 @@ final routineRepositoryProvider =
 
 final routinesProvider = StreamProvider<List<RoutineWithSteps>>(
     (ref) => ref.watch(routineRepositoryProvider).watchAll());
+
+final goalsRepositoryProvider =
+    Provider<GoalsRepository>((ref) => ref.watch(servicesProvider).goals);
+
+final periodGoalsProvider = StreamProvider.family<List<PeriodGoal>,
+    ({GoalPeriod period, String key})>((ref, args) =>
+    ref.watch(goalsRepositoryProvider).watchGoals(args.period, args.key));
+
+final specialDaysProvider = StreamProvider<List<SpecialDay>>(
+    (ref) => ref.watch(goalsRepositoryProvider).watchSpecialDays());
 
 final userProvider = StreamProvider<User?>(
     (ref) => ref.watch(settingsRepositoryProvider).watchUser());

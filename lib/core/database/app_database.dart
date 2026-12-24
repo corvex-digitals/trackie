@@ -23,6 +23,8 @@ part 'app_database.g.dart';
   Teams,
   TeamMembers,
   Assignments,
+  PeriodGoals,
+  SpecialDays,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -38,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -96,6 +98,11 @@ class AppDatabase extends _$AppDatabase {
                 "UPDATE assignments SET pending_status = NULL, pending_note = NULL "
                 "WHERE pending_status IS NOT NULL AND pending_status NOT IN "
                 "('assigned', 'declined')");
+          }
+          if (from < 6) {
+            // v6: weekly/monthly achievable goals and yearly special days.
+            await m.createTable(periodGoals);
+            await m.createTable(specialDays);
           }
         },
         beforeOpen: (details) async {

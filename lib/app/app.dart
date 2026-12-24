@@ -10,6 +10,8 @@ import '../core/background/maintenance_job.dart';
 import '../core/database/app_database.dart';
 import '../core/platform/home_widget_sync.dart';
 import '../core/utils/date_display.dart';
+import '../features/goals/domain/special_day_math.dart';
+import '../features/goals/presentation/plans_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/tasks/presentation/occurrence_sheet.dart';
 import '../features/team/domain/assignment.dart';
@@ -99,6 +101,12 @@ class _TrackieAppState extends ConsumerState<TrackieApp>
   /// it is about.
   Future<void> _openOccurrence(String occurrenceId) async {
     if (ref.read(userProvider).value?.onboardingCompleted != true) return;
+    if (occurrenceId.startsWith(specialDayPayloadPrefix)) {
+      final context = _navigatorKey.currentState?.overlay?.context;
+      if (context == null || !context.mounted) return;
+      await PlansScreen.open(context, initialTab: PlansTab.specialDays);
+      return;
+    }
     if (occurrenceId.startsWith(assignmentPayloadPrefix)) {
       final context = _navigatorKey.currentState?.overlay?.context;
       if (context == null || !context.mounted) return;

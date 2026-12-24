@@ -12,6 +12,7 @@ import '../../../core/server/trackie_server.dart';
 import '../../caregiver/presentation/caregiver_screen.dart';
 import '../../team/presentation/team_screen.dart';
 import '../../categories/presentation/categories_screen.dart';
+import '../../goals/presentation/plans_screen.dart';
 import '../../observances/domain/cities.dart';
 import '../../routines/presentation/routines_screen.dart';
 import '../../observances/domain/observances.dart';
@@ -92,6 +93,13 @@ class SettingsScreen extends ConsumerWidget {
             // -------------------------------------------- tasks & planning
             SectionLabel(l.sectionPlanning),
             GroupedSection(children: [
+              SettingRow(
+                icon: Icons.flag_rounded,
+                iconColor: const Color(0xFFE0533D),
+                title: l.plansSummaryTitle,
+                subtitle: l.plansSummaryBody,
+                onTap: () => PlansScreen.open(context),
+              ),
               SettingRow(
                 icon: Icons.label_rounded,
                 iconColor: const Color(0xFF8A5CF5),

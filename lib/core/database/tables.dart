@@ -337,3 +337,51 @@ class SyncState extends Table {
   @override
   Set<Column<Object>> get primaryKey => {syncTableName};
 }
+
+/// Weekly or monthly achievable item (separate from single-day timed tasks).
+/// Added in schema v6.
+@DataClassName('PeriodGoal')
+class PeriodGoals extends Table with SyncColumns {
+  TextColumn get userId => text().references(Users, #id)();
+  TextColumn get categoryId =>
+      text().nullable().references(Categories, #id)();
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+  TextColumn get notes => text().nullable()();
+
+  /// `week` or `month`.
+  TextColumn get period => text()();
+
+  /// Canonical key:
+  /// - weekly: ISO Monday date `YYYY-MM-DD`
+  /// - monthly Gregorian: `YYYY-MM`
+  /// - monthly Ethiopian: `ET-YYYY-MM`
+  TextColumn get periodKey => text()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+}
+
+/// Yearly reminder for birthdays, anniversaries and personal special days.
+/// Supports both Gregorian and Ethiopian dates. Added in schema v6.
+@DataClassName('SpecialDay')
+class SpecialDays extends Table with SyncColumns {
+  TextColumn get userId => text().references(Users, #id)();
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+
+  /// `birthday`, `anniversary` or `other`.
+  TextColumn get kind => text().withDefault(const Constant('other'))();
+
+  /// `gregorian` or `ethiopian`.
+  TextColumn get calendarType =>
+      text().withDefault(const Constant('gregorian'))();
+  IntColumn get month => integer()();
+  IntColumn get day => integer()();
+
+  /// Optional birth/start year (shows age or years count on the next date).
+  IntColumn get startYear => integer().nullable()();
+
+  /// 0 = on the day, 1/3/7 = days before.
+  IntColumn get remindDaysBefore => integer().withDefault(const Constant(0))();
+
+  /// Minutes since local midnight when the reminder fires (default 09:00).
+  IntColumn get remindMinute => integer().withDefault(const Constant(9 * 60))();
+  TextColumn get notes => text().nullable()();
+}

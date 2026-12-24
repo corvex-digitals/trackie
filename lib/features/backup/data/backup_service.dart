@@ -71,6 +71,8 @@ class BackupService {
     'routines',
     'routine_items',
     'caregiver_contacts',
+    'period_goals',
+    'special_days',
   ];
 
   /// Builds an encrypted backup of all data, protected by [password].

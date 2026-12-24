@@ -2455,6 +2455,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This task changed meanwhile. Pull down to refresh.'**
   String get teamChanged;
+
+  /// No description provided for @plansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals & special days'**
+  String get plansTitle;
+
+  /// No description provided for @plansSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly, monthly & special days'**
+  String get plansSummaryTitle;
+
+  /// No description provided for @plansSummaryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check off week and month goals, and remember birthdays or anniversaries.'**
+  String get plansSummaryBody;
+
+  /// No description provided for @plansTabWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get plansTabWeek;
+
+  /// No description provided for @plansTabMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get plansTabMonth;
+
+  /// No description provided for @plansTabSpecialDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Special days'**
+  String get plansTabSpecialDays;
+
+  /// No description provided for @goalsWeekTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get goalsWeekTitle;
+
+  /// No description provided for @goalsMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get goalsMonthTitle;
+
+  /// No description provided for @goalsAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add something to achieve…'**
+  String get goalsAddHint;
+
+  /// No description provided for @goalsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add goal'**
+  String get goalsAdd;
+
+  /// No description provided for @goalsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit goal'**
+  String get goalsEdit;
+
+  /// No description provided for @goalsTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get goalsTitleLabel;
+
+  /// No description provided for @goalsEmptyWeekTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals for this week'**
+  String get goalsEmptyWeekTitle;
+
+  /// No description provided for @goalsEmptyWeekBody.
+  ///
+  /// In en, this message translates to:
+  /// **'List the key things you want to achieve this week and check them off anytime.'**
+  String get goalsEmptyWeekBody;
+
+  /// No description provided for @goalsEmptyMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals for this month'**
+  String get goalsEmptyMonthTitle;
+
+  /// No description provided for @goalsEmptyMonthBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Set bigger monthly milestones separate from your daily tasks.'**
+  String get goalsEmptyMonthBody;
+
+  /// No description provided for @goalsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} achieved'**
+  String goalsProgress(int done, int total);
+
+  /// No description provided for @goalsOpenSection.
+  ///
+  /// In en, this message translates to:
+  /// **'To achieve'**
+  String get goalsOpenSection;
+
+  /// No description provided for @goalsDoneSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Achieved'**
+  String get goalsDoneSection;
+
+  /// No description provided for @specialDayNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add special day'**
+  String get specialDayNew;
+
+  /// No description provided for @specialDayEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit special day'**
+  String get specialDayEdit;
+
+  /// No description provided for @specialDayTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (e.g. Mom\'s birthday)'**
+  String get specialDayTitleLabel;
+
+  /// No description provided for @specialDayKindBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get specialDayKindBirthday;
+
+  /// No description provided for @specialDayKindAnniversary.
+  ///
+  /// In en, this message translates to:
+  /// **'Anniversary'**
+  String get specialDayKindAnniversary;
+
+  /// No description provided for @specialDayKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get specialDayKindOther;
+
+  /// No description provided for @specialDayDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get specialDayDate;
+
+  /// No description provided for @specialDayMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get specialDayMonth;
+
+  /// No description provided for @specialDayDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get specialDayDay;
+
+  /// No description provided for @specialDayYearOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Year (optional, for age/years)'**
+  String get specialDayYearOptional;
+
+  /// No description provided for @specialDayRemindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get specialDayRemindLabel;
+
+  /// No description provided for @specialDayRemindOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the day'**
+  String get specialDayRemindOnDay;
+
+  /// No description provided for @specialDayRemindBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day before} other{{days} days before}}'**
+  String specialDayRemindBefore(int days);
+
+  /// No description provided for @specialDayRemindTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get specialDayRemindTime;
+
+  /// No description provided for @specialDayEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No special days yet'**
+  String get specialDayEmptyTitle;
+
+  /// No description provided for @specialDayEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save birthdays, anniversaries and yearly dates so you never forget them.'**
+  String get specialDayEmptyBody;
+
+  /// No description provided for @specialDayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today!'**
+  String get specialDayToday;
+
+  /// No description provided for @specialDayTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get specialDayTomorrow;
+
+  /// No description provided for @specialDayInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'In {days} days'**
+  String specialDayInDays(int days);
+
+  /// No description provided for @specialDayTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns {years}'**
+  String specialDayTurns(int years);
+
+  /// No description provided for @specialDayAnniversaryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{years} yr anniversary'**
+  String specialDayAnniversaryYear(int years);
+
+  /// No description provided for @specialDayOtherYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year {years}'**
+  String specialDayOtherYear(int years);
 }
 
 class _AppLocalizationsDelegate

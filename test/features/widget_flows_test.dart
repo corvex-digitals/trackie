@@ -14,6 +14,8 @@ import 'package:trackie/core/utils/ethiopian_calendar.dart';
 import 'package:trackie/core/utils/local_date.dart';
 import 'package:trackie/features/calendar/presentation/calendar_screen.dart';
 import 'package:trackie/features/categories/data/category_repository.dart';
+import 'package:trackie/features/goals/data/goals_repository.dart';
+import 'package:trackie/features/goals/presentation/plans_screen.dart';
 import 'package:trackie/features/insights/presentation/insights_screen.dart';
 import 'package:trackie/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:trackie/features/settings/data/settings_repository.dart';
@@ -40,12 +42,15 @@ void main() {
   late AppDatabase db;
   late TaskRepository repo;
   late CategoryRepository categories;
+  late GoalsRepository goals;
 
   setUp(() async {
     db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
         closeStreamsSynchronously: true));
-    repo = TaskRepository(db, ReminderScheduler(db, FakeNotificationGateway()));
+    final fakeNotifications = FakeNotificationGateway();
+    repo = TaskRepository(db, ReminderScheduler(db, fakeNotifications));
     categories = CategoryRepository(db);
+    goals = GoalsRepository(db, fakeNotifications);
     await repo.ensureLocalUser(zone);
     await (db.update(db.users))
         .write(const UsersCompanion(onboardingCompleted: Value(true)));
@@ -57,6 +62,7 @@ void main() {
         overrides: [
           taskRepositoryProvider.overrideWithValue(repo),
           categoryRepositoryProvider.overrideWithValue(categories),
+          goalsRepositoryProvider.overrideWithValue(goals),
           settingsRepositoryProvider.overrideWithValue(SettingsRepository(db)),
           timezoneProvider.overrideWithValue(zone),
           reminderHealthProvider.overrideWith((ref) async => const ReminderHealth(
@@ -199,6 +205,28 @@ void main() {
 
     final occ = await readAfter(tester, () => db.select(db.occurrences).getSingle());
     expect(occ.status, 'done');
+  });
+
+  testWidgets('plans screen adds weekly goal and special day', (tester) async {
+    await tester.pumpWidget(host(const PlansScreen()));
+    await settle(tester);
+
+    await tester.enterText(find.byType(TextField), 'Finish chapter 4');
+    await tester.tap(find.byTooltip('Add goal'));
+    await settle(tester);
+    expect(find.text('Finish chapter 4'), findsOneWidget);
+    expect(find.text('0 of 1 achieved'), findsOneWidget);
+
+    await tester.tap(find.text('Special days'));
+    await settle(tester);
+    await tester.tap(find.text('Add special day'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'Abebe birthday');
+    await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+    expect(find.text('Abebe birthday'), findsOneWidget);
   });
 
   testWidgets('month view follows the Ethiopian calendar', (tester) async {

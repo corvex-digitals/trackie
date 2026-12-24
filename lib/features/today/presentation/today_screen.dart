@@ -12,6 +12,7 @@ import '../../../core/utils/date_display.dart';
 import '../../../core/utils/ethiopian_calendar.dart';
 import '../../../core/utils/local_date.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../goals/presentation/plans_screen.dart';
 import '../../observances/presentation/observance_strip.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/scheduling.dart';
@@ -134,7 +135,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               onSelect: (d) => _select(d, today),
             ),
             ObservanceStrip(day: day),
-            const SizedBox(height: 8),
+            GoalsSummaryStrip(day: day),
+            const SizedBox(height: 6),
             Expanded(
               child: switch (occurrences) {
                 AsyncData(:final value) when value.isEmpty => EmptyState(
