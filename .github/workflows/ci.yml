@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, trackie-pro]
   pull_request:
 
 jobs:
@@ -20,7 +20,6 @@ jobs:
 
       - run: flutter pub get
 
-      # app_database.g.dart is not committed.
       - run: dart run build_runner build --delete-conflicting-outputs
 
       - run: flutter analyze
@@ -41,6 +40,13 @@ jobs:
       - run: dart pub get
       - run: dart analyze
       - run: dart test
+
+  server-docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t trackie-relay server/caregiver_relay
 
   android-build:
     runs-on: ubuntu-latest

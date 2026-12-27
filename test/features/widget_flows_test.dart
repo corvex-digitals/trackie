@@ -223,9 +223,20 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, 'Abebe birthday');
     await tester.pump();
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    final saveButton = find.widgetWithText(FilledButton, 'Save');
+    await tester.scrollUntilVisible(
+      saveButton,
+      200,
+      scrollable: find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(Scrollable),
+      ).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton);
     await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('Abebe birthday'), findsOneWidget);
   });
 
@@ -255,8 +266,13 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Week'));
     await settle(tester);
-    expect(find.text('Standup'), findsOneWidget);
     expect(find.text('No tasks'), findsWidgets); // the other days (built lazily)
+    await tester.scrollUntilVisible(
+      find.text('Standup'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Standup'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

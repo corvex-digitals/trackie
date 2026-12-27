@@ -64,7 +64,7 @@ String prayerName(AppLocalizations l, Prayer p) => switch (p) {
 (Color, IconData) observanceStyle(ColorScheme scheme, Observance o) =>
     switch (o.kind) {
       ObservanceKind.holiday => (scheme.error, Icons.celebration_rounded),
-      ObservanceKind.feast => (scheme.tertiary, Icons.auto_awesome_rounded),
+      ObservanceKind.feast => (scheme.tertiary, Icons.star_rounded),
       ObservanceKind.fast => (scheme.secondary, Icons.eco_rounded),
     };
 

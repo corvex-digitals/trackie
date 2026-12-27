@@ -130,6 +130,26 @@ Added in schema v2:
   feature is unavailable. On Android a one-off alarm checks just after a
   flagged task's grace period; on iOS alerts go out when the app opens.
 
+Added in schema v6 and latest polish:
+- **Weekly & monthly achievable goals** (`lib/features/goals/`): separate
+  from single-day timed tasks, with progress rings, period navigation
+  (`< / >`) for Gregorian or Ethiopian months (including Pagume → Meskerem),
+  quick-add, check-off, and edit/delete.
+- **Yearly special-day reminders:** birthdays, anniversaries, and personal
+  yearly dates in either Gregorian or Ethiopian calendars (with leap-day
+  fallbacks for Feb 29 and Pagume 6), optional birth/start year for age or
+  milestone counts, advance reminders (on the day, 1/3/7 days before), and
+  scheduled OS notifications.
+- **Monthly achievements Instagram Story recap**
+  (`lib/features/insights/presentation/monthly_recap_screen.dart`): Trackie-
+  branded 9:16 card (warm paper `#F6F4F0`, tangerine `#EA6A3A`, real logo)
+  captured at 1080×1920 PNG for download or sharing to Instagram Stories,
+  plus end-of-month banner and OS reminder.
+- **Dual calendars toggle:** Settings → Appearance & region → *Show both
+  calendars* displays Ethiopian and Gregorian dates together across the
+  Calendar header, month grid, week view, agenda header, and day screen.
+- **Portrait lock:** locked to portrait across Dart, Android, and iOS.
+
 Team mode (schema v3; Trackie Pro review flow in schema v5):
 - Settings → Team, then a Team tab. Everyone first signs in with their
   email: the server emails a 6-digit code (no passwords). The team (an
@@ -260,7 +280,7 @@ prints a warning), and Play Console rejects it.
 ### Database schema snapshots
 
 `drift_schemas/` holds the schema of every version that shipped in a build
-(v1, v4, v5; v2 and v3 were never built on their own), and
+(v1, v4, v5, v6; v2 and v3 were never built on their own), and
 `test/core/database/migration_test.dart` upgrades from each of them. When
 you change `tables.dart`, raise `schemaVersion`, write the migration, then:
 
